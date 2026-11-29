@@ -5,75 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0A0E1A">
+  <meta name="theme-color" content="#07090C">
   <title>Top Trader Live</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="theme.css?v=4">
-  <link rel="stylesheet" href="styles.css?v=9">
-  <link rel="stylesheet" href="heatmap.css?v=2">
-  <link rel="stylesheet" href="edge.css?v=3">
-  <link rel="stylesheet" href="copy.css?v=4">
-  <link rel="stylesheet" href="calls.css?v=7">
-  <link rel="stylesheet" href="layout.css?v=2">
-  <link rel="stylesheet" href="glance.css?v=2">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="theme.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=10">
   <link rel="stylesheet" href="ux.css?v=1">
+  <link rel="stylesheet" href="board.css?v=2">
 </head>
-
 <body>
 <main id="main" class="ttl-app ttl-page">
   <header class="ttl-page-head enter">
-    <p class="ttl-kicker" id="homeKicker"><span class="dot"></span>Smart money now</p>
+    <p class="ttl-kicker" id="homeKicker"><span class="dot"></span><span class="lead">Smart money now</span></p>
     <h1 id="homeHeadline">Loading the latest wallet read…</h1>
-    <p class="ttl-lede" id="homeLede">What the graded, proven-profitable traders are doing right now — and the desk calls that follow from it.</p>
+    <p class="ttl-lede" id="homeLede">What the graded wallets are doing, and whether any desk call is still near a fill.</p>
   </header>
-
-  <nav class="ttl-pulse enter enter-2" id="homePulse" aria-label="At a glance"></nav>
-
-  <section class="ttl-board enter enter-2" aria-label="Monitor board">
-    <div class="ttl-board-grid">
-      <article class="ttl-card ttl-card-pad" id="homeRegime"><p class="loading">Reading the market…</p></article>
-      <article class="ttl-card ttl-card-pad ttl-card-accent" id="homeLiveCall"><p class="loading">Checking live calls…</p></article>
-      <article class="ttl-card ttl-card-pad" id="homeMoves"><p class="loading">Loading recent wallet moves…</p></article>
-      <article class="ttl-card ttl-card-pad" id="homeSystems"><p class="loading">Loading system status…</p></article>
+  <section class="ttl-cmd" id="homeBoard" aria-label="Command board">
+    <div class="hero-row">
+      <article class="ttl-card ttl-card-accent ttl-call-hero" id="homeLiveCall"><span class="sk" style="width:40%;height:18px"></span></article>
+      <article class="ttl-card" id="homeRegime"><span class="sk" style="width:30%;height:14px"></span></article>
     </div>
-    <div class="ttl-sec-h" style="margin-top:20px">
-      <h2>What we're learning</h2>
-      <a class="ttl-link" href="learn.html">All lessons <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="ttl-learn-strip" id="homeLearning"><p class="loading">Loading lessons…</p></div>
-  </section>
-
-  <section class="ttl-sec enter enter-3" aria-label="Smart money compass">
-    <div class="ttl-sec-h">
-      <h2>The compass</h2>
-      <span class="note" data-tip="Each dial is the share of graded-wallet size on a coin, from all-short to all-long. CORE wallets count twice, REVIEW once, DEMOTED half. Most-active coins are the busiest non-majors.">Hover a dial for the read</span>
-    </div>
-    <div class="ttl-compass" id="homeCompass"><p class="loading">Loading compass…</p></div>
-  </section>
-
-  <section class="ttl-sec enter enter-4" aria-label="Today's calls">
-    <div class="ttl-sec-h">
-      <h2>Today's calls</h2>
-      <a class="ttl-link" href="calls.html">All calls <span aria-hidden="true">→</span></a>
-    </div>
-    <p class="note" id="homeCallsNote" style="margin:-4px 0 12px"></p>
-    <div class="ttl-calls" id="homeCalls"><p class="loading">Loading calls…</p></div>
-  </section>
-
-  <section class="ttl-sec enter enter-5" aria-label="How the desk is doing">
-    <div class="ttl-sec-h">
-      <h2>How the desk is doing</h2>
-      <a class="ttl-link" href="systems.html">Scorecard &amp; systems <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="ttl-grid-4" id="homeKpis"></div>
-    <div class="ttl-grid-2" style="margin-top:16px">
-      <div id="homeRecord"></div>
-      <article class="ttl-card">
-        <div class="card-h"><h2>Latest alerts</h2><a class="ttl-link" href="calls.html">View</a></div>
-        <div id="homeAlerts"><p class="loading">Loading…</p></div>
-      </article>
+    <div class="lower">
+      <article class="ttl-card moves" id="homeMoves"><span class="sk" style="width:50%;height:14px"></span></article>
+      <article class="ttl-card" id="homeSystems"><span class="sk" style="width:40%;height:14px"></span></article>
+      <article class="ttl-card ttl-learn-box" id="homeLearning"><span class="sk" style="width:45%;height:14px"></span></article>
     </div>
   </section>
   <footer class="ttl-foot">
@@ -82,7 +39,8 @@
   </footer>
 </main>
   <script src="data-sources.js?v=3"></script>
-  <script src="shell.js?v=2"></script>
-  <script src="home.js?v=4"></script>
+  <script src="shell.js?v=4"></script>
+  <script src="core.js?v=2"></script>
+  <script src="home.js?v=6"></script>
 </body>
 </html>

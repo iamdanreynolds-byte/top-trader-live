@@ -1,7 +1,4 @@
-/* Terminal palette · type scale 11/13/16/24/40 · 8px grid */
-:root{--bg:#0A0E1A;--panel:#12182A;--panel2:#171E33;--line:rgba(212,175,55,.14);--line2:rgba(212,175,55,.28);--long:#00E5FF;--short:#E85A7A;--acc:#D4AF37;--text:#E8EDF7;--hi:#F7F9FC;--muted:#9AA3B8;--sub:#6B7388;
---sans:"Instrument Sans",Inter,system-ui,sans-serif;--mono:"IBM Plex Mono","JetBrains Mono",ui-monospace,Menlo,monospace;
---f11:11px;--f13:13px;--f16:16px;--f24:24px;--f40:40px;--s1:8px;--s2:16px;--s3:24px;--s4:32px}
+/* Tokens live in theme.css (Terminal). Do not redefine colours here. */
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text)}
 body{font:400 var(--f13)/1.5 var(--sans);-webkit-text-size-adjust:100%}
@@ -21,7 +18,7 @@ a{color:var(--acc)}
 .clock{font-size:var(--f13);color:var(--hi)}.lbl{color:var(--muted);font:500 var(--f11) var(--sans)}
 .chip{display:inline-flex;align-items:center;gap:var(--s1);padding:2px var(--s1);border:1px solid currentColor;font:700 var(--f11) var(--mono);letter-spacing:1px}
 .chip .dot{width:8px;height:8px;background:currentColor;border-radius:50%}
-.chip.live{color:var(--long)}.chip.live .dot{animation:pulse 1.6s ease-in-out infinite;box-shadow:0 0 8px var(--long)}
+.chip.live{color:var(--gold)}.chip.live .dot{animation:pulse 1.6s ease-in-out infinite;box-shadow:0 0 8px var(--gold)}
 .chip.saved{color:var(--acc)}.chip.off{color:var(--short)}.chip.wait{color:var(--sub)}
 @keyframes pulse{50%{opacity:.25}}
 .statusbar{max-width:1440px;margin:0 auto;padding:4px var(--s3);display:flex;justify-content:space-between;gap:var(--s2);font-size:var(--f11);color:var(--sub);border-top:1px solid var(--line)}

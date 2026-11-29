@@ -11,10 +11,10 @@
   const R = (x) => x == null ? "–" : (x > 0 ? "+" : "") + Number(x).toFixed(2) + "R";
   let E = null, errText = "";
   const PRETTY = {
-    "wallet_trend4h": "Wallet agreement + 4h trend (site call)", "cluster:4h_fresh": "Cluster: 2+ of 16 open same side, one 4h bar", "cluster:1h_fresh": "Cluster: 2+ of 16 within 1h",
-    "cluster:4h_open_or_add": "Cluster incl. adds (4h)", "cluster:1h_open_or_add": "Cluster incl. adds (1h)", "degen:top_decile_long": "Degen meter top decile (long)",
-    "mom:vol_breakout_long": "Volume breakout long", "mom:vol_breakout_short": "Volume breakdown short", "mom:range_break_oi_up_long": "4h range break + OI up (long)",
-    "mom:range_break_oi_up_short": "4h range break + OI up (short)", "mom:funding_flip_pos_long": "Funding flips positive → long", "mom:funding_flip_neg_short": "Funding flips negative → short",
+    "wallet_trend4h": "Wallet agreement + 4-hour trend (site call)", "cluster:4h_fresh": "Cluster: 2+ of 16 open same side, one 4-hour bar", "cluster:1h_fresh": "Cluster: 2+ of 16 within 1h",
+    "cluster:4h_open_or_add": "Cluster incl. adds (4-hour)", "cluster:1h_open_or_add": "Cluster incl. adds (1h)", "degen:top_decile_long": "Degen meter top decile (long)",
+    "mom:vol_breakout_long": "Volume breakout long", "mom:vol_breakout_short": "Volume breakdown short", "mom:range_break_oi_up_long": "4-hour range break + OI up (long)",
+    "mom:range_break_oi_up_short": "4-hour range break + OI up (short)", "mom:funding_flip_pos_long": "Funding flips positive → long", "mom:funding_flip_neg_short": "Funding flips negative → short",
     "mom:rs_leader_long": "Relative-strength leader long", "mom:rs_laggard_short": "Relative-strength laggard short", "mom:new_listing_breakout": "New listing breakout",
     "g41:compression_breakout_long": "G41 compressed setup breakout long", "g41:compression_breakout_short": "G41 compressed setup breakdown short",
     "g41:hot12h_exit_before_US_open": "G41 buy 12h strongest, exit before US open", "g41:strength_in_btc_drawdown_long": "G41 strength during BTC drawdown",
@@ -67,9 +67,9 @@
   function triggersCard() {
     const t = E.triggers || []; const cl = E.clusters || [];
     const tr = t.slice(0, 14).map((x) => `<li>${st(x.status)} <span class="pill ${x.side}">${x.side}</span> <b>${esc(x.coin)}</b> <span class="note">${esc(name(x.key))}</span><span class="w">${esc(x.why)} · mark ${fmt(x.mark)} · stop ${fmt(x.stop)}</span></li>`).join("");
-    const cr = cl.slice(0, 6).map((c) => `<li>${st(c.status)} <span class="pill ${c.side}">${c.side}</span> <b>${esc(c.coin)}</b> <span class="note">${c.n} of 16 opened ${c.within1h ? "within 1h" : "in one 4h bar"}</span><span class="w">${esc(c.names.join(", "))} · ${esc(uk.format(new Date(c.t)))} UK</span></li>`).join("");
+    const cr = cl.slice(0, 6).map((c) => `<li>${st(c.status)} <span class="pill ${c.side}">${c.side}</span> <b>${esc(c.coin)}</b> <span class="note">${c.n} of 16 opened ${c.within1h ? "within 1h" : "in one 4-hour bar"}</span><span class="w">${esc(c.names.join(", "))} · ${esc(uk.format(new Date(c.t)))} UK</span></li>`).join("");
     return `<div class="card" id="ee-trig"><div class="card-h"><h2>Momentum triggers &amp; clusters</h2><span class="note">only LIVE setups are tradeable; PAPER = being tested</span></div>
-      <ul class="ee-list">${cr || '<li class="note">No 2+ wallet cluster in the last 8h.</li>'}</ul><div class="card-h sub"><h2>Triggers on the last closed 4h bar</h2></div><ul class="ee-list">${tr || '<li class="note">No triggers this bar.</li>'}</ul></div>`;
+      <ul class="ee-list">${cr || '<li class="note">No 2+ wallet cluster in the last 8h.</li>'}</ul><div class="card-h sub"><h2>Triggers on the last closed 4-hour bar</h2></div><ul class="ee-list">${tr || '<li class="note">No triggers this bar.</li>'}</ul></div>`;
   }
   function newsCard() {
     const n = E.news || {}; const v = n.velocity || {};

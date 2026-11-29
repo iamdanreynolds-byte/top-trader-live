@@ -194,9 +194,9 @@
     const mo = new MutationObserver(() => { bindSeg(); bindTables(); runCounts(); });
     mo.observe(document.body, { childList: true, subtree: true });
     const hash = (location.hash || "").replace("#", "");
-    const map = { bot: "panelBot", score: "panelScore", rules: "panelRules", edge: "panelEdge", health: "panelHealth",
+    const map = { bot: "panelBot", score: "panelScore", status: "panelStatus", rules: "panelRules", edge: "panelEdge", health: "panelHealth",
       today: "panelCallsToday", queue: "panelQueue", alerts: "panelAlerts",
-      positions: "panelPositions", roster: "panelRoster", lean: "panelLean", styles: "panelStyles" };
+      map: "panelMap", positions: "panelPositions", roster: "panelRoster", lean: "panelLean", styles: "panelStyles" };
     const target = map[hash];
     if (target) {
       const btn = document.querySelector('.ttl-seg button[data-panel="' + target + '"]');

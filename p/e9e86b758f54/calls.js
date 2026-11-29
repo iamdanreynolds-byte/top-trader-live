@@ -3,7 +3,8 @@
    Each call shows the rule's cached backtest (n, win, avg R, verdict), the live running record, and graded wallets on that side (grade + 30d PnL).
    The three old gates (weekend / PAPER / trend) are flags, not blocks: every logged call is a call.
    Live price check against HL mids so an open call that has already run to target/stop is flagged "at last price".
-   Shows coin, side, entry zone, stop, target, status and R of the call only. Never his sizes, $ PnL, leverage, liquidation prices or addresses.
+   Shows coin, side, entry (fill), stop, target, status and R of the call only. Never his sizes, $ PnL, leverage, liquidation prices or addresses.
+   No-limit rule (29 Nov 2026): if price is still near the fill (chase gate) the status is "Enter now near X"; otherwise "Skipped: price ran from entry". Never "wait for zone".
    Fails closed: unreachable/stale data shows a warning, never old calls as current. Remove = delete calls.js, calls.css and the 3 tags in index.html. */
 (function () {
   "use strict";
@@ -24,16 +25,24 @@
     const [m, x] = await Promise.all([post({ type: "allMids" }), post({ type: "allMids", dex: "xyz" })]);
     if (m || x) mids = { ...mids, ...(m || {}), ...(x || {}) };
   }
+  function midOf(c) {
+    if (window.TTL) return window.TTL.midOf(c, mids);
+    const keys = [c.coin, String(c.coin || "").replace(/^xyz:/, "")];
+    for (const k of keys) { const v = Number(mids[k]); if (Number.isFinite(v)) return v; }
+    return null;
+  }
   function live(c) {
     if (c.status !== "open") return { k: c.status === "hit" ? "HIT TARGET" : c.status === "stopped" ? "STOPPED" : "EXPIRED", cls: c.status === "hit" ? "ok" : c.status === "stopped" ? "bad" : "mut", r: c.R };
-    const m = Number(mids[c.coin]); if (!m) return { k: "OPEN", cls: "open", r: null };
-    const d = c.side === "LONG" ? 1 : -1, risk = Math.abs((c.entry || m) - c.stop) || 1, now = d * (m - c.entry) / risk;
-    if (d * (m - c.target) >= 0) return { k: "HIT TARGET (at last price)", cls: "ok", r: now };
-    if (d * (c.stop - m) >= 0) return { k: "STOPPED (at last price)", cls: "bad", r: now };
-    const lo = c.zoneLo ?? c.entry, hi = c.zoneHi ?? c.entry, a = risk / 1.5;
-    const past = d > 0 ? m - hi : lo - m;
-    const z = m >= Math.min(lo, hi) && m <= Math.max(lo, hi) ? "IN ZONE" : past > 0.5 * a ? "CHASING" : past > 0 ? "PULLBACK" : "BELOW ZONE";
-    return { k: "OPEN · " + z, cls: z === "IN ZONE" ? "open" : z === "CHASING" ? "warn" : "open", r: now };
+    const m = midOf(c);
+    const d = c.side === "LONG" ? 1 : -1, risk = Math.abs((c.entry || m || 0) - (c.stop || 0)) || 1;
+    const nowR = m != null ? d * (m - c.entry) / risk : null;
+    if (m != null && c.target != null && d * (m - c.target) >= 0) return { k: "HIT TARGET (at last price)", cls: "ok", r: nowR };
+    if (m != null && c.stop != null && d * (c.stop - m) >= 0) return { k: "STOPPED (at last price)", cls: "bad", r: nowR };
+    const act = window.TTL ? window.TTL.actionStatus(c, m) : null;
+    if (act && act.kind === "enter") return { k: act.label, cls: "ok", r: nowR };
+    if (act && act.kind === "skipped") return { k: act.label, cls: "mut", r: nowR };
+    if (act && act.kind === "pending") return { k: "OPEN · price updating", cls: "open", r: nowR };
+    return { k: "OPEN", cls: "open", r: nowR };
   }
   function badgeCls(b) { b = (b || "").toUpperCase(); return b === "VALID" || b === "LIVE" ? "ok" : b === "INVALID" || b === "PAUSED" ? "bad" : "warn"; }
   function btLine(c) {
@@ -67,63 +76,25 @@
     return `Sentiment / macro${badge}${squeeze}<div class="ct-macbody">${esc(line)}</div>`;
   }
   function timingLive(c, mid) {
-    const t = c.timing || {}, inp = t.inputs || {};
-    const entry = inp.entry != null ? inp.entry : c.entry;
-    const stop = inp.stop != null ? inp.stop : c.stop;
-    const zlo = inp.zoneLo != null ? inp.zoneLo : c.zoneLo, zhi = inp.zoneHi != null ? inp.zoneHi : c.zoneHi;
-    const atr = inp.atr != null ? inp.atr : t.atr, ema20 = inp.ema20 != null ? inp.ema20 : t.ema20;
-    const ote = inp.ote != null ? inp.ote : t.ote, oteCall = !!(inp.oteCall || c.type === "ote" || c.ote);
-    if (mid == null || entry == null || stop == null) return t;
-    const d = c.side === "LONG" ? 1 : -1, risk = Math.abs(entry - stop) || (atr ? 1.5 * atr : 1);
-    const rNow = d * (mid - entry) / risk, distAtr = atr > 0 ? Math.abs(mid - entry) / atr : null;
-    const inZone = zlo != null && zhi != null && mid >= Math.min(zlo, zhi) && mid <= Math.max(zlo, zhi);
-    const toward = rNow > 0, extreme = !!t.extreme;
-    let limit = t.limit, kind = t.limitKind;
-    if (oteCall && entry != null) { limit = entry; kind = "OTE 62%"; }
-    else if (ote != null && d * (mid - ote) > 0 && (stop == null || d * (ote - stop) > 0)) { limit = ote; kind = "OTE 62%"; }
-    else if (ema20 != null && d * (mid - ema20) > 0 && (stop == null || d * (ema20 - stop) > 0)) { limit = ema20; kind = "EMA20"; }
-    else if (zlo != null && zhi != null) { limit = d > 0 ? Math.min(zlo, zhi) : Math.max(zlo, zhi); kind = "entry zone"; }
-    else { limit = entry; kind = "entry"; }
-    const pxn = (x) => { if (x == null) return "–"; const a = Math.abs(x); return a >= 1000 ? Number(x).toLocaleString("en-GB", { maximumFractionDigits: 0 }) : a >= 10 ? Number(x).toFixed(2) : a >= 1 ? Number(x).toFixed(3) : Number(x).toPrecision(4).toString(); };
-    const chase = (rNow >= 0.5) || (distAtr != null && distAtr >= 0.75 && toward);
-    const atLevel = inZone || rNow <= 0.15;
-    let verdict, why, patience = null;
-    if (oteCall && rNow < -0.15 && !atLevel) {
-      verdict = "WAIT FOR PULLBACK"; why = `limit still rests at ${pxn(entry)} (62% retracement); price is ${pxn(mid)}`;
-      patience = `Patience: let the pullback come to ${kind} ${pxn(limit)}; don't jump in early.`;
-    } else if (chase && !(extreme && rNow < 1.0)) {
-      const bits = [];
-      if (rNow >= 0.5) bits.push(`${rNow >= 0 ? "+" : ""}${rNow.toFixed(1)}R past entry`);
-      if (distAtr != null && distAtr >= 0.75 && toward) bits.push(`${distAtr.toFixed(1)} ATR past entry`);
-      verdict = "CHASE"; why = "price is already extended (" + bits.join(", ") + ")";
-      patience = "Patience: don't chase this; wait for a pullback to the level, or skip.";
-    } else if (atLevel || rNow < 0 || (extreme && rNow < 1.0)) {
-      verdict = "TIMING GOOD";
-      why = extreme && !atLevel ? "contrarian extreme — waiting risks missing it" : inZone ? `price ${pxn(mid)} is in the entry zone` : rNow < 0 ? `price ${pxn(mid)} is at or better than entry (${rNow >= 0 ? "+" : ""}${rNow.toFixed(1)}R)` : `price ${pxn(mid)} is at the level (${rNow >= 0 ? "+" : ""}${rNow.toFixed(1)}R)`;
-    } else {
-      verdict = "WAIT FOR PULLBACK";
-      why = `price has left the level (${rNow >= 0 ? "+" : ""}${rNow.toFixed(1)}R) but is not yet extended; rest a limit` + (limit != null ? ` at ${kind} ${pxn(limit)}` : "");
-      patience = `Patience: let the pullback come to ${kind} ${pxn(limit)}; don't jump in early.`;
-    }
-    return Object.assign({}, t, { verdict, why, limit, limitKind: kind, patience, rNow, distAtr, mid });
+    const act = window.TTL ? window.TTL.actionStatus(c, mid) : null;
+    if (!act) return {};
+    if (act.kind === "enter") return { verdict: act.label, why: act.soWhat, cls: "GOOD" };
+    if (act.kind === "skipped") return { verdict: act.label, why: act.soWhat, cls: "SKIP" };
+    return { verdict: act.label, why: act.soWhat, cls: "WAIT" };
   }
   function timingLine(c) {
-    const mid = Number(mids[c.coin]);
-    const t = (c.status === "open" && mid) ? timingLive(c, mid) : (c.timing || {});
-    if (!t || !t.verdict) return c.timingLine ? esc(c.timingLine) : "";
-    const cls = t.verdict === "TIMING GOOD" ? "GOOD" : t.verdict === "CHASE" ? "CHASE" : "WAIT";
-    let why = t.why || "";
-    if (why && !/[.!?]$/.test(why)) why += ".";
-    let s = `Timing: <span class="ct-timing ${cls}">${esc(t.verdict)}</span>${why ? " — " + esc(why) : ""}`;
-    if (t.patience) s += ` <span class="ct-patience">${esc(t.patience)}</span>`;
-    return s;
+    if (c.status !== "open") return "";
+    const t = timingLive(c, midOf(c));
+    if (!t || !t.verdict) return "";
+    const cls = t.cls || "WAIT";
+    return `Status: <span class="ct-timing ${cls}">${esc(t.verdict)}</span>${t.why ? " — " + esc(t.why) : ""}`;
   }
   function row(c) {
     const s = live(c), r = s.r == null ? "" : `${s.r > 0 ? "+" : s.r < 0 ? "−" : ""}${Math.abs(s.r).toFixed(1)}R`;
-    const zone = c.zoneLo != null && c.zoneHi != null ? `${px(c.zoneLo)}–${px(c.zoneHi)}` : px(c.entry);
-    const ap = c.tier === "A+" || c.aPlus; const flags = [ap ? `<span class="ct-flagchip ct-aplus" title="${esc(c.aPlusWhy || "Everything adds up. Size stays at the usual risk — no auto-upsizing.")}">🚨 A+</span>` : "", c.weekend ? `<span class="ct-flagchip" title="Flagged, not blocked: the desk rule is no new Sat/Sun entries.">WEEKEND</span>` : "", (c.type === "ote" || c.ote) ? `<span class="ct-flagchip ct-ote" title="Rest a limit at the 62% retracement. Do not chase.">OTE LIMIT</span>` : ""].join("");
+    const entry = px(c.entry);
+    const ap = c.tier === "A+" || c.aPlus; const flags = [ap ? `<span class="ct-flagchip ct-aplus" title="${esc(c.aPlusWhy || "Everything adds up. Size stays at the usual risk — no auto-upsizing.")}">A+</span>` : "", c.weekend ? `<span class="ct-flagchip" title="Flagged, not blocked: the desk rule is no new Sat/Sun entries.">WEEKEND</span>` : ""].join("");
     return `<tr class="ct-main${ap ? " ct-aplus-row" : ""}"><td class="mono">${tK.format(new Date(c.t))}</td><td class="tk">${esc((c.coin || "").replace(/^xyz:/, ""))}${c.coin && c.coin.includes(":") ? '<span class="muted xs"> xyz</span>' : ""}${flags}</td>
-      <td><span class="pill ${esc(c.side)}">${esc(c.side)}</span></td><td class="r">${zone}${c.type==="ote"||c.ote?`<div class="muted xs">limit</div>`:""}</td><td class="r">${px(c.stop)}</td><td class="r">${px(c.target)}${c.target2?`<div class="muted xs">then ${px(c.target2)}</div>`:""}</td>
+      <td><span class="pill ${esc(c.side)}">${esc(c.side)}</span></td><td class="r">${entry}</td><td class="r">${px(c.stop)}</td><td class="r">${px(c.target)}${c.target2?`<div class="muted xs">then ${px(c.target2)}</div>`:""}</td>
       <td><span class="ct-st ${s.cls}">${esc(s.k)}</span></td><td class="r mono ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${r}</td></tr>
       <tr class="ct-sub"><td colspan="8"><div class="ct-meta">${btLine(c)}</div><div class="ct-meta">${liveLine(c)}</div><div class="ct-meta ct-wallets">${walletLine(c)}</div>${macroLine(c) ? `<div class="ct-meta ct-macro">${macroLine(c)}</div>` : ""}${timingLine(c) ? `<div class="ct-meta ct-timingline">${timingLine(c)}</div>` : ""}</td></tr>`;
   }
@@ -168,8 +139,13 @@
     const C = CAL;
     if (!C || !C.live || !C.live.all) return "";
     const L = C.live, Rp = C.replay || {};
-    const dims = [["setup", "Setup"], ["grade", "Grade"], ["timing", "Timing at fire"], ["macro", "Macro at fire"], ["side", "Side"], ["class", "Coin class"], ["agreement", "Wallet agreement"], ["btc4h", "BTC 4h trend"]];
-    const rows = dims.map(([k, lab]) => Object.entries(L[k] || {}).map(([v, b]) => `<tr><td class="muted">${esc(lab)}</td><td>${esc(v)}</td>${calCell(b)}</tr>`).join("")).join("");
+    const dims = [["setup", "Setup"], ["grade", "Grade"], ["timing", "Timing at fire"], ["macro", "Macro at fire"], ["side", "Side"], ["class", "Coin class"], ["agreement", "Wallet agreement"], ["btc4h", "BTC 4-hour trend"]];
+    const bucketName = (k, v) => {
+      if (k !== "timing") return v;
+      const map = { "TIMING GOOD": "Near the fill (at fire)", "WAIT FOR PULLBACK": "Left the fill (at fire)", "CHASE": "Ran from the fill (at fire)", "CHASING": "Ran from the fill (at fire)" };
+      return map[v] || v;
+    };
+    const rows = dims.map(([k, lab]) => Object.entries(L[k] || {}).map(([v, b]) => `<tr><td class="muted">${esc(lab)}</td><td>${esc(bucketName(k, v))}</td>${calCell(b)}</tr>`).join("")).join("");
     const rr = Rp.all && Rp.all.n ? `Historical check (90-day wallet-agreement rule, not counted as live proof): ${Rp.all.n} resolved, ${Rp.all.win}% win, ${Rp.all.avgRnet > 0 ? "+" : ""}${Number(Rp.all.avgRnet).toFixed(2)} avg R net.` : "";
     const proven = (C.proven || []).length ? `<p class="ct-rec-tot">Proven buckets: ${C.proven.map(esc).join(", ")}</p>` : `<p class="ct-rec-tot">No bucket is proven yet. A bucket needs ${C.minN || 30} resolved live calls, ${C.minN || 30} independent signals, and an average R (after costs) whose 95% range sits above zero.</p>`;
     const at = C.at ? tK.format(new Date(C.at)) + " UK" : "";
@@ -187,10 +163,10 @@
     const open = list.filter((c) => live(c).cls === "open" || live(c).cls === "warn").length;
     const head = `<div class="ct-h"><h2>Calls today</h2><span class="ct-n">${list.length} call${list.length === 1 ? "" : "s"} · ${open} open</span><span class="ct-sub">${esc(wdK.format(new Date(now)))} ${esc(today)} UK · updated ${tK.format(new Date(D.at))} UK</span></div>`;
     const warn = stale ? `<div class="ct-flag">⚠️ Data is ${ageMin >= 90 ? Math.round(ageMin / 60) + "h" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and from a previous day" : ""}: newer calls may be missing.</div>` : "";
-    const body = list.length ? `<div class="tbl-wrap"><table class="t ct-t"><thead><tr><th>Time</th><th>Coin</th><th>Side</th><th class="r">Entry zone</th><th class="r">Stop</th><th class="r">Target</th><th>Status</th><th class="r">R</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>`
+    const body = list.length ? `<div class="tbl-wrap"><table class="t ct-t"><thead><tr><th>Time</th><th>Coin</th><th>Side</th><th class="r">Entry</th><th class="r">Stop</th><th class="r">Target</th><th>Status</th><th class="r">R</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>`
       : `<div class="ct-empty"><b>No calls yet today.</b> Action: nothing to take.</div>`;
     const aN = list.filter((c) => c.tier === "A+" || c.aPlus).length;
-    const foot = `<p class="ct-foot">Every call logged today. A+ calls (everything adds up) sit at the top — a flag only, size stays at the usual risk. Then the rest, newest first. Stop = −1R, target = +2R. Each row flags the rule's backtest and the live record at the trigger, the graded wallets on that side (grade and 30d PnL — the people making the money), a sentiment/macro read with a SUPPORTS / NEUTRAL / AGAINST verdict (informational, never a block), and a TIMING verdict. A patience reminder is shown only when timing is CHASE or WAIT FOR PULLBACK. Weekend flags are informational, not blocks. Place the reduce-only stop first. “At last price” = the price has already reached that level since the call; confirm on the exchange.</p>`;
+    const foot = `<p class="ct-foot">Every call logged today. A+ is a flag only — size stays at the usual risk. Stop = −1R, target = +2R. A call is only actionable when price is still near the fill (the chase gate): then the status is “Enter now near X”. If price has already run from the entry, it is marked skipped and is not a limit-and-wait. Weekend flags are informational, not blocks. Place the reduce-only stop first. “At last price” = the price has already reached that level since the call; confirm on the exchange.</p>`;
     el.innerHTML = `<div class="ct-card">${head}${warn}${body}${foot}</div>${recordPanel()}${calibrationPanel()}`;
   }
   async function load() { const [d, r, c] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json")]); if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
