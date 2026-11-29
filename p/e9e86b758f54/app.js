@@ -62,6 +62,7 @@
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const scrubPersonal = (s) => String(s || "").replace(/\s*You'?re (short|long) [A-Za-z0-9:.]+\.?\s*/gi, " ").replace(/\s{2,}/g, " ").trim();
 
   // ---------- state ----------
   const S = { dataSrc: {}, snapAt: 0, sizeup: null, plan: null, health: null, fundingDiv: null, activity: [], mids: {}, states: {}, candles: {}, bot: {}, at: 0, source: "", call: null, callAt: 0, changes: [], prevPos: null, ctx: null, oiHist: [], liq: null, opts: null, book: null, track: null, scorecard: null, ctxLive: null, ctxLiveAt: 0, predLive: null, backtest: null, wcoins: [], candlesX: {}, binance: null, flips: [], flow: null, alerts: [], anchor: null, liveAt: 0 };
@@ -234,7 +235,7 @@
 
   // ---------- rendering ----------
   let statusKind = "ok";
-  function setStatus(text, kind = "ok") { statusKind = kind; const el = $("status"); el.textContent = text; el.className = kind === "ok" ? "" : kind; renderChip(); }
+  function setStatus(text, kind = "ok") { statusKind = kind; const el = $("status"); if (el) { el.textContent = text; el.className = kind === "ok" ? "" : kind; } renderChip(); }
   function renderChip() {
     const chip = $("chip"), t = $("chipText");
     if (live && S.source === "live") { chip.className = "chip live"; t.textContent = "LIVE"; }
@@ -243,14 +244,14 @@
     else { chip.className = "chip wait"; t.textContent = "LOADING"; }
   }
   function renderClock() {
-    $("clock").textContent = ukFmtS.format(new Date()); renderSession();
-    $("updated").textContent = S.at ? `${S.source === "live" ? "Live data" : "Saved copy"} · updated ${ukT(S.at)} UK` : "";
+    const _clk = $("clock"); if (_clk) _clk.textContent = ukFmtS.format(new Date()); renderSession();
+    const _upd = $("updated"); if (_upd) _upd.textContent = S.at ? `${S.source === "live" ? "Live data" : "Saved copy"} · updated ${ukT(S.at)} UK` : "";
     renderChip();
   }
   const distPct = (a, b) => (b ? ((a - b) / b) * 100 : NaN);
   function renderCall() {
     const ae = document.activeElement; if (ae && ae.closest && ae.closest("#calcBox") && S.call && !S.call.none) { calcUpdate(anchored(S.call)); return; }
-    const el = $("callCard"), c = anchored(S.call);
+    const el = $("callCard"); if (!el) return; const c = anchored(S.call);
     if (!c) { el.innerHTML = `<div class="eyebrow"><span>Live call</span></div>${lastErr && !S.at ? `<p class="error">Couldn't reach Hyperliquid (${esc(lastErr)}). Retrying every minute.</p>` : `<p class="loading">Reading the graded wallets and the 4h charts… ${loadedCount()}/${WALLETS.length} wallets</p>`}`; return; }
     const eyebrow = `<div class="eyebrow"><span>Live call · NFA</span><span>${c.anchoredAt && c.anchoredAt !== c.at ? `Levels fixed ${ukDay.format(new Date(c.anchoredAt))} ${ukT(c.anchoredAt)} UK · rechecked ${ukT(c.at)}` : `Set ${ukT(c.at)} UK · rechecked every 30 min`}</span></div>`;
     if (c.none) {
@@ -302,13 +303,14 @@
     const lv = r && r.callLv; if (!lv) return r && r.status; const a = Math.abs(lv.entry - lv.stop) / 1.5; const st = entryStatus({ coin: r.coin, side: r.side || (r.l && r.l.side), zoneLo: lv.zoneLo ?? lv.entry - 0.15 * a, zoneHi: lv.zoneHi ?? lv.entry + 0.15 * a, stop: lv.stop, mark: r.mark, atr: a });
     return st ? (st.k.startsWith("PAST") ? "PAST ZONE" : st.k) : r.status; }
   function renderGlance() {
+    const el = $("glance"); if (!el) return;
     const all = wcRows(); const show = wcAll ? all : all.slice(0, 12); const callCoin = S.call && !S.call.none ? S.call.coin : "";
     const rows = show.map((r) => { const l = r.l, tot = l.nl + l.ns; const q = l.side !== "FLAT" && l.n >= 3 && l.share >= 0.65; const aligned = q && r.trend === l.side;
       const zst = r.call ? liveZone(r) : null; const zone = zst ? `<span class="zs ${ZS[zst] || ""}">${zst === "WAIT FOR PULLBACK" ? "PULLBACK" : zst}</span>` : aligned ? `<span class="zs ok">SETUP</span>` : q ? `<span class="muted">trend ✗</span>` : `<span class="muted">—</span>`;
       const bar = tot ? `<div class="leanbar"><i class="l" style="width:${(l.nl / tot) * 100}%"></i><i class="s" style="width:${(l.ns / tot) * 100}%"></i></div>` : "";
       return `<tr${r.coin === callCoin ? ` class="hl-row"` : ""}><td class="tk">${esc(coinName(r.coin))}${r.coin.includes(":") ? `<span class="muted xs">xyz</span>` : ""}${r.coin === callCoin ? `<span class="badge">EDGE</span>` : ""}</td><td class="r hide-m">${px(r.mark)}</td><td>${pill(l.side)}${bar}</td><td class="r">${tot ? `<span class="pos">${l.nl}L</span>/<span class="neg">${l.ns}S</span> <span class="muted xs">${Math.round(l.share * 100)}%</span>` : "—"}</td><td class="r hide-m">${usd(r.ntl)}</td><td class="r hide-m">${r.trend ? pill(r.trend) : `<span class="muted">…</span>`}</td><td class="r">${zone}</td></tr>`; }).join("");
     const L = allPositions().filter((p) => p.side === "LONG").reduce((s, p) => s + p.ntl, 0), Sh = allPositions().filter((p) => p.side === "SHORT").reduce((s, p) => s + p.ntl, 0);
-    $("glance").innerHTML = `<div class="tbl-wrap"><table class="t"><thead><tr><th>Coin</th><th class="r hide-m">Price</th><th>Lean</th><th class="r">Wallets</th><th class="r hide-m">Quality $</th><th class="r hide-m">4h trend</th><th class="r">Zone</th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="muted">Loading…</td></tr>`}</tbody></table></div>
+    el.innerHTML = `<div class="tbl-wrap"><table class="t"><thead><tr><th>Coin</th><th class="r hide-m">Price</th><th>Lean</th><th class="r">Wallets</th><th class="r hide-m">Quality $</th><th class="r hide-m">4h trend</th><th class="r">Zone</th></tr></thead><tbody>${rows || `<tr><td colspan="7" class="muted">Loading…</td></tr>`}</tbody></table></div>
       ${all.length > 12 ? `<button type="button" class="more" id="wcMore">${wcAll ? "Show top 12" : `Show all ${all.length} coins`}</button>` : ""}
       <div class="subh"><span class="k">What would flip each into a call</span></div><ul class="fliplist">${all.slice(0, 6).map((r) => `<li><span class="tk mono">${esc(coinName(r.coin))}</span><span>${flipLine(r.coin, r)}</span></li>`).join("")}</ul>
       ${L + Sh ? `<div class="card-f"><div><div class="k">All longs</div><div class="fig pos">${usd(L)}</div></div><div><div class="k">All shorts</div><div class="fig neg">${usd(Sh)}</div></div><div><div class="k">Open calls</div><div class="fig">${(S.wcoins || []).filter((r) => r.call).length}</div></div></div>` : ""}`;
@@ -326,40 +328,40 @@
       default: return `${esc(e.act)} ${c} ${sd}${amt}`;
     }
   }
-  function renderChanges() {
+  function renderChanges() { if (!$("changes")) return;
     const seen = new Set(); const list = [];
     for (const e of [...S.changes, ...(S.activity || [])]) { const k = `${e.who}|${e.coin}|${e.act}|${Math.round(e.t / 600000)}`; if (!seen.has(k)) { seen.add(k); list.push(e); } }
     list.sort((a, b) => b.t - a.t);
     const n = $("changesNote"); if (n) n.innerHTML = S.source === "live" && S.at ? `<span class="livedot"></span>Updated ${ukT(S.at)} UK · live · wallets re-read every 60s · trades ≥ $250k, last 12h` : `Saved copy from ${S.at ? ukT(S.at) + " UK" : "—"} · reconnecting…`;
-    $("changes").innerHTML = list.length ? `<ul class="feed sent">${list.slice(0, feedAll ? 20 : 8).map((e) => `<li><span class="ts">${ukT(e.t)}</span><span class="txt"><b class="who"${whoTip(e.who)}>${esc(e.who)}</b>${tierBadge(e.group)}${e.live ? `<span class="new">NEW</span>` : ""} ${sentence(e)}</span></li>`).join("")}</ul>`
+    if ($("changes")) $("changes").innerHTML = list.length ? `<ul class="feed sent">${list.slice(0, feedAll ? 20 : 8).map((e) => `<li><span class="ts">${ukT(e.t)}</span><span class="txt"><b class="who"${whoTip(e.who)}>${esc(e.who)}</b>${tierBadge(e.group)}${e.live ? `<span class="new">NEW</span>` : ""} ${sentence(e)}</span></li>`).join("")}</ul>`
       : `<p class="loading">No trades of $250k+ by the graded wallets in the last 12 hours.</p>`;
     if (list.length > 8) { $("changes").insertAdjacentHTML("beforeend", `<button type="button" class="more" id="feedMore">${feedAll ? "Show fewer" : `Show all ${Math.min(20, list.length)}`}</button>`); $("feedMore").onclick = () => { feedAll = !feedAll; renderChanges(); }; }
   }
   let feedAll = false;
   function renderPositions() {
-    const coinSel = $("coinFilter"), grp = $("groupFilter").value, cf = coinSel.value, minN = Number($("minFilter").value || 0);
+    const coinSel = $("coinFilter"), grpEl = $("groupFilter"), minEl = $("minFilter"); if (!coinSel && !$("positions")) return; const grp = grpEl ? grpEl.value : "", cf = coinSel ? coinSel.value : "", minN = Number((minEl && minEl.value) || 0);
     const all = allPositions();
     const coins = [...new Set(all.map((p) => coinName(p.coin)))].sort();
-    if (coinSel.options.length - 1 !== coins.length) coinSel.innerHTML = `<option value="">All</option>` + coins.map((c) => `<option${c === cf ? " selected" : ""}>${esc(c)}</option>`).join("");
+    if (coinSel && coinSel.options.length - 1 !== coins.length) coinSel.innerHTML = `<option value="">All</option>` + coins.map((c) => `<option${c === cf ? " selected" : ""}>${esc(c)}</option>`).join("");
     const list = all.filter((p) => (!cf || coinName(p.coin) === cf) && (!grp || p.group === grp) && (cf || p.ntl >= minN)).sort((a, b) => b.ntl - a.ntl);
     const loaded = loadedCount();
     const L = list.filter((p) => p.side === "LONG").reduce((s, p) => s + p.ntl, 0), Sh = list.filter((p) => p.side === "SHORT").reduce((s, p) => s + p.ntl, 0);
     const up = list.reduce((s, p) => s + p.upnl, 0);
-    $("posStats").innerHTML = `<div class="kpi"><div class="k">Positions shown</div><div class="v">${list.length}</div><div class="d">of ${all.length} open positions in total (every coin, every graded Hyperliquid wallet) · ${loaded}/${WALLETS.length} wallets loaded</div></div>
+    if ($("posStats")) $("posStats").innerHTML = `<div class="kpi"><div class="k">Positions shown</div><div class="v">${list.length}</div><div class="d">of ${all.length} open positions in total (every coin, every graded Hyperliquid wallet) · ${loaded}/${WALLETS.length} wallets loaded</div></div>
       <div class="kpi"><div class="k">Long</div><div class="v pos">${usd(L)}</div><div class="d">${list.filter((p) => p.side === "LONG").length} positions</div></div>
       <div class="kpi"><div class="k">Short</div><div class="v neg">${usd(Sh)}</div><div class="d">${list.filter((p) => p.side === "SHORT").length} positions</div></div>
       <div class="kpi"><div class="k">Open PnL</div><div class="v ${cls(up)}">${usd(up)}</div><div class="d">net ${L >= Sh ? "long" : "short"} ${usd(Math.abs(L - Sh))}</div></div>`;
-    if (!S.at && !loaded) { $("positions").innerHTML = lastErr ? `<p class="error">Couldn't reach Hyperliquid (${esc(lastErr)}). Retrying every minute.</p>` : `<p class="loading">Loading positions… 0/${WALLETS.length} wallets</p>`; return; }
+    if (!S.at && !loaded) { if ($("positions")) $("positions").innerHTML = lastErr ? `<p class="error">Couldn't reach Hyperliquid (${esc(lastErr)}). Retrying every minute.</p>` : `<p class="loading">Loading positions… 0/${WALLETS.length} wallets</p>`; return; }
     const rows = list.map((p) => `<tr><td class="w"><span${whoTip(p.who)}>${esc(p.who)}</span>${tierBadge(p.group)}</td>
       <td class="tk">${esc(coinName(p.coin))}</td><td>${pill(p.side)}</td><td class="r">${usd(p.ntl)}</td><td class="r">${px(p.entry)}</td>
       <td class="r hide-m">${px(S.mids[p.coin] || (p.sz ? p.ntl / p.sz : 0))}</td><td class="r ${cls(p.upnl)}">${usd(p.upnl)}</td><td class="r hide-m ${cls(p.roe)}">${pct(p.roe)}</td><td class="r hide-m muted">${p.lev ? p.lev + "x" : ""}</td></tr>`).join("");
-    $("positions").innerHTML = `<div class="tbl-wrap"><table class="t"><thead><tr><th>Wallet</th><th>Coin</th><th>Side</th><th class="r">Size</th><th class="r">Entry</th><th class="r hide-m">Mark</th><th class="r">PnL</th><th class="r hide-m">PnL %</th><th class="r hide-m">Lev</th></tr></thead><tbody>${rows || `<tr><td colspan="9" class="muted">No positions match.</td></tr>`}</tbody></table></div>`;
+    if ($("positions")) $("positions").innerHTML = `<div class="tbl-wrap"><table class="t"><thead><tr><th>Wallet</th><th>Coin</th><th>Side</th><th class="r">Size</th><th class="r">Entry</th><th class="r hide-m">Mark</th><th class="r">PnL</th><th class="r hide-m">PnL %</th><th class="r hide-m">Lev</th></tr></thead><tbody>${rows || `<tr><td colspan="9" class="muted">No positions match.</td></tr>`}</tbody></table></div>`;
   }
   function nextBar() { const t = Date.now(); return Math.ceil((t + 1) / H4) * H4; }
   function renderBot() {
-    const b = S.bot; $("botAddr").textContent = BOT.address.slice(0, 6) + "…" + BOT.address.slice(-4);
-    $("botAddr").href = "https://app.hyperliquid.xyz/explorer/address/" + BOT.address;
-    if (!b || !b.perp) { $("botKpis").innerHTML = `<p class="loading">Loading the bot's account…</p>`; renderBotClosed(); return; }
+    const b = S.bot; const _addr = $("botAddr"); if (_addr) { _addr.textContent = BOT.address.slice(0, 6) + "…" + BOT.address.slice(-4); _addr.href = "https://app.hyperliquid.xyz/explorer/address/" + BOT.address; }
+    if (!$("botKpis") && !$("botOpen") && !$("botClosed")) return;
+    if (!b || !b.perp) { if ($("botKpis")) $("botKpis").innerHTML = `<p class="loading">Loading the bot's account…</p>`; renderBotClosed(); return; }
     const pos = parsePositions(b.perp, { name: "bot", address: BOT.address, group: "bot" });
     const spotUsdc = ((b.spot && b.spot.balances) || []).filter((x) => x.coin === "USDC").reduce((s, x) => s + Number(x.total || 0), 0);
     const perpAv = Number((b.perp.marginSummary || {}).accountValue || 0);
@@ -367,17 +369,17 @@
     const eq = spotUsdc ? spotUsdc + upnl : perpAv, ch = eq - BOT.start;
     const fillsAll = Array.isArray(b.fills) ? b.fills : [];
     const realised = fillsAll.reduce((s, f) => s + Number(f.closedPnl || 0) - Number(f.fee || 0), 0);
-    $("botKpis").innerHTML = `<div class="kpi"><div class="k">Equity · ${ukT(b.at || S.at)} UK</div><div class="v big">${usd(eq, true)}</div><div class="d">start $${BOT.start.toFixed(2)}</div></div>
+    if ($("botKpis")) $("botKpis").innerHTML = `<div class="kpi"><div class="k">Equity · ${ukT(b.at || S.at)} UK</div><div class="v big">${usd(eq, true)}</div><div class="d">start $${BOT.start.toFixed(2)}</div></div>
       <div class="kpi"><div class="k">Vs start</div><div class="v ${cls(ch)}">${ch >= 0 ? "+" : "−"}$${Math.abs(ch).toFixed(2)}</div><div class="d">${pct((ch / BOT.start) * 100)} · realised ${usd(realised, true)}</div></div>
       <div class="kpi"><div class="k">Open trades</div><div class="v">${pos.length} / 2</div><div class="d">open PnL ${usd(upnl, true)}</div></div>
       <div class="kpi"><div class="k">Next 4h check</div><div class="v">${ukT(nextBar())}</div><div class="d">kill switch ${usd(BOT.start * 0.75, true)}</div></div>`;
     const orders = Array.isArray(b.orders) ? b.orders : [];
     const stopFor = (coin) => orders.filter((o) => o.coin === coin && (o.isTrigger || o.triggerPx) && o.reduceOnly).map((o) => px(o.triggerPx)).join(", ");
-    $("botOpen").innerHTML = pos.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Coin</th><th>Side</th><th class="r">Size</th><th class="r">Entry</th><th class="r">PnL</th><th class="r">Stop</th></tr></thead><tbody>${pos.map((p) => {
+    if ($("botOpen")) $("botOpen").innerHTML = pos.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Coin</th><th>Side</th><th class="r">Size</th><th class="r">Entry</th><th class="r">PnL</th><th class="r">Stop</th></tr></thead><tbody>${pos.map((p) => {
       const st = stopFor(p.coin); return `<tr><td class="tk">${esc(p.coin)}</td><td>${pill(p.side)}</td><td class="r">${p.sz} <span class="muted hide-m">${usd(p.ntl, true)}</span></td><td class="r">${px(p.entry)}</td><td class="r ${cls(p.upnl)}">${usd(p.upnl, true)}</td><td class="r">${st || `<span class="neg">⚠️ none</span>`}</td></tr>`; }).join("")}</tbody></table></div>`
       : `<p class="loading">No open trades. The bot only enters on 4h closes (next at ${ukT(nextBar())} UK) when the trend and the graded wallets agree.</p>`;
     const fills = fillsAll.slice().sort((x, y) => y.time - x.time).slice(0, 20);
-    $("botFills").innerHTML = fills.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Time</th><th>Coin</th><th>Action</th><th class="r">Size</th><th class="r">Price</th><th class="r">Closed PnL</th></tr></thead><tbody>${fills.map((f) => `<tr><td class="mono">${ukDay.format(new Date(f.time))} ${ukT(f.time)}</td><td class="tk">${esc(f.coin)}</td><td>${esc(f.dir || (f.side === "B" ? "Buy" : "Sell"))}</td><td class="r">${esc(f.sz)}</td><td class="r">${px(f.px)}</td><td class="r ${cls(Number(f.closedPnl))}">${Number(f.closedPnl) ? usd(Number(f.closedPnl), true) : "—"}</td></tr>`).join("")}</tbody></table></div>`
+    if ($("botFills")) $("botFills").innerHTML = fills.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Time</th><th>Coin</th><th>Action</th><th class="r">Size</th><th class="r">Price</th><th class="r">Closed PnL</th></tr></thead><tbody>${fills.map((f) => `<tr><td class="mono">${ukDay.format(new Date(f.time))} ${ukT(f.time)}</td><td class="tk">${esc(f.coin)}</td><td>${esc(f.dir || (f.side === "B" ? "Buy" : "Sell"))}</td><td class="r">${esc(f.sz)}</td><td class="r">${px(f.px)}</td><td class="r ${cls(Number(f.closedPnl))}">${Number(f.closedPnl) ? usd(Number(f.closedPnl), true) : "—"}</td></tr>`).join("")}</tbody></table></div>`
       : `<p class="loading">No fills yet. The first trade will show here with its stop.</p>`;
     renderBotClosed();
   }
@@ -486,7 +488,7 @@
     <p class="note pad">PnL is closed PnL minus fees plus funding while the trade was open. Reason is stop, TP, BE (stop moved to entry) or manual (including a trend-flip exit). Partial closes are separate rows; a flip closes the first side and opens the other.</p>`;
   }
   let rafPending = false;
-  function render() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; renderClock(); renderCall(); renderGlance(); renderChanges(); renderPositions(); renderBot(); renderV3(); renderV4(); }); }
+  function render() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; try { renderClock(); renderCall(); renderGlance(); renderChanges(); renderPositions(); renderBot(); renderV3(); renderV4(); } catch (e) { console.warn(e); } }); }
 
   // ================= v3: edge, book, scorecard, funding/OI, liquidations, options, macro =================
   // Macro calendar (UTC). Sources: federalreserve.gov FOMC calendar (decision 14:00 ET, day 2), bls.gov CPI + Employment Situation schedules (08:30 ET).
@@ -524,11 +526,8 @@
     for (const v of xVotes(coin)) { if (v.side === "LONG") { L += v.w; nl++; } else { Sh += v.w; ns++; } }
     const tot = L + Sh; return { side: !tot ? "FLAT" : L > Sh ? "LONG" : Sh > L ? "SHORT" : "FLAT", share: tot ? Math.max(L, Sh) / tot : 0, nl, ns, n: nl + ns };
   }
-  function bookRows() {
-    const b = S.book; if (!b || !Array.isArray(b.positions)) return null;
-    return b.positions.map((r) => { const l = liveOK() ? leanAny(r.coin) : { side: r.lean, share: r.leanShare, nl: r.nl, ns: r.ns, n: r.nl + r.ns };
-      const agree = l.side === "FLAT" || !l.n ? "none" : l.side === r.side ? "with" : "against"; return { ...r, l, agree }; });
-  }
+  function bookRows() { return null; } // public site: never render personal book
+
 
   // Funding / OI
   const apr = (rate, ih) => (Number.isFinite(rate) ? (rate / (ih || 1)) * 24 * 365 * 100 : NaN);
@@ -576,7 +575,7 @@
       <td><span class="read ${r.read.cls}" title="${esc(r.read.tip)}">${r.read.k}</span></td>
       <td class="hide-m">${r.flags.length ? r.flags.map((f) => `<span class="flag">⚠ ${esc(f)}</span>`).join(" ") : `<span class="muted">in line</span>`}</td></tr>`).join("")}</tbody></table></div>`;
     const anyOkx = rows.some((r) => r.src === "OKX");
-    $("fundingNote").textContent = `Hyperliquid live · Binance/Bybit via HL predicted funding · OKX OI ${S.ctx && S.ctx.at ? "as of " + ukT(S.ctx.at) : ""}${anyOkx ? " · HL 4h OI history still building" : ""}`;
+    if ($("fundingNote")) $("fundingNote").textContent = `Hyperliquid live · Binance/Bybit via HL predicted funding · OKX OI ${S.ctx && S.ctx.at ? "as of " + ukT(S.ctx.at) : ""}${anyOkx ? " · HL 4h OI history still building" : ""}`;
   }
 
   // Liquidations near price (tracked accounts)
@@ -614,7 +613,7 @@
   function renderScore() {
     const el = $("score"); if (!el) return; const sc = S.scorecard; if (!sc) { el.innerHTML = `<p class="loading">Scorecard loads with the hourly snapshot.</p>`; return; }
     const st = sc.stats || {}; const done = (st.target || 0) + (st.stopped || 0);
-    $("scoreNote").textContent = `every qualifying wallet coin · since ${ukDay.format(new Date(st.since))} ${ukT(st.since)} UK · target 2R, stop −1R`;
+    if ($("scoreNote")) $("scoreNote").textContent = `every qualifying wallet coin · since ${ukDay.format(new Date(st.since))} ${ukT(st.since)} UK · target 2R, stop −1R`;
     const zs = Object.fromEntries((S.wcoins || []).filter((r) => r.call).map((r) => [r.coin, liveZone({ ...r, mark: Number(S.mids[r.coin]) || r.mark })]));
     const calls = (sc.calls || []).slice(0, scAll ? 30 : 10).map((c) => { const [k, cl] = ST[c.status] || [c.status, "muted"]; const r = c.R != null ? `${c.R > 0 ? "+" : c.R < 0 ? "−" : ""}${Math.abs(c.R).toFixed(1)}R` : "";
       const flag = [c.btLine, c.liveLine, c.walletLine, c.macroLine, c.timingLine].filter(Boolean).map((x) => `<div class="note">${esc(x)}</div>`).join("");
@@ -819,7 +818,7 @@
       [ind && ind.trend === c.side, "4h trend agrees", ind ? `trend ${ind.trend === "FLAT" ? "flat" : ind.trend === "LONG" ? "up" : "down"}` : "…"],
       [agree >= 70, "Wallet agreement ≥ 70%", `${agree}%`],
       [st && st.k !== "CHASING", "Not chasing", st ? st.k.toLowerCase() : ""],
-      [true, "Recommended stop", c.stop != null ? px(c.stop) : "set one when you enter"],
+      [true, "Stop", c.stop != null ? px(c.stop) : "—"],
       [evH > 24, "No macro event in 24h", ev ? `${ev.k} in ${evH < 48 ? Math.round(evH) + "h" : Math.round(evH / 24) + "d"}` : "none"],
       [!extreme, "Funding not extreme", Number.isFinite(fund) ? `${aprTxt(fund)} APR` : "—"],
       [!flowAgainst, "Order flow not against", fl ? fl.read.toLowerCase() : "—"],
@@ -888,8 +887,8 @@
   const AK = { call_new: "NEW CALL", call_off: "CALL OFF", invalidation: "CALL OFF", target: "TARGET", top5_flipped: "CORE FLIP", top5_closed: "CORE EXIT", book_against: "AGAINST", book_nostop: "NO STOP" };
   function renderAlerts() {
     const el = $("alerts"); if (!el) return; const a = (S.alerts || []).filter((x) => !String(x.kind || "").startsWith("book_"));
-    $("alertsNote").textContent = S.liveAt ? `box check every 5 min · last ${ukT(S.liveAt)} UK` : "box check every 5 min";
-    el.innerHTML = a.length ? `<ul class="afeed">${a.slice(0, 12).map((x) => `<li class="${x.level}"><span class="ts">${ukDay.format(new Date(x.t))} ${ukT(x.t)}</span><span class="ak ${x.level}">${AK[x.kind] || esc(x.kind)}</span><span>${esc(x.text)}</span></li>`).join("")}</ul>`
+    if ($("alertsNote")) $("alertsNote").textContent = S.liveAt ? `box check every 5 min · last ${ukT(S.liveAt)} UK` : "box check every 5 min";
+    el.innerHTML = a.length ? `<ul class="afeed">${a.slice(0, 12).map((x) => `<li class="${x.level}"><span class="ts">${ukDay.format(new Date(x.t))} ${ukT(x.t)}</span><span class="ak ${x.level}">${AK[x.kind] || esc(x.kind)}</span><span>${esc(scrubPersonal(x.text))}</span></li>`).join("")}</ul>`
       : `<p class="loading">No alerts yet. New calls, stop breaks and core-wallet flips on the call coin will appear here.</p>`;
   }
 
@@ -918,7 +917,7 @@
   function renderBacktest() {
     const el = $("backtest"); if (!el) return; const b = S.backtest; if (!b || !b.all) { el.innerHTML = `<p class="loading">Backtest runs daily on the box; results appear here after the first run.</p>`; return; }
     const a = b.all; const cov = Object.entries(b.coverage || {}).filter(([, v]) => v.from > b.at - b.days * 86400_000 + 2 * 86400_000);
-    $("btNote").textContent = `${b.days}d replay · run ${ukDay.format(new Date(b.at))} ${ukT(b.at)} UK`;
+    if ($("btNote")) $("btNote").textContent = `${b.days}d replay · run ${ukDay.format(new Date(b.at))} ${ukT(b.at)} UK`;
     const tp = b.calls || {};
     const plain = `${a.win}% win but ${r2(a.avgR)} per trade: wins average +${(a.avgWin || 0).toFixed(2)}R, losses ${(a.avgLoss || 0).toFixed(2)}R, so it ${Math.abs(a.avgR || 0) < 0.1 ? "roughly breaks even" : a.avgR > 0 ? "makes a little" : "loses a little"}. Not a proven edge yet${tp.n ? `; top pick only is ${r2(tp.avgR)} over ${tp.n} trades, ${tp.n < 30 ? "too small to trust" : "worth watching"}` : ""}. Break-even win rate at +2R/−1R is about 33%.`;
     el.innerHTML = `<p class="plain">${plain}</p><div class="minikpis k5"><div><span class="k">Setups (closed)</span><b class="mono">${a.n || 0}</b></div><div><span class="k">Win rate</span><b class="mono">${a.win ?? "—"}%</b></div><div><span class="k">Expectancy</span><b class="mono ${cls(a.avgR || 0)}">${r2(a.avgR)}</b></div><div><span class="k">Avg win / loss</span><b class="mono">${a.avgWin ?? 0} / ${a.avgLoss ?? 0}</b></div><div><span class="k">Max drawdown</span><b class="mono neg">${a.maxDD ?? 0}R</b></div></div>
@@ -960,7 +959,7 @@
       <div class="tbl-wrap"><table class="t"><thead><tr><th>Trader</th><th>Tier</th><th class="r">Windows +</th><th class="r hide-m">90d win · trades</th><th class="r hide-m">90d DD</th><th class="r">30d ROI</th><th>Positions</th></tr></thead><tbody>${L.slice(0, bnAll ? 60 : 12).map((t) => `<tr><td class="w"><a href="https://www.binance.com/en/copy-trading/lead-details/${esc(t.pid)}" target="_blank" rel="noopener noreferrer">${esc(String(t.name || "").slice(0, 18))}</a></td><td>${tierChip(t)}</td><td class="r">${chk(t)}</td><td class="r hide-m mono">${t.o90 ? `${Math.round(t.w90)}% · ${t.o90}` : "—"}</td><td class="r hide-m mono ${t.mdd90 > 50 ? "neg" : ""}">${t.mdd90 < 999 ? Math.round(t.mdd90) + "%" : "—"}</td><td class="r ${cls(t.roi30)}">${t.roi30}%</td><td>${posTxt(t)}</td></tr>`).join("")}</tbody></table></div>
       <button type="button" class="more" id="bnMore">${bnAll ? "Show top 12" : `Show all ${L.length}`}</button>
       <p class="note pad">CANDIDATE constant winner = profit in all 4 windows (7/30/90/180 days), 20+ trades and a 45%+ win rate over 90 days (not one lucky trade), 90-day drawdown ≤ 50%, account 90+ days old. VERIFIED also needs 28+ days of our own daily snapshots with 30-day PnL positive on 80%+ of days. History is saved every hourly run on the box. Updated ${ukT(B.t)} UK.</p>`;
-    $("bnMore").onclick = () => { bnAll = !bnAll; renderBinance(); };
+    const bn = $("bnMore"); if (bn) bn.onclick = () => { bnAll = !bnAll; renderBinance(); };
   }
   let bnAll = false;
 
@@ -970,7 +969,7 @@
   function renderSizeup() {
     const el = $("sizeup"); if (!el) return; const Z = S.sizeup; if (!Z) { el.innerHTML = `<p class="loading">Builds with the hourly snapshot.</p>`; return; }
     const s24 = Z.stats.r24, s72 = Z.stats.r72; const sg = (x) => (x == null ? "—" : `${x > 0 ? "+" : ""}${x.toFixed(2)}%`);
-    $("sizeupNote").textContent = `logged since ${ukDay.format(new Date(Z.since))} · hourly`;
+    if ($("sizeupNote")) $("sizeupNote").textContent = `logged since ${ukDay.format(new Date(Z.since))} · hourly`;
     el.innerHTML = `<div class="minikpis"><div><span class="k">Live 24h (n)</span><b class="mono ${cls(s24.mean || 0)}">${sg(s24.mean)}</b><span class="muted xs">${s24.n} scored${s24.n ? ` · ${s24.hit}% hit` : ""}</span></div><div><span class="k">Live 72h (n)</span><b class="mono ${cls(s72.mean || 0)}">${sg(s72.mean)}</b><span class="muted xs">${s72.n} scored</span></div><div><span class="k">Backtest 24h</span><b class="mono pos">+${Z.bt.r24}%</b><span class="muted xs">n ${Z.bt.n} · ${Z.bt.hit24}% hit</span></div></div>
       <ul class="feed sent">${Z.feed.slice(0, 10).map((e) => `<li><span class="ts">${ukDay.format(new Date(e.bar))} ${ukT(e.bar)}</span><span class="txt"><b class="who"${whoTip(e.who)}>${esc(e.who)}</b>${e.top5 ? `<span class="badge">CORE</span>` : ""} added ${usd(e.usd)} ${pill(e.side)} <b>${esc(coinName(e.coin))}</b> · ${e.r24 != null ? `24h <span class="${cls(e.r24)}">${sg(e.r24)}</span>` : e.entry ? `now <span class="${cls(e.now || 0)}">${sg(e.now)}</span>` : `<span class="muted">entry at next 4h open</span>`}</span></li>`).join("") || `<li class="muted">No $100k+ adds in the last 12h.</li>`}</ul>
       <p class="note pad">One quality wallet opening or adding $100k+ on a coin within a 4h bar. Scored like the Edge Plan backtest: entry at the next 4h open, result in the trade's direction at +24h and +72h. ${Z.bt.note}. Small live sample until 30+ are scored.</p>`;
@@ -995,7 +994,7 @@
   function renderHealth() {
     const el = $("health"); if (!el) return; const h = S.health || {}; const ks = Object.keys(h);
     const bad = ks.filter((k) => h[k].status !== "ok"); const snapAge = S.snapAt ? (Date.now() - S.snapAt) / 3600_000 : null;
-    $("healthNote").innerHTML = ks.length ? `${bad.length ? `<span class="neg">${bad.length} degraded</span>` : `<span class="pos">all ${ks.length} OK</span>`} · data from ${esc(S.dataSrc["snapshot.json"] || "—")}${snapAge != null && snapAge > 2 ? ` · <span class="neg">snapshot ${snapAge.toFixed(1)}h old</span>` : ""}` : "";
+    if ($("healthNote")) $("healthNote").innerHTML = ks.length ? `${bad.length ? `<span class="neg">${bad.length} degraded</span>` : `<span class="pos">all ${ks.length} OK</span>`} · data from ${esc(S.dataSrc["snapshot.json"] || "—")}${snapAge != null && snapAge > 2 ? ` · <span class="neg">snapshot ${snapAge.toFixed(1)}h old</span>` : ""}` : "";
     el.innerHTML = ks.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Source</th><th>Status</th><th class="hide-m">Detail</th><th class="r">Last verified</th></tr></thead><tbody>${ks.map((k) => `<tr><td>${esc(HN[k] || k)}</td><td><span class="zs ${h[k].status === "ok" ? "ok" : h[k].status === "degraded" ? "warn" : "bad"} xs">${h[k].status.toUpperCase()}</span></td><td class="hide-m muted">${esc(h[k].detail)}</td><td class="r mono">${h[k].verified ? `${ukDay.format(new Date(h[k].verified))} ${ukT(h[k].verified)}` : "never"}</td></tr>`).join("")}</tbody></table></div>
       <p class="note pad">Each source fails on its own: a broken one is flagged here and its panel says so, the rest keep working. Snapshot ${S.snapAt ? `${ukT(S.snapAt)} UK` : "—"} (${esc(S.dataSrc["snapshot.json"] || "—")}) · live book ${S.liveAt ? `${ukT(S.liveAt)} UK` : "—"} (${esc(S.dataSrc["live.json"] || "—")}). Prices, wallets and the call are also read live from Hyperliquid in your browser every 60s.</p>` : `<p class="loading">Health appears with the next hourly snapshot.</p>`;
   }
@@ -1031,14 +1030,7 @@
   }
 
   function bindTabs() {
-    const show = (name) => {
-      document.querySelectorAll("[data-tab]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
-      try { history.replaceState(null, "", name === "summary" ? location.pathname : "#" + name); } catch { /* */ }
-    };
-    document.querySelectorAll("[data-tab]").forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
-    ["coinFilter", "groupFilter", "minFilter"].forEach((id) => $(id).addEventListener("change", renderPositions));
-    const h = location.hash.slice(1); show(["positions", "bot"].includes(h) ? h : "summary");
+    ["coinFilter", "groupFilter", "minFilter"].forEach((id) => { const el = $(id); if (el) el.addEventListener("change", renderPositions); });
   }
 
   async function start() {

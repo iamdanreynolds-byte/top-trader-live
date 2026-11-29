@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-page="learn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0A0E1A">
+  <title>Learn · Top Trader Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="theme.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="heatmap.css?v=2">
+  <link rel="stylesheet" href="edge.css?v=3">
+  <link rel="stylesheet" href="copy.css?v=4">
+  <link rel="stylesheet" href="calls.css?v=7">
+  <link rel="stylesheet" href="layout.css?v=2">
+  <link rel="stylesheet" href="glance.css?v=2">
+  <link rel="stylesheet" href="ux.css?v=1">
+</head>
+
+<body>
+<main id="main" class="ttl-app ttl-page">
+  <header class="ttl-page-head enter">
+    <p class="ttl-kicker"><span class="dot"></span>Learn</p>
+    <h1>How to read the desk, in plain English.</h1>
+    <p class="ttl-lede">Terms first, then this week's lessons. Nothing here is advice. Numbers come straight from public data.</p>
+  </header>
+
+  <section class="ttl-sec enter enter-2">
+    <div class="ttl-sec-h"><h2>This week's lessons</h2></div>
+    <section id="atGlance" data-glance="lessons" aria-label="Lessons"></section>
+  </section>
+
+  <section class="ttl-sec enter enter-3">
+    <div class="ttl-sec-h"><h2>The glossary</h2></div>
+    <div class="ttl-glossary">
+      <details open><summary>Lean</summary><p>Which side most of the graded traders holding a coin are on, counted as weighted votes across every venue. CORE traders vote 2, REVIEW 1, DEMOTED 0.5. Nobody is removed: a weaker grade just votes less.</p></details>
+      <details><summary>Agreement</summary><p>Share of that weight on the leading side. A call needs 65%+ from at least 3 wallets; 80%+ is flagged as crowded (squeeze risk).</p></details>
+      <details><summary>CORE / REVIEW / DEMOTED</summary><p>The grade of each trader from our weekly re-check of their record (profit, drawdown, consistency). UNVERIFIED = self-reported by an exchange and not yet backed by 28 days of our own history.</p></details>
+      <details><summary>4h trend</summary><p>EMA 9 above EMA 20 with price above the 200 EMA = up (mirror = down). The call only fires when trend and lean agree.</p></details>
+      <details><summary>OI read</summary><p>Open interest vs price over 4h: OI up + price up = new longs, OI up + down = new shorts, OI down + up = shorts covering, OI down + down = longs closing.</p></details>
+      <details><summary>R</summary><p>Multiples of the risk to the stop. Stop = −1R, target = +2R. Net R on the scorecard is after a flat 0.12% cost and only counts resolved calls (hit target, hit stop, or 7-day timeout).</p></details>
+      <details><summary>Entry status</summary><p>IN ZONE = price inside the entry zone. WAIT FOR PULLBACK = just past it. CHASING = more than 0.5 ATR past it: skip or wait.</p></details>
+      <details><summary>Order flow</summary><p>Taker buys minus sells (CVD). Momentum = aggression + price moving. Absorption = heavy aggression, price stuck. Exhaustion = a big move with aggression fading.</p></details>
+      <details><summary>A+</summary><p>A confluence flag: several independent checks line up. It is not a reason to size up. Risk stays at the usual rule.</p></details>
+      <details><summary>Grok $200 bot</summary><p>A small public account traded by a fixed 4h system, with a hard cap of two open trades and a reduce-only stop. This site can only read it. It cannot place orders.</p></details>
+    </div>
+  </section>
+  <footer class="ttl-foot">
+    <span>NFA · not financial advice. Public Hyperliquid data, read in your browser. Times are UK.</span>
+    <span>Desk and Grok $200 bot only.</span>
+  </footer>
+</main>
+  <script src="data-sources.js?v=3"></script>
+  <script src="shell.js?v=2"></script>
+  <script src="glance.js?v=2"></script>
+</body>
+</html>

@@ -12,10 +12,11 @@
   function ensure() {
     let el = document.getElementById("hmFold");
     if (el) return el;
-    const p = document.getElementById("panel-summary"); if (!p) return null;
+    const host = document.getElementById("hmMount") || document.getElementById("panel-summary");
+    if (!host) return null;
     el = document.createElement("details"); el.className = "card fold"; el.id = "hmFold";
-    const anchor = document.getElementById("flowFold");  // sits right under the order-flow (CVD) fold
-    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling); else p.appendChild(el);
+    const anchor = document.getElementById("flowFold");
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor.nextSibling); else host.appendChild(el);
     return el;
   }
   function band(c) {

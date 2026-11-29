@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-page="systems">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0A0E1A">
+  <title>Systems & Scorecard · Top Trader Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="theme.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="heatmap.css?v=2">
+  <link rel="stylesheet" href="edge.css?v=3">
+  <link rel="stylesheet" href="copy.css?v=4">
+  <link rel="stylesheet" href="calls.css?v=7">
+  <link rel="stylesheet" href="layout.css?v=2">
+  <link rel="stylesheet" href="glance.css?v=2">
+  <link rel="stylesheet" href="ux.css?v=1">
+</head>
+
+<body>
+<main id="main" class="ttl-app ttl-page">
+  <header class="ttl-page-head enter">
+    <p class="ttl-kicker"><span class="dot"></span>Systems &amp; scorecard</p>
+    <h1>Does the desk actually pay?</h1>
+    <p class="ttl-lede">Live scorecards, rules versus R, the edge engine, backtests, and the public Grok $200 bot. Samples under 30 resolved calls are not proof. Desk and bot only.</p>
+  </header>
+
+  <div id="movedNote" class="movednote" hidden></div>
+
+  <div class="ttl-sec enter enter-2" data-seg-scope>
+    <div class="ttl-seg" role="tablist" aria-label="Systems sections">
+      <button type="button" aria-selected="true" data-panel="panelScore">Scorecard</button>
+      <button type="button" data-panel="panelRules">Rules vs R</button>
+      <button type="button" data-panel="panelEdge">Edge</button>
+      <button type="button" data-panel="panelBot">Grok bot</button>
+      <button type="button" data-panel="panelHealth">Health</button>
+    </div>
+
+    <div class="ttl-panel is-on" id="panelScore" style="margin-top:18px">
+      <section id="atGlance" data-glance="score" aria-label="Desk scorecard"></section>
+      <div class="card" style="margin-top:16px"><div class="card-h"><h2>Call scorecard</h2><span class="note" id="scoreNote">how past calls played out</span></div><div id="score"><p class="loading">Loading…</p></div></div>
+      <details class="card fold" id="btFold" style="margin-top:16px">
+        <summary><h2>Backtest proof</h2><span class="note" id="btNote">does following the wallets work?</span></summary>
+        <div class="inner"><div id="backtest"></div></div>
+      </details>
+      <details class="card fold" id="repFold" style="margin-top:16px">
+        <summary><h2>Weekly edge report</h2><span class="note">which wallets, coins and agreement levels paid</span></summary>
+        <div class="inner"><div id="report"></div></div>
+      </details>
+      <div id="copyChecks" style="margin-top:16px"></div>
+    </div>
+
+    <div class="ttl-panel" id="panelRules" style="margin-top:18px">
+      <section id="atGlanceRules" data-glance="rules" aria-label="Rules versus R"></section>
+      <p class="note" style="margin-top:12px">“Followed” means the live call kept the desk rules (major coin, with the BTC 4h trend, a valid backtest, not WLFI). Under 30 resolved calls is a small sample.</p>
+    </div>
+
+    <div class="ttl-panel" id="panelEdge" style="margin-top:18px">
+      <div id="edge" class="edge"><div class="edge-cell main"><span class="k">Today's edge</span><div class="edge-trade muted">Loading…</div></div></div>
+      <div id="callCard" class="card hero"><p class="loading">Loading the live call…</p></div>
+      <div id="edgeEngine" aria-label="Edge engine"></div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-h"><h2>Funding &amp; open interest</h2><span class="note" id="fundingNote">Hyperliquid vs Binance, Bybit, OKX</span></div>
+        <div id="funding"><p class="loading">Loading…</p></div>
+      </div>
+      <details class="card fold" id="flowFold" style="margin-top:16px">
+        <summary><h2>Order flow (CVD)</h2><span class="note">buy vs sell aggression · OKX · 5 min</span></summary>
+        <div class="inner"><div id="flow"></div></div>
+      </details>
+      <div id="hmMount" style="margin-top:16px"></div>
+      <details class="card fold" id="extras" style="margin-top:16px">
+        <summary><h2>Liquidations &amp; options</h2><span class="note">where stops sit · is smart money hedged?</span></summary>
+        <div class="inner ttl-grid-2">
+          <div class="card"><div class="card-h"><h2>Liquidation levels near price</h2><span class="note">tracked accounts</span></div><div id="liq"></div></div>
+          <div class="card"><div class="card-h"><h2>Options: smart money hedged?</h2><span class="note">Deribit · hourly</span></div><div id="opts"></div></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="ttl-panel" id="panelBot" style="margin-top:18px">
+      <div id="botKpis" class="kpis"><p class="loading">Loading the bot's account…</p></div>
+      <div class="ttl-grid-2 bot-grid">
+        <div>
+          <div class="card"><div class="card-h"><h2>Open trades</h2><span class="note">max 2 · stop must be resting</span></div><div id="botOpen"><p class="loading">Loading…</p></div></div>
+          <div class="card" style="margin-top:16px"><div class="card-h"><h2>Recent fills</h2><span class="note">last 14 days</span></div><div id="botFills"><p class="loading">Loading…</p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Rules</h2><span class="note">hard-coded</span></div>
+          <dl class="rules howto-dl">
+            <dt>Coins</dt><dd>BTC, ETH, SOL, HYPE + coins the quality wallets trade · long or short</dd>
+            <dt>Entry</dt><dd>4h EMA 9 crosses EMA 20, price on the right side of the 200 EMA</dd>
+            <dt>Filter</dt><dd>Skip if the CORE wallets are positioned against it</dd>
+            <dt>Risk</dt><dd>3% per trade on BTC, ETH, SOL, HYPE · 1.5% on other coins</dd>
+            <dt>Leverage</dt><dd>Isolated, 3x max</dd>
+            <dt>Max open</dt><dd>2 trades</dd>
+            <dt>Stop</dt><dd>Stop-market 1.5 ATR away, placed straight after the fill</dd>
+            <dt>Exit</dt><dd>3 ATR trailing stop (only tightens) or a trend flip</dd>
+            <dt>Breakeven</dt><dd>Stop moves to entry + fees at +1R</dd>
+            <dt>Daily halt</dt><dd>No new trades for the day at −6% or after 2 losses</dd>
+            <dt>Kill switch</dt><dd>Close everything and pause at −25%</dd>
+          </dl>
+          <p class="note pad">Public read-only data for <a id="botAddr" target="_blank" rel="noopener noreferrer"></a>. This page holds no keys and can't trade.</p>
+        </div>
+      </div>
+      <div class="card" id="botClosedCard" style="margin-top:16px">
+        <div class="card-h">
+          <h2>Closed trades</h2>
+          <span class="note" id="botClosedNote">track record over time, net of fees and funding</span>
+        </div>
+        <div id="botClosedKpis" class="kpis k7"><p class="loading">Loading closed trades…</p></div>
+        <div id="botClosedChart" class="chartwrap"></div>
+        <div id="botClosedBreak" class="grid-2 bot-closed-break"></div>
+        <div id="botClosed"><p class="loading">Loading…</p></div>
+      </div>
+    </div>
+
+    <div class="ttl-panel" id="panelHealth" style="margin-top:18px">
+      <details class="card fold" id="healthFold" open>
+        <summary><h2>Data sources &amp; health</h2><span class="note" id="healthNote">per-source status</span></summary>
+        <div class="inner"><div id="health"></div></div>
+      </details>
+      <details class="card fold" id="bnFold" style="margin-top:16px">
+        <summary><h2>Binance lead traders + HL cross-check <span class="beta">BETA · UNVERIFIED</span></h2><span class="note">constant winners · where both venues agree</span></summary>
+        <div class="inner"><div id="binance"></div></div>
+      </details>
+    </div>
+  </div>
+  <footer class="ttl-foot">
+    <span>NFA · not financial advice. Public Hyperliquid data, read in your browser. Times are UK.</span>
+    <span>Desk and Grok $200 bot only.</span>
+  </footer>
+</main>
+  <script src="data-sources.js?v=3"></script>
+  <script src="shell.js?v=2"></script>
+  <script src="app.js?v=15"></script>
+  <script src="glance.js?v=2"></script>
+  <script src="edge.js?v=3"></script>
+  <script src="copy.js?v=4"></script>
+  <script src="heatmap.js?v=2"></script>
+</body>
+</html>

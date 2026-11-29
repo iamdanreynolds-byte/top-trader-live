@@ -26,11 +26,16 @@
     }
     return null;
   }
-  function mount() {
-    let el = $("atGlance"); if (el) return el;
-    const p = $("panel-summary"); if (!p) return null;
-    el = document.createElement("section"); el.id = "atGlance"; el.setAttribute("aria-label", "At a glance");
-    const after = p.querySelector(".intro"); p.insertBefore(el, after ? after.nextSibling : p.firstChild); return el;
+  function mounts() {
+    const found = [...document.querySelectorAll("#atGlance, [data-glance]")];
+    const uniq = [];
+    found.forEach((el) => { if (!uniq.includes(el)) uniq.push(el); });
+    return uniq;
+  }
+  function wanted(el) {
+    const raw = (el.getAttribute("data-glance") || "").trim();
+    if (!raw) return null; // all sections
+    return raw.split(",").map((s) => s.trim()).filter(Boolean);
   }
   const box = (id, title, note, body, foot) => `<div class="ag-box" id="${id}"><div class="ag-h"><h3>${title}</h3>${note ? `<span class="note">${note}</span>` : ""}</div><div class="ag-body">${body}</div>${foot ? `<div class="ag-foot">${foot}</div>` : ""}</div>`;
 
@@ -166,22 +171,38 @@
   }
 
   function width(id, fallback) { const el = $(id); const w = el ? el.clientWidth - 32 : 0; return Math.max(280, Math.round(w || fallback)); }
-  function render() {
-    const el = mount(); if (!el || !G) return;
+  function renderInto(el) {
+    if (!el || !G) return;
+    const want = wanted(el);
+    const show = (name) => !want || want.includes(name);
     const wide = Math.min(1440, (el.clientWidth || window.innerWidth));
     const one = window.innerWidth <= 900, half = one ? wide - 32 : Math.round(wide * 7 / 12) - 40;
-    const wS = $("agScore") ? width("agScore", half) : half, wM = $("agStyle") ? width("agStyle", half) : half;
-    el.innerHTML = `<div class="ag-head"><h2>At a <b>glance</b></h2><span class="note">updated ${uk.format(new Date(G.at))} UK · graded wallets, desk calls and the Grok bot only</span></div>
-      ${compass()}
-      <div class="ag-row">${scorecard(wS)}${rules()}</div>
-      <div class="ag-row">${styleMap(wM)}${lessons()}</div>
-      ${heat()}`;
-    // second pass: fit charts to the real box width
-    const w2 = width("agScore", half), w3 = width("agStyle", half);
-    if (Math.abs(w2 - wS) > 8 || Math.abs(w3 - wM) > 8) { $("agScore").outerHTML = scorecard(w2); $("agStyle").outerHTML = styleMap(w3); }
+    const parts = [];
+    if (!want) parts.push(`<div class="ag-head"><h2>At a <b>glance</b></h2><span class="note">updated ${uk.format(new Date(G.at))} UK · graded wallets, desk calls and the Grok bot only</span></div>`);
+    if (show("compass")) parts.push(compass());
+    if (show("score") || show("rules")) {
+      const s = show("score") ? scorecard(half) : "";
+      const r = show("rules") ? rules() : "";
+      parts.push((s && r) ? `<div class="ag-row">${s}${r}</div>` : (s || r));
+    }
+    if (show("styles") || show("lessons")) {
+      const s = show("styles") ? styleMap(half) : "";
+      const r = show("lessons") ? lessons() : "";
+      parts.push((s && r) ? `<div class="ag-row">${s}${r}</div>` : (s || r));
+    }
+    if (show("heat")) parts.push(heat());
+    el.innerHTML = parts.join("");
+    const box = el.querySelector("#agScore, #agStyle");
+    if (box) {
+      const w2 = width("agScore", half), w3 = width("agStyle", half);
+      const sc = el.querySelector("#agScore"), st = el.querySelector("#agStyle");
+      if (sc && Math.abs(w2 - half) > 8) sc.outerHTML = scorecard(w2);
+      if (st && Math.abs(w3 - half) > 8) st.outerHTML = styleMap(w3);
+    }
   }
-  async function load() { const g = await getData("glance.json"); if (g && g.v) { G = g; render(); } else if (!G) { const el = mount(); if (el) el.innerHTML = ""; } }
+  function render() { mounts().forEach(renderInto); }
+  async function load() { const g = await getData("glance.json"); if (g && g.v) { G = g; render(); const chip=$("chip"), ct=$("chipText"); if (chip && ct && chip.classList.contains("wait")) { chip.className="chip live"; ct.textContent="LIVE"; } const st=$("status"); if (st && st.textContent==="Starting up…") st.textContent="Public desk and bot data"; } else if (!G) { mounts().forEach((el) => { el.innerHTML = ""; }); } }
   let rt = null; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 250); });
-  function start() { load(); setInterval(load, 5 * 60_000); }
+  function start() { if (!mounts().length) return; load(); setInterval(load, 5 * 60_000); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

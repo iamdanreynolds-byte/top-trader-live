@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-page="calls">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0A0E1A">
+  <title>Live Calls · Top Trader Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="theme.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="heatmap.css?v=2">
+  <link rel="stylesheet" href="edge.css?v=3">
+  <link rel="stylesheet" href="copy.css?v=4">
+  <link rel="stylesheet" href="calls.css?v=7">
+  <link rel="stylesheet" href="layout.css?v=2">
+  <link rel="stylesheet" href="glance.css?v=2">
+  <link rel="stylesheet" href="ux.css?v=1">
+</head>
+
+<body>
+<main id="main" class="ttl-app ttl-page">
+  <header class="ttl-page-head enter">
+    <p class="ttl-kicker"><span class="dot"></span>Live calls</p>
+    <h1>Every desk call logged today.</h1>
+    <p class="ttl-lede">Filter and sort the table. Stop is −1R, target is +2R. A+ is a confluence flag, not a reason to size up. Weekend flags are informational, not blocks.</p>
+  </header>
+
+  <div class="ttl-sec enter enter-2" data-seg-scope>
+    <div class="ttl-seg" role="tablist" aria-label="Calls sections">
+      <button type="button" aria-selected="true" data-panel="panelCallsToday">Today</button>
+      <button type="button" data-panel="panelQueue">Copy queue</button>
+      <button type="button" data-panel="panelAlerts">Alerts</button>
+    </div>
+    <div class="ttl-panel is-on" id="panelCallsToday" style="margin-top:18px">
+      <div id="filters" class="filters"></div>
+      <div id="staleBanner" class="cp-stale" hidden></div>
+      <div id="callsToday"><p class="loading">Loading today's calls…</p></div>
+    </div>
+    <div class="ttl-panel" id="panelQueue" style="margin-top:18px">
+      <div class="sec-h" id="sec-calls"><h2>New calls &amp; copy queue</h2></div>
+      <div id="copyTop"><p class="loading">Loading copy queue…</p></div>
+    </div>
+    <div class="ttl-panel" id="panelAlerts" style="margin-top:18px">
+      <div id="flipBanner" class="flipbanner" role="alert" hidden></div>
+      <div class="card" id="alertsCard"><div class="card-h"><h2>Alerts</h2><span class="note" id="alertsNote">box check every 5 min</span></div><div id="alerts"><p class="loading">Loading…</p></div></div>
+      <div id="copyTrack"></div>
+    </div>
+  </div>
+  <footer class="ttl-foot">
+    <span>NFA · not financial advice. Public Hyperliquid data, read in your browser. Times are UK.</span>
+    <span>Desk and Grok $200 bot only.</span>
+  </footer>
+</main>
+  <script src="data-sources.js?v=3"></script>
+  <script src="shell.js?v=2"></script>
+  <script src="app.js?v=15"></script>
+  <script src="copy.js?v=4"></script>
+  <script src="calls.js?v=7"></script>
+</body>
+</html>

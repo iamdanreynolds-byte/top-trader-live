@@ -195,6 +195,6 @@
   }
   async function load() { const [d, r, c] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json")]); if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
   async function tick() { await getMids(); render(); }
-  function start() { load().then(tick); setInterval(load, 120e3); setInterval(tick, 60e3); }
+  function start() { if (!$("callsToday")) return; load().then(tick); setInterval(load, 120e3); setInterval(tick, 60e3); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
