@@ -995,7 +995,7 @@
   }
   function renderFilters() {
     const el = $("filters"); if (!el) return; const f = filters();
-    el.innerHTML = f.length ? f.map((x) => `<span class="fbadge ${x.k}" title="${esc(x.tip)}" tabindex="0">⚠ ${esc(x.t)}</span>`).join("") : `<span class="fbadge ok">Filters clear: no funding or macro filter active</span>`;
+    el.innerHTML = f.length ? f.map((x) => `<span class="fbadge ${x.k}" title="${esc(x.tip)}" tabindex="0">⚠ ${esc(x.t)}</span>`).join("") : ""; el.hidden = !f.length;
   }
   const HN = { hl_wallets: "Hyperliquid wallets", hl_mids: "Hyperliquid prices", hl_candles: "Hyperliquid candles", okx: "OKX OI / funding / flow", deribit: "Deribit options", liq: "Liquidation levels", opts: "Options calc", track: "Wallet track record", binance: "Binance lead traders", wallet_fills: "Wallet fills (size-ups)", backtest: "Backtest" };
   function renderHealth() {

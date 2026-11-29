@@ -39,6 +39,7 @@
         <span class="ttl-clock"><span id="clock" class="mono">--:--:--</span><span class="lbl">UK</span></span>
       </div>
     </div>
+    <div class="ttl-health" id="ttlHealth">Checking feeds…</div>
     <div class="ttl-status"><span id="status">Starting up…</span><span id="updated" class="mono"></span></div>`;
     const bot = document.createElement("nav");
     bot.className = "ttl-bottom";
@@ -187,15 +188,42 @@
     return null;
   }
 
+
+  function ukHM(t) {
+    if (!t) return "";
+    return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(t));
+  }
+  function hoursOld(t, now) { return Math.max(0, ((now || Date.now()) - t) / 3600000); }
+  async function fillHealthStrip() {
+    const el = document.getElementById("ttlHealth");
+    if (!el) return;
+    const [live, glance, heat] = await Promise.all([getData("live.json"), getData("glance.json"), getData("heatmap.json")]);
+    const now = Date.now();
+    const deskAt = (glance && glance.at) || (live && live.at);
+    const pollAt = live && live.snapAt;
+    const liqAt = heat && heat.at;
+    const deskBit = !deskAt ? "Desk data unavailable"
+      : hoursOld(deskAt, now) < 1 ? "Desk data live"
+      : "Desk data as of " + ukHM(deskAt) + " UK";
+    const pollBit = pollAt ? "wallet poll saved " + ukHM(pollAt) + " UK" : "wallet poll time unknown";
+    let liqBit = "liq levels unavailable", liqCls = "";
+    if (liqAt) {
+      const h = hoursOld(liqAt, now);
+      if (h >= 3) { liqBit = "liq levels " + Math.round(h) + " hours old"; liqCls = "stale"; }
+      else liqBit = "liq levels " + ukHM(liqAt) + " UK";
+    }
+    el.innerHTML = `${deskBit} · ${pollBit} · <span class="${liqCls}">${liqBit}</span>`;
+  }
+
   function start() {
     mountChrome();
     tickClock(); setInterval(tickClock, 1000);
-    bindTips(); bindSeg(); bindTables(); runCounts();
+    bindTips(); bindSeg(); bindTables(); runCounts(); fillHealthStrip();
     const mo = new MutationObserver(() => { bindSeg(); bindTables(); runCounts(); });
     mo.observe(document.body, { childList: true, subtree: true });
     const hash = (location.hash || "").replace("#", "");
     const map = { bot: "panelBot", score: "panelScore", status: "panelStatus", rules: "panelRules", edge: "panelEdge", health: "panelHealth",
-      today: "panelCallsToday", queue: "panelQueue", alerts: "panelAlerts",
+      today: "panelCallsToday", queue: "panelQueue", alerts: "panelAlerts", record: "panelRecord",
       map: "panelMap", positions: "panelPositions", roster: "panelRoster", lean: "panelLean", styles: "panelStyles" };
     const target = map[hash];
     if (target) {
@@ -204,6 +232,6 @@
     }
   }
 
-  window.TTLShell = { getData, bindSeg, bindTables, runCounts, page };
+  window.TTLShell = { getData, bindSeg, bindTables, runCounts, page, fillHealthStrip };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

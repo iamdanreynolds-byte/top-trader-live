@@ -50,7 +50,7 @@
     const wr = f.win != null ? f.win + "% win" : "no win rate";
     const ar = f.avgR != null ? (f.avgR > 0 ? "+" : "") + Number(f.avgR).toFixed(2) + " avg R" : "no avg R";
     const badge = f.badge || f.status || "NOT YET PROVEN";
-    let s = `Backtest: ${esc(f.label || "wallet agreement + TREND4H")} · ${f.n || 0} trades, ${esc(wr)}, ${esc(ar)}`;
+    let s = `Backtest: ${esc((f.label || "wallet agreement + 4-hour trend").replace(/TREND4H/g, "4-hour trend"))} · ${f.n || 0} trades, ${esc(wr)}, ${esc(ar)}`;
     const sl = f.slice;
     if (sl && sl.n) s += ` · ${esc(sl.scope)}: ${sl.n} trades, ${sl.win != null ? sl.win + "% win" : ""}${sl.avgR != null ? ", " + (sl.avgR > 0 ? "+" : "") + Number(sl.avgR).toFixed(2) + " avg R" : ""}`;
     return s + ` <span class="ct-badge ${badgeCls(badge)}">${esc(badge)}</span>${f.status && f.status !== "LIVE" && f.status !== badge ? ` <span class="ct-badge ${badgeCls(f.status)}">${esc(f.status)}</span>` : ""}`;
@@ -89,14 +89,64 @@
     const cls = t.cls || "WAIT";
     return `Status: <span class="ct-timing ${cls}">${esc(t.verdict)}</span>${t.why ? " — " + esc(t.why) : ""}`;
   }
-  function row(c) {
-    const s = live(c), r = s.r == null ? "" : `${s.r > 0 ? "+" : s.r < 0 ? "−" : ""}${Math.abs(s.r).toFixed(1)}R`;
-    const entry = px(c.entry);
-    const ap = c.tier === "A+" || c.aPlus; const flags = [ap ? `<span class="ct-flagchip ct-aplus" title="${esc(c.aPlusWhy || "Everything adds up. Size stays at the usual risk — no auto-upsizing.")}">A+</span>` : "", c.weekend ? `<span class="ct-flagchip" title="Flagged, not blocked: the desk rule is no new Sat/Sun entries.">WEEKEND</span>` : ""].join("");
-    return `<tr class="ct-main${ap ? " ct-aplus-row" : ""}"><td class="mono">${tK.format(new Date(c.t))}</td><td class="tk">${esc((c.coin || "").replace(/^xyz:/, ""))}${c.coin && c.coin.includes(":") ? '<span class="muted xs"> xyz</span>' : ""}${flags}</td>
-      <td><span class="pill ${esc(c.side)}">${esc(c.side)}</span></td><td class="r">${entry}</td><td class="r">${px(c.stop)}</td><td class="r">${px(c.target)}${c.target2?`<div class="muted xs">then ${px(c.target2)}</div>`:""}</td>
-      <td><span class="ct-st ${s.cls}">${esc(s.k)}</span></td><td class="r mono ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${r}</td></tr>
-      <tr class="ct-sub"><td colspan="8"><div class="ct-meta">${btLine(c)}</div><div class="ct-meta">${liveLine(c)}</div><div class="ct-meta ct-wallets">${walletLine(c)}</div>${macroLine(c) ? `<div class="ct-meta ct-macro">${macroLine(c)}</div>` : ""}${timingLine(c) ? `<div class="ct-meta ct-timingline">${timingLine(c)}</div>` : ""}</td></tr>`;
+  const MAJORS = new Set(["BTC", "ETH", "SOL", "HYPE"]);
+  function isMajor(c) {
+    const n = String(c.coin || "").replace(/^xyz:/, "").toUpperCase();
+    return MAJORS.has(n) || !!c.major;
+  }
+  function bucketOf(c) {
+    const s = live(c);
+    if (/HIT TARGET|STOPPED|EXPIRED/i.test(s.k) || (c.status && c.status !== "open")) return "resolved";
+    if (/^Enter now/i.test(s.k)) return "act";
+    if (/^Skipped/i.test(s.k)) return "skip";
+    return "pending";
+  }
+  function sortCalls(list) {
+    const rank = { act: 0, pending: 1, skip: 2, resolved: 3 };
+    return list.slice().sort((a, b) => {
+      const da = rank[bucketOf(a)] - rank[bucketOf(b)];
+      if (da) return da;
+      const ma = isMajor(b) - isMajor(a);
+      if (ma) return ma;
+      return b.t - a.t;
+    });
+  }
+  function card(c) {
+    const s = live(c), mid = midOf(c);
+    const act = window.TTL ? window.TTL.actionStatus(c, mid) : null;
+    const r = s.r == null ? "—" : `${s.r > 0 ? "+" : s.r < 0 ? "−" : ""}${Math.abs(s.r).toFixed(1)}R`;
+    const ap = c.tier === "A+" || c.aPlus;
+    const soWhat = (act && act.soWhat) || (c.status !== "open" ? ("Resolved: " + s.k.toLowerCase() + ".") : "");
+    const badges = [
+      ap ? `<span class="st st-testing" data-tip="${esc(c.aPlusWhy || "Everything adds up. Size stays at the usual risk — not a reason to size up.")}">A+</span>` : "",
+      c.weekend ? `<span class="st st-muted" data-tip="Flagged, not blocked: the desk rule is no new Saturday or Sunday entries.">Weekend</span>` : "",
+      c.paper ? `<span class="st st-muted" data-tip="Paper only — not a live desk call.">Paper</span>` : ""
+    ].join("");
+    const coin = esc((c.coin || "").replace(/^xyz:/, ""));
+    const xyz = c.coin && c.coin.includes(":") ? '<span class="muted xs"> xyz</span>' : "";
+    const stCls = s.cls === "ok" ? "st-enter" : s.cls === "bad" ? "st-skipped" : s.cls === "mut" ? "st-skipped" : "st-wait";
+    const essay = `<div class="ct-meta">${btLine(c)}</div><div class="ct-meta">${liveLine(c)}</div><div class="ct-meta ct-wallets">${walletLine(c)}</div>${macroLine(c) ? `<div class="ct-meta ct-macro">${macroLine(c)}</div>` : ""}`;
+    return `<article class="ttl-card ttl-call-card${ap ? " is-aplus" : ""}">
+      <div class="top">
+        <div class="symrow"><span class="sym">${coin}${xyz}</span><span class="st st-${(c.side || "").toLowerCase()}">${esc(c.side)}</span>${badges}</div>
+        <div class="when">${esc(tK.format(new Date(c.t)))} UK</div>
+      </div>
+      <div class="levels">
+        <div><span class="k">Entry</span><span class="v num">${px(c.entry)}</span></div>
+        <div><span class="k">Stop</span><span class="v num">${px(c.stop)}</span></div>
+        <div><span class="k">Target</span><span class="v num">${px(c.target)}</span></div>
+        <div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) : "—"} · ${r}</span></div>
+      </div>
+      <div class="status"><span class="st ${stCls}">${esc(s.k)}</span></div>
+      ${soWhat ? `<div class="ttl-sowhat"><span class="k">So what</span><span class="v">${esc(soWhat)}</span></div>` : ""}
+      <details class="ttl-more"><summary>Thesis, wallets and backtest</summary>${essay}</details>
+    </article>`;
+  }
+  function bucketBlock(id, title, note, items) {
+    const body = items.length
+      ? `<div class="ttl-call-grid">${items.map(card).join("")}</div>`
+      : `<div class="ttl-empty"><h3>${esc(title)}</h3><p>${esc(note)}</p></div>`;
+    return `<section class="ttl-bucket" id="${id}"><div class="ttl-h"><h2>${esc(title)} · ${items.length}</h2></div>${body}</section>`;
   }
 
   let REC = null;
@@ -157,17 +207,25 @@
   function render() {
     const el = $("callsToday"); if (!el) return;
     const now = Date.now(), today = dayK.format(new Date(now));
-    if (!D) { el.innerHTML = `<div class="ct-card ct-warn"><b>⚠️ Calls today unavailable</b> (calls.json not reachable). Check the scorecard lower down; don't treat this as "no calls".</div>`; return; }
-    const ageMin = (now - D.at) / 60e3, list = (D.calls || []).filter((c) => dayK.format(new Date(c.t)) === today || ((c.type === "ote" || c.ote) && c.status === "open")).sort((a, b) => ((b.tier === "A+" || b.aPlus) - (a.tier === "A+" || a.aPlus)) || (b.t - a.t));
+    if (!D) { el.innerHTML = `<div class="ttl-empty"><h3>Calls today unavailable</h3><p>calls.json is not reachable. Check the Record tab; do not treat this as “no calls”.</p></div>`; return; }
+    const ageMin = (now - D.at) / 60e3;
+    const list = sortCalls((D.calls || []).filter((c) => dayK.format(new Date(c.t)) === today || ((c.type === "ote" || c.ote) && c.status === "open")));
     const dataDay = dayK.format(new Date(D.at)), stale = ageMin > STALE_MIN || dataDay !== today;
-    const open = list.filter((c) => live(c).cls === "open" || live(c).cls === "warn").length;
-    const head = `<div class="ct-h"><h2>Calls today</h2><span class="ct-n">${list.length} call${list.length === 1 ? "" : "s"} · ${open} open</span><span class="ct-sub">${esc(wdK.format(new Date(now)))} ${esc(today)} UK · updated ${tK.format(new Date(D.at))} UK</span></div>`;
-    const warn = stale ? `<div class="ct-flag">⚠️ Data is ${ageMin >= 90 ? Math.round(ageMin / 60) + "h" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and from a previous day" : ""}: newer calls may be missing.</div>` : "";
-    const body = list.length ? `<div class="tbl-wrap"><table class="t ct-t"><thead><tr><th>Time</th><th>Coin</th><th>Side</th><th class="r">Entry</th><th class="r">Stop</th><th class="r">Target</th><th>Status</th><th class="r">R</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>`
-      : `<div class="ct-empty"><b>No calls yet today.</b> Action: nothing to take.</div>`;
-    const aN = list.filter((c) => c.tier === "A+" || c.aPlus).length;
-    const foot = `<p class="ct-foot">Every call logged today. A+ is a flag only — size stays at the usual risk. Stop = −1R, target = +2R. A call is only actionable when price is still near the fill (the chase gate): then the status is “Enter now near X”. If price has already run from the entry, it is marked skipped and is not a limit-and-wait. Weekend flags are informational, not blocks. Place the reduce-only stop first. “At last price” = the price has already reached that level since the call; confirm on the exchange.</p>`;
-    el.innerHTML = `<div class="ct-card">${head}${warn}${body}${foot}</div>${recordPanel()}${calibrationPanel()}`;
+    const act = list.filter((c) => bucketOf(c) === "act");
+    const pending = list.filter((c) => bucketOf(c) === "pending");
+    const skip = list.filter((c) => bucketOf(c) === "skip");
+    const resolved = list.filter((c) => bucketOf(c) === "resolved");
+    const asof = D.at ? `As of ${tK.format(new Date(D.at))} UK` : "";
+    const warn = stale ? `<div class="ct-flag">Data is ${ageMin >= 90 ? Math.round(ageMin / 60) + " hours" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and from a previous day" : ""}. Newer calls may be missing.</div>` : "";
+    const head = `<div class="ttl-fresh">${esc(asof)} · ${list.length} call${list.length===1?"":"s"} today · ${act.length} enter now</div>`;
+    el.innerHTML = `${head}${warn}
+      ${bucketBlock("bucketAct", "Enter now", "No live entry right now. Price is not near a fill, or there is no open call.", act)}
+      ${pending.length ? bucketBlock("bucketPending", "Price updating", "Last price is still coming in. Entry, stop and target are already shown.", pending) : ""}
+      ${bucketBlock("bucketSkip", "Skipped", "No skipped calls today. A skip means price already ran from the fill — not a limit-and-wait.", skip)}
+      ${bucketBlock("bucketResolved", "Resolved today", "No resolved calls yet today.", resolved)}
+      <p class="ct-foot">A call is only actionable when price is still near the fill. Stop is −1R, target is +2R. A+ is a flag, not a size-up. Place the reduce-only stop first.</p>`;
+    const rec = $("callRecordMount");
+    if (rec) rec.innerHTML = (recordPanel() || "") + (calibrationPanel() || "") || `<div class="ttl-empty"><h3>No record yet</h3><p>The call record will appear here once calls have been scored.</p></div>`;
   }
   async function load() { const [d, r, c] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json")]); if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
   async function tick() { await getMids(); render(); }
