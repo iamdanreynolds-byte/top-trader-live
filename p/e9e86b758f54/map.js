@@ -269,3 +269,99 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
+
+/* Wallet-to-coin flow, last 8 hours, from live.json alerts and flips. Desk data only. */
+(() => {
+  const T = () => window.TTL || {};
+  const esc = (s) => T().esc ? T().esc(s) : String(s || "");
+  const usd = (n) => T().usd ? T().usd(n) : "";
+  const coinName = (c) => T().coinName ? T().coinName(c) : String(c || "").replace(/^xyz:/, "");
+  const WIN = 8 * 3600 * 1000;
+
+  function classify(a) {
+    const k = String(a.kind || ""), tx = String(a.text || "").toLowerCase();
+    if (k === "call_new" || k === "call_off") return null;
+    if (k === "sizeup" || /added to|size[-\s]?up|opened a new/.test(tx)) return "add";
+    if (k === "invalidation" || /trimmed|cut their|covering/.test(tx)) return "trim";
+    if (k === "flipped" || k === "flip" || /flipped/.test(tx)) return "flip";
+    if (k === "copy_exit" || k === "top5_closed" || /closed their/.test(tx)) return "close";
+    return null;
+  }
+
+  function collect(live, now) {
+    const by = {};
+    const add = (coin, kind, t, text, ntl) => {
+      if (!coin || now - t > WIN) return;
+      const c = by[coin] || (by[coin] = { coin, add: 0, trim: 0, flip: 0, close: 0, n: 0, last: 0, texts: [] });
+      c[kind] += 1;
+      c.n += 1;
+      if (t > c.last) c.last = t;
+      if (text && c.texts.length < 3) c.texts.push(text);
+    };
+    for (const a of (live && live.alerts) || []) {
+      const kind = classify(a);
+      if (!kind) continue;
+      add(a.coin, kind, a.t, a.text, a.ntl || a.usd);
+    }
+    for (const f of (live && live.flips) || []) {
+      const kind = f.kind === "flipped" ? "flip" : f.kind === "closed" ? "close" : (f.kind === "added" || f.kind === "opened") ? "add" : "trim";
+      add(f.coin, kind, f.t, (f.who || "Wallet") + " " + (f.kind || "moved") + " " + coinName(f.coin), f.ntl);
+    }
+    return Object.values(by).sort((a, b) => b.n - a.n || b.last - a.last);
+  }
+
+  function soWhat(rows) {
+    if (!rows.length) return "No graded-wallet adds, trims, flips or closes in the last 8 hours.";
+    const top = rows[0];
+    const labs = [
+      top.add ? (top.add === 1 ? "1 add" : top.add + " adds") : "",
+      top.trim ? (top.trim === 1 ? "1 trim" : top.trim + " trims") : "",
+      top.flip ? (top.flip === 1 ? "1 flip" : top.flip + " flips") : "",
+      top.close ? (top.close === 1 ? "1 close" : top.close + " closes") : ""
+    ].filter(Boolean).join(", ");
+    return coinName(top.coin) + " was the most active (" + labs + "). Pattern, not a reason to enter.";
+  }
+
+  function render(live) {
+    const el = document.getElementById("flowMount");
+    if (!el) return;
+    const now = Date.now();
+    const rows = collect(live, now);
+    const max = Math.max(1, ...rows.map((r) => r.add + r.trim + r.flip + r.close));
+    const body = rows.length ? `<div class="ttl-flow-list">${rows.map((r) => {
+      const segs = [
+        r.add ? `<i class="add" style="width:${(r.add / max) * 100}%" title="Adds"></i>` : "",
+        r.trim ? `<i class="trim" style="width:${(r.trim / max) * 100}%" title="Trims"></i>` : "",
+        r.flip ? `<i class="flip" style="width:${(r.flip / max) * 100}%" title="Flips"></i>` : "",
+        r.close ? `<i class="close" style="width:${(r.close / max) * 100}%" title="Closes"></i>` : ""
+      ].join("");
+      const labs = [
+        r.add ? `${r.add === 1 ? "1 add" : r.add + " adds"}` : "",
+        r.trim ? `${r.trim === 1 ? "1 trim" : r.trim + " trims"}` : "",
+        r.flip ? `${r.flip === 1 ? "1 flip" : r.flip + " flips"}` : "",
+        r.close ? `${r.close === 1 ? "1 close" : r.close + " closes"}` : ""
+      ].filter(Boolean).join(" · ");
+      return `<div class="ttl-flow-row">
+        <div class="name">${esc(coinName(r.coin))}</div>
+        <div class="ttl-flowbar">${segs}</div>
+        <div class="labs">${esc(labs)}</div>
+      </div>`;
+    }).join("")}</div>` : `<div class="ttl-empty"><h3>No wallet flow in the last 8 hours</h3><p>Adds, trims, flips and closes will show here by coin.</p></div>`;
+    el.innerHTML = `<article class="ttl-card ttl-flow">
+      <div class="ttl-h"><h2>Wallet flow · last 8 hours</h2>
+        <span class="ttl-flow-leg"><i class="add"></i> add <i class="trim"></i> trim <i class="flip"></i> flip <i class="close"></i> close</span>
+      </div>
+      ${body}
+      <div class="ttl-sowhat"><span class="k">So what</span><span class="v">${esc(soWhat(rows))}</span></div>
+    </article>`;
+  }
+
+  async function load() {
+    if (!document.getElementById("flowMount")) return;
+    const get = window.TTLShell && window.TTLShell.getData;
+    if (!get) return;
+    const live = await get("live.json");
+    render(live);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
+})();

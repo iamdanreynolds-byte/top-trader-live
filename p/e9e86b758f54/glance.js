@@ -111,7 +111,7 @@
   const STC = { scalper: CY, swing: GOLD, position: IVORY, mixed: GREY };
   function styleMap(w) {
     const st = G.styles || {};
-    if (!st.ready) return box("agStyle", "Whale style map", "hold time vs win rate", `<div class="ag-ph"><span class="pulse"></span>${esc(st.note || "Whale profiling in progress.")}</div>`);
+    if (!st.ready || !(st.pts || []).length) return box("agStyle", "Whale style map", "hold time vs win rate", `<div class="ag-ph">${st.ready ? "No profiles to plot yet." : (esc(st.note || "Whale profiling in progress.") )}</div>`);
     const P = st.pts, H = 260, pl = 34, pr = 12, pt = 12, pb = 26;
     const lx0 = Math.log10(0.5), lx1 = Math.log10(3000);
     const X = (h) => pl + (Math.log10(Math.max(0.5, Math.min(3000, h))) - lx0) / (lx1 - lx0) * (w - pl - pr), Y = (v) => pt + (100 - v) / 100 * (H - pt - pb);
@@ -119,12 +119,30 @@
     let s = "";
     for (const v of [25, 50, 75, 100]) s += `<line x1="${pl}" x2="${w - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 50 ? "#3a4250" : LINE}"/><text x="${pl - 4}" y="${Y(v) + 3}" text-anchor="end">${v}%</text>`;
     for (const [h, l] of [[1, "1h"], [24, "1d"], [168, "1w"], [720, "1mo"]]) s += `<line x1="${X(h)}" x2="${X(h)}" y1="${pt}" y2="${H - pb}" stroke="${LINE}" stroke-dasharray="2 3"/><text x="${X(h)}" y="${H - 8}" text-anchor="middle">${l}</text>`;
-    s += `<text x="${(pl + X(24)) / 2}" y="${pt + 10}" text-anchor="middle" class="lbl" fill="${CY}" opacity=".7">scalp</text><text x="${(X(24) + X(168)) / 2}" y="${pt + 10}" text-anchor="middle" class="lbl" opacity=".7">swing</text><text x="${(X(168) + w - pr) / 2}" y="${pt + 10}" text-anchor="middle" class="lbl" opacity=".7">position</text>`;
+    /* Region names live in the legend (scalper / swing / position) so they do not collide with bubbles. */
+    const niceName = (w) => {
+      const raw = String(w || "");
+      if (/^whale_?0x/i.test(raw) || /^0x[0-9a-f]/i.test(raw)) return "";
+      return raw;
+    };
     const sorted = [...P].sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
+    const placed = [];
     for (const p of sorted) {
       const c = STC[p.style] || GREY, x = X(p.holdH), y = Y(p.win), r = rad(p);
-      s += `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${p.pnl >= 0 ? c : "none"}" fill-opacity=".28" stroke="${c}" stroke-width="1.5"/><text x="${(x + r + 3).toFixed(1)}" y="${(y + 3).toFixed(1)}" class="lbl">${esc(p.w)}</text>
-        <title>${esc(p.w)} (${esc(p.tier)}) · ${esc(p.styleRaw)} · median hold ${p.holdH >= 48 ? (p.holdH / 24).toFixed(1) + "d" : p.holdH.toFixed(1) + "h"} · win ${p.win}% (${p.closes || "?"} closing days) · 90d PnL ${usd(p.pnl)}</title></g>`;
+      const addr = String(p.w || "");
+      const isAddr = /^whale_?0x/i.test(addr) || /^0x[0-9a-f]/i.test(addr);
+      const label = niceName(p.w);
+      const tip = (label || (isAddr ? "Wallet " + addr.replace(/^whale_/, "").slice(0, 8) : addr)) + (p.tier ? " (" + p.tier + ")" : "") + " · hover for the short address · " + (p.styleRaw || p.style || "") + " · median hold " + (p.holdH >= 48 ? (p.holdH / 24).toFixed(1) + "d" : p.holdH.toFixed(1) + "h") + " · win " + p.win + "% · 90d PnL " + usd(p.pnl) + (isAddr ? " · " + addr.replace(/^whale_/, "") : "");
+      let lab = "";
+      if (label) {
+        const lx = x + r + 3, ly = y + 3;
+        const hit = placed.some((q) => Math.abs(q.x - lx) < 46 && Math.abs(q.y - ly) < 11);
+        if (!hit) {
+          placed.push({ x: lx, y: ly });
+          lab = `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" class="lbl">${esc(label)}</text>`;
+        }
+      }
+      s += `<g style="cursor:pointer"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${p.pnl >= 0 ? c : "none"}" fill-opacity=".28" stroke="${c}" stroke-width="1.5"/>${lab}<title>${esc(tip)}</title></g>`;
     }
     const leg = Object.entries(STC).map(([k, c]) => `<span><i class="dot" style="background:${c}"></i>${k}${k === "scalper" ? " (<24h)" : k === "swing" ? " (1–7d)" : k === "position" ? " (>7d)" : ""}</span>`).join("") + `<span><i class="dot" style="border:1.5px solid ${GREY};background:none"></i>hollow = 90d loss</span>`;
     return box("agStyle", "Whale style map", `${P.length} graded wallets · profiled ${esc(st.generated || "")} UK`, `<div class="ag-leg">${leg}</div><svg class="ag-chart" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}">${s}</svg>`, esc(st.note || ""));
@@ -164,7 +182,7 @@
     const Hm = G.heat || {}, W = Hm.wallets || [], rows = Hm.rows || [];
     if (!rows.length) return box("agHeat", "Who holds what", "", `<div class="ag-ph">No positions read yet.</div>`);
     const mx = Math.max(...rows.flatMap((r) => r.v.map(Math.abs)), 1), lmx = Math.log10(mx), lmn = 4; // $10k floor
-    const cell = (v) => { if (!v) return `<td></td>`; const a = Math.max(0.18, Math.min(1, (Math.log10(Math.abs(v)) - lmn) / (lmx - lmn))); const c = v > 0 ? `rgba(212,175,55,${a.toFixed(2)})` : `rgba(176,38,80,${a.toFixed(2)})`; return `<td style="background:${c}" title="${v > 0 ? "LONG" : "SHORT"} ${usd(Math.abs(v))}"></td>`; };
+    const cell = (v) => { if (!v) return `<td></td>`; const a = Math.max(0.18, Math.min(1, (Math.log10(Math.abs(v)) - lmn) / (lmx - lmn))); const c = v > 0 ? `rgba(0,196,122,${a.toFixed(2)})` : `rgba(204,85,0,${a.toFixed(2)})`; return `<td style="background:${c}" title="${v > 0 ? "LONG" : "SHORT"} ${usd(Math.abs(v))}"></td>`; };
     const head = `<tr><th></th>${W.map((w) => `<th title="${esc(w.w)} (${esc(w.tier)})"><span>${esc(w.w.length > 8 ? w.w.slice(0, 6) : w.w)}</span></th>`).join("")}<th></th></tr>`;
     const body = rows.map((r) => { const n = r.nl + r.ns, f = n ? r.nl / n : 0.5, k = r.nl > r.ns ? "L" : r.ns > r.nl ? "S" : ""; return `<tr><th>${esc(coinName(r.coin))}</th>${r.v.map(cell).join("")}<td class="cons"><span class="m"><b style="width:${(f * 100).toFixed(0)}%"></b></span><span class="${k}">${r.nl}L/${r.ns}S</span></td></tr>`; }).join("");
     return box("agHeat", "Who holds what", "coins × graded wallets · green long · orange short · brighter = bigger · labelled long/short", `<div class="ag-heat-wrap"><table class="ag-heat"><thead>${head}</thead><tbody>${body}</tbody></table></div>`, esc(Hm.note || ""));

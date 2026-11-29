@@ -493,7 +493,7 @@
     <p class="note pad">PnL is closed PnL minus fees plus funding while the trade was open. Reason is stop, TP, BE (stop moved to entry) or manual (including a trend-flip exit). Partial closes are separate rows; a flip closes the first side and opens the other.</p>`;
   }
   let rafPending = false;
-  function render() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; try { renderClock(); renderCall(); renderGlance(); renderChanges(); renderPositions(); renderBot(); renderV3(); renderV4(); } catch (e) { console.warn(e); } }); }
+  function render() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; try { renderClock(); renderCall(); renderGlance(); renderLeanBoard(); renderChanges(); renderPositions(); renderBot(); renderV3(); renderV4(); } catch (e) { console.warn(e); } }); }
 
   // ================= v3: edge, book, scorecard, funding/OI, liquidations, options, macro =================
   // Macro calendar (UTC). Sources: federalreserve.gov FOMC calendar (decision 14:00 ET, day 2), bls.gov CPI + Employment Situation schedules (08:30 ET).
@@ -728,7 +728,57 @@
     const note = $("leanAllNote"); if (note) note.textContent = `${rows.length} coins · weighted votes across all venues`;
     el.innerHTML = `<ul class="leanall">${rows.map((r) => `<li><b class="tk">${esc(coinName(r.coin))}</b> <span class="${r.side === "LONG" ? "pos" : r.side === "SHORT" ? "neg" : "muted"}">${esc(leanLine(r))}</span>${r.why === "major" ? "" : ` <span class="why">${esc(r.why)}</span>`}</li>`).join("")}</ul>`;
   }
-  function renderV3() { renderEdge(); renderBook(); renderScore(); renderFunding(); renderLiq(); renderOpts(); renderRoster(); renderLeanAll(); }
+
+  let leanAllOpen = false;
+  function renderLeanBoard() {
+    const el = $("leanBoard"); if (!el) return;
+    const wc = wcRows();
+    const all = computeLeanAll();
+    const byAll = Object.fromEntries(all.map((r) => [normCoin(r.coin), r]));
+    const coins = [];
+    const seen = new Set();
+    for (const r of wc) {
+      const k = normCoin(r.coin); seen.add(k);
+      const a = byAll[k];
+      coins.push({ coin: r.coin, l: r.l, ntl: r.ntl, trend: r.trend, mark: r.mark, call: r.call, callLv: r.callLv, share: r.l && r.l.tot ? r.l.share : (a && a.share), why: a && a.why });
+    }
+    for (const a of all) {
+      const k = normCoin(a.coin);
+      if (seen.has(k)) continue;
+      coins.push({ coin: a.coin, l: { side: a.side, nl: a.nl, ns: a.ns, n: a.n, share: a.share }, ntl: 0, trend: null, mark: Number(S.mids[a.coin]) || 0, call: false, share: a.share, why: a.why });
+    }
+    const rank = { major: 0, "big move": 1, crowded: 2 };
+    coins.sort((a, b) => (b.ntl || 0) - (a.ntl || 0) || (rank[a.why] ?? 9) - (rank[b.why] ?? 9));
+    const note = $("leanAllNote");
+    if (note) note.textContent = coins.length + " coins · lean, dollars, 4-hour trend, and call status in one board.";
+    const shown = leanAllOpen ? coins : coins.slice(0, 20);
+    const row = (r) => {
+      const l = r.l || {}, tot = (l.nl || 0) + (l.ns || 0);
+      const side = l.side || "FLAT";
+      const sp = side === "SHORT" ? Math.round((l.share || 0) * 100) : side === "LONG" ? Math.round((1 - (l.share || 0)) * 100) : 50;
+      const shortPct = side === "SHORT" ? Math.round((l.share || 0) * 100) : side === "LONG" ? 100 - Math.round((l.share || 0) * 100) : 50;
+      const longPct = 100 - shortPct;
+      const zst = r.call ? liveZone(r) : null;
+      const st = zst ? `<span class="st ${zst === "ENTER NOW" ? "st-enter" : zst === "SKIPPED" ? "st-skipped" : "st-wait"}">${zst === "ENTER NOW" ? "Enter now" : zst === "SKIPPED" ? "Skipped" : "Updating"}</span>` : `<span class="muted">—</span>`;
+      const bar = tot ? `<div class="ttl-divbar" style="height:8px"><i class="mid"></i><div class="seg long" style="width:${longPct}%"></div><div class="seg short" style="width:${shortPct}%"></div></div>` : "";
+      const leanLab = side === "FLAT" ? "Flat" : (side === "SHORT" ? shortPct + "% short" : longPct + "% long");
+      const tr = r.trend ? `<span class="st ${r.trend === "LONG" ? "st-long" : r.trend === "SHORT" ? "st-short" : "st-muted"}" data-term="4-hour trend">${r.trend === "LONG" ? "4-hour up" : r.trend === "SHORT" ? "4-hour down" : "Flat"}</span>` : `<span class="muted">…</span>`;
+      return `<div class="ttl-lean-row">
+        <div class="tk">${esc(coinName(r.coin))}${r.coin && String(r.coin).includes(":") ? '<span class="muted xs"> xyz</span>' : ""}</div>
+        <div class="bar">${bar}<div class="muted xs">${esc(leanLab)}${tot ? " · " + l.nl + "L/" + l.ns + "S" : ""}</div></div>
+        <div class="sz">${r.ntl ? usd(r.ntl) : "—"}</div>
+        <div class="tr">${tr}</div>
+        <div class="st">${st}</div>
+      </div>`;
+    };
+    el.innerHTML = coins.length
+      ? `<div class="ttl-lean-grid">${shown.map(row).join("")}</div>
+         ${coins.length > 20 ? `<button type="button" class="more" id="leanMore">${leanAllOpen ? "Show top 20" : "Show all " + coins.length + " coins"}</button>` : ""}
+         <p class="note pad">Status is only shown when there is a live desk call on that coin. “Enter now” means price is still near the fill. Dollars are Hyperliquid quality size; trend is the 4-hour EMA stack. <a href="traders.html#map">Open the positioning map</a>.</p>`
+      : `<div class="ttl-empty"><h3>No lean yet</h3><p>Waiting for the latest graded-wallet read.</p></div>`;
+    const mb = $("leanMore"); if (mb) mb.onclick = () => { leanAllOpen = !leanAllOpen; renderLeanBoard(); };
+  }
+  function renderV3() { renderEdge(); renderBook(); renderScore(); renderFunding(); renderLiq(); renderOpts(); renderRoster(); renderLeanAll(); renderLeanBoard(); }
   let ctxBusy = false;
   async function refreshCtx() {
     if (ctxBusy) return; ctxBusy = true;

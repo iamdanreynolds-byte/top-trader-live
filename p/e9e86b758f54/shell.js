@@ -215,10 +215,57 @@
     el.innerHTML = `${deskBit} · ${pollBit} · <span class="${liqCls}">${liqBit}</span>`;
   }
 
+
+  const GLOSSARY = {
+    "lean": "Which side most of the graded traders holding a coin are on, counted as weighted votes across every venue. CORE traders vote 2, REVIEW 1, DEMOTED 0.5.",
+    "agreement": "Share of that weight on the leading side. A call needs 65%+ from at least 3 wallets; 80%+ is flagged as crowded (squeeze risk).",
+    "4-hour trend": "EMA 9 above EMA 20 with price above the 200 EMA = up (mirror = down). The call only fires when trend and lean agree.",
+    "a+": "A confluence flag: several independent checks line up. It is not a reason to size up. Risk stays at the usual rule.",
+    "ote": "The 4-hour trend (OTE) lane. OTE is a setup label, not an instruction to rest a limit and wait.",
+    "invalid": "The original thesis no longer holds. It is not an entry.",
+    "proof standard": "A lane is only labelled PROVEN after 30 independent resolved calls and a 95% CI of average net R above zero.",
+    "enter now": "Price is still near the fill (within the chase gate). Market entry only — not a limit-and-wait.",
+    "skipped": "Price has already run from the fill. Not actionable.",
+    "testing": "Live sample is still under the proof standard. Not a reason to size up.",
+    "untested": "No live resolved sample yet. Keep the label until calls resolve.",
+    "too early": "Too few closed trades to judge. The public bot needs 30 closed trades.",
+    "proven": "The published bar has been cleared: 30 independent resolved calls and a 95% CI of average net R above zero. No lane is there yet.",
+    "weekend": "Flagged, not blocked: the desk rule is no new Saturday or Sunday entries.",
+    "paper": "Paper only — not a live desk call."
+  };
+  let termPop = null;
+  function closeTerm() { if (termPop) { termPop.remove(); termPop = null; } }
+  function openTerm(key, ev) {
+    const k = String(key || "").toLowerCase().replace(/_/g, " ").trim();
+    const text = GLOSSARY[k] || GLOSSARY[k.replace("4h ", "4-hour ")];
+    if (!text) return;
+    closeTerm();
+    const pop = document.createElement("div");
+    pop.className = "ttl-term-pop";
+    pop.innerHTML = `<span class="k">${k}</span><p style="margin:0 0 8px">${text}</p><a href="learn.html">Open Learn</a>`;
+    document.body.appendChild(pop);
+    termPop = pop;
+    const pad = 12, w = pop.offsetWidth, h = pop.offsetHeight;
+    let x = ev.clientX + 12, y = ev.clientY + 16;
+    if (x + w > innerWidth - pad) x = ev.clientX - w - 12;
+    if (y + h > innerHeight - pad) y = ev.clientY - h - 12;
+    pop.style.left = Math.max(pad, x) + "px";
+    pop.style.top = Math.max(pad, y) + "px";
+  }
+  function bindTerms() {
+    document.addEventListener("click", (e) => {
+      const host = e.target.closest("[data-term]");
+      if (!host) { if (termPop && !termPop.contains(e.target)) closeTerm(); return; }
+      e.preventDefault();
+      openTerm(host.getAttribute("data-term") || host.textContent, e);
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTerm(); });
+  }
+
   function start() {
     mountChrome();
     tickClock(); setInterval(tickClock, 1000);
-    bindTips(); bindSeg(); bindTables(); runCounts(); fillHealthStrip();
+    bindTips(); bindTerms(); bindSeg(); bindTables(); runCounts(); fillHealthStrip();
     const mo = new MutationObserver(() => { bindSeg(); bindTables(); runCounts(); });
     mo.observe(document.body, { childList: true, subtree: true });
     const hash = (location.hash || "").replace("#", "");
@@ -226,12 +273,13 @@
       today: "panelCallsToday", queue: "panelQueue", alerts: "panelAlerts", record: "panelRecord",
       map: "panelMap", positions: "panelPositions", roster: "panelRoster", lean: "panelLean", styles: "panelStyles" };
     const target = map[hash];
-    if (target) {
+    const go = () => {
       const btn = document.querySelector('.ttl-seg button[data-panel="' + target + '"]');
       if (btn) btn.click();
-    }
+    };
+    if (target) { go(); setTimeout(go, 50); }
   }
 
-  window.TTLShell = { getData, bindSeg, bindTables, runCounts, page, fillHealthStrip };
+  window.TTLShell = { getData, bindSeg, bindTables, runCounts, page, fillHealthStrip, GLOSSARY };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

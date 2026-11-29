@@ -118,8 +118,8 @@
     const ap = c.tier === "A+" || c.aPlus;
     const soWhat = (act && act.soWhat) || (c.status !== "open" ? ("Resolved: " + s.k.toLowerCase() + ".") : "");
     const badges = [
-      ap ? `<span class="st st-testing" data-tip="${esc(c.aPlusWhy || "Everything adds up. Size stays at the usual risk — not a reason to size up.")}">A+</span>` : "",
-      c.weekend ? `<span class="st st-muted" data-tip="Flagged, not blocked: the desk rule is no new Saturday or Sunday entries.">Weekend</span>` : "",
+      ap ? `<span class="st st-testing" data-term="A+" data-tip="${esc(c.aPlusWhy || "Everything adds up. Size stays at the usual risk — not a reason to size up.")}">A+</span>` : "",
+      c.weekend ? `<span class="st st-muted" data-term="Weekend" data-tip="Flagged, not blocked: the desk rule is no new Saturday or Sunday entries.">Weekend</span>` : "",
       c.paper ? `<span class="st st-muted" data-tip="Paper only — not a live desk call.">Paper</span>` : ""
     ].join("");
     const coin = esc((c.coin || "").replace(/^xyz:/, ""));

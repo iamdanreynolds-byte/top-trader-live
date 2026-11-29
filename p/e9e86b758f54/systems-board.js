@@ -30,7 +30,7 @@
       table = `<div class="ttl-sys-cards">${lanes.map((l) => `
         <article class="ttl-card ttl-sys-card">
           <div class="top"><div class="name">${esc(l.label)}</div><div class="r ${l.r < 0 ? "neg" : l.r > 0 ? "pos" : ""}" style="color:${l.r < 0 ? "var(--short)" : l.r > 0 ? "var(--long)" : "var(--muted)"}">${l.r == null ? "—" : esc(R(l.r, 1))}</div></div>
-          <div class="meta"><span class="st st-${chipClass(l.status)}">${esc(l.status)}</span>
+          <div class="meta"><span class="st st-${chipClass(l.status)}" data-term="${esc(l.status)}">${esc(l.status)}</span>
             <span>${esc(l.sample)}</span><span>·</span><span>${esc(l.needLabel)}</span></div>
           <div class="ttl-bar-proof"><i style="width:${Math.max(l.n ? 4 : 0, Math.min(100, (l.n / minN) * 100))}%"></i></div>
           <p class="meaning" style="margin:10px 0 0;font:400 12px/1.45 var(--sans);color:var(--muted)">${esc(l.meaning)}</p>
@@ -47,7 +47,7 @@
             const bar = `<div class="ttl-bar-proof"><i style="width:${Math.max(l.n ? 4 : 0, Math.min(100, (l.n / minN) * 100))}%"></i></div><div class="need">${esc(l.needLabel)}</div>`;
             return `<tr>
               <td><div class="name">${esc(l.label)}</div>${tablet ? `<div class="under">${esc(l.meaning)}</div>` : ""}</td>
-              <td><span class="st st-${chipClass(l.status)}">${esc(l.status)}</span></td>
+              <td><span class="st st-${chipClass(l.status)}" data-term="${esc(l.status)}">${esc(l.status)}</span></td>
               <td class="num">${esc(l.sample)}</td>
               <td>${bar}</td>
               <td class="num ${l.r < 0 ? "neg" : l.r > 0 ? "pos" : ""}" style="color:${l.r < 0 ? "var(--short)" : l.r > 0 ? "var(--long)" : "var(--muted)"};font:500 16px var(--mono)">${l.r == null ? "—" : esc(R(l.r, 1))}</td>
