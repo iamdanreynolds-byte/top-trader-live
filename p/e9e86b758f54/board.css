@@ -3,7 +3,7 @@
 
 .asof{font:500 12px/1.3 var(--mono);color:var(--sub);letter-spacing:0}
 .ttl-fresh{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 12px var(--mono);color:var(--sub)}
-.st-enter,.st-skipped,.st-wait,.st-proven,.st-testing,.st-untested,.st-cut,.st-muted,.st-early{
+.st-up,.st-enter,.st-skipped,.st-wait,.st-proven,.st-testing,.st-untested,.st-cut,.st-muted,.st-early{
   display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;
   font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap
 }
@@ -319,3 +319,4 @@
 .st-official{display:inline-block;font:600 12px/1 var(--mono);letter-spacing:.04em;padding:4px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--hi);background:var(--panel3)}
 .ct-subh{font:600 16px/1.3 var(--sans);color:var(--hi);margin:24px 0 8px}
 .ttl-health .stale{color:var(--short)}
+.st-up{background:var(--long-dim);color:var(--long)}

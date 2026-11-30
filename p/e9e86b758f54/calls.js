@@ -156,7 +156,9 @@
     ].join("");
     const coin = esc((c.coin || "").replace(/^xyz:/, ""));
     const xyz = c.coin && c.coin.includes(":") ? '<span class="muted xs"> xyz</span>' : "";
-    const stCls = s.cls === "ok" ? "st-enter" : s.cls === "bad" ? "st-skipped" : s.cls === "mut" ? "st-skipped" : "st-wait";
+    const resolved = c.status && c.status !== "open";
+    const stCls = resolved ? (c.status === "hit" ? "st-up" : c.status === "stopped" ? "st-skipped" : "st-muted")
+      : (act && act.kind === "enter") ? "st-enter" : s.cls === "mut" ? "st-muted" : "st-wait";
     const essay = `<div class="ct-meta">${btLine(c)}</div><div class="ct-meta">${liveLine(c)}</div><div class="ct-meta ct-wallets">${walletLine(c)}</div>${macroLine(c) ? `<div class="ct-meta ct-macro">${macroLine(c)}</div>` : ""}`;
     return `<article class="ttl-card ttl-call-card${ap ? " is-aplus" : ""}">
       <div class="top">
@@ -168,7 +170,8 @@
         <div><span class="k">Stop</span><span class="v num">${px(c.stop)}</span></div>
         <div><span class="k">Target</span><span class="v num">${px(c.target)}${c.target2 != null ? ` <span class="muted xs">then ${px(c.target2)}</span>` : ""}</span></div>
         <div><span class="k">Reward to risk</span><span class="v num">${esc(rrTxt(c))}</span></div>
-        <div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) + " · " + r : "No quote"}</span></div>
+        ${resolved ? `<div><span class="k">Result</span><span class="v num ${c.R > 0 ? "pos" : c.R < 0 ? "neg" : ""}">${c.R != null ? (c.R > 0 ? "+" : c.R < 0 ? "−" : "") + Math.abs(c.R).toFixed(2) + "R" : "—"}</span></div>`
+          : `<div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) + " · " + r : "No quote"}</span></div>`}
       </div>
       <div class="status"><span class="st ${stCls}">${esc(s.k)}</span></div>
       ${callFacts(c, act, mid)}
