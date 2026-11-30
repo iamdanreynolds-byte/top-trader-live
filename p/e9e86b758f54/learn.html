@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="desk.css?v=m3">
   <link rel="stylesheet" href="m2.css?v=m3">
   <link rel="stylesheet" href="m3.css?v=m3">
+  <link rel="stylesheet" href="method.css?v=r6">
 </head>
 
 <body>
@@ -32,43 +33,93 @@
   <header class="ttl-page-head enter">
     <p class="ttl-kicker">Method</p>
     <h1>How this works</h1>
-    <p class="ttl-lede">Who we follow, what we watch, where calls come from and how each call is managed. Nothing here is advice.</p>
+    <p class="ttl-lede">How calls are made and managed, who we follow and what we watch. Nothing here is advice.</p>
   </header>
 
-  <section class="ttl-sec enter enter-2 dk">
-    <div class="dk-how-grid">
-      <div class="ttl-card"><h3>Who we follow</h3><p>The board follows a graded book of public traders: 29 on Hyperliquid, five on Lighter and one exchange lead trader. Each trader is graded on its own account record, using all-time, 30-day and 90-day profit and the win rate on its last 90 days of closed trades. Core wallets carry double weight, Review wallets single weight and Demoted wallets half weight. Calls come from a narrower list of 16 Hyperliquid wallets: Core or Review traders who hold for days to weeks, with a profit factor of at least 1.3, positive 90-day realised profit, at least ten closed trades and a positive all-time result. Grades and the call list are reviewed by the desk; the current list dates from 30 November.</p></div>
-      <div class="ttl-card"><h3>What we watch</h3><p>The open positions of every graded wallet are re-read on a rolling cycle. A new read starts once the previous one is 30 minutes old, so the positions on the board are usually under an hour old, and each panel shows the time of its last read. The fills of the 16 call wallets are checked every 30 minutes. Funding, open interest and the 4-hour trend are shown beside each coin. We do not follow news, chat or indicator stacks.</p></div>
-      <div class="ttl-card"><h3>Where calls come from</h3><p>A call is made when one of the 16 call wallets opens a position, flips, or adds meaningfully to one it already holds (at least a quarter of the existing size, or $100k or more) within the last two hours. The move must be at least $50k and at least 3% of that trader's account, and price must still be close to the trader's fill. A second wallet on the same side within four hours lifts the conviction to Two wallets, and three or more make a Strong consensus. A call is skipped when most of the profitable graded book on that coin holds the other side. Scalpers, repeated in-and-out trading around a held position and positions opened earlier do not trigger calls. Each call reaches this site and the Trade Desk channel in the same run, and only those calls are official.</p></div>
-      <div class="ttl-card"><h3>How a call is managed</h3><p>Entry is at market, close to the price the trader received; we do not post limit orders. Every call carries our own stop, set from recent 4-hour structure with 1.5 times the average true range as the fallback, and a target twice the stop distance from entry. A take-profit for half the position sits at the trim level, the same distance from entry as the stop. A close post follows when the trader closes or flips the position, or when our stop or target is reached. Our 4-hour trend appears on each call as a separate reading and does not block it.</p></div>
-    </div>
+  <section class="ttl-sec enter enter-2 mx-sec">
+    <h2 class="mx-h">Where calls come from</h2>
+    <p class="mx-lead">A call starts when one of our call wallets makes a fresh move.</p>
+    <ul class="mx-list">
+        <li>Trigger: one of the <b>16</b> call wallets opens, flips or adds meaningfully.</li>
+        <li>A meaningful add is at least a quarter of the position, or <b>$100k</b>+.</li>
+        <li>The move happened within the last <b>2 hours</b>.</li>
+        <li>It is at least <b>$50k</b> and <b>3%</b> of that trader's account.</li>
+        <li>Price is still close to the trader's fill.</li>
+        <li>Skipped when most of the profitable graded book on that coin holds the other side.</li>
+        <li>Scalpers, in-and-out trading around a held position and older positions never trigger.</li>
+        <li>Conviction: Single wallet; Two wallets within <b>4 hours</b>; Strong consensus at three or more.</li>
+        <li>A later wallet joining an open call upgrades it once, in a reply.</li>
+        <li>Calls reach this site and the Trade Desk channel together; only these are official.</li>
+    </ul>
   </section>
-
-  <section class="ttl-sec enter enter-2">
-    <div class="ttl-sec-h"><h2>What we will not build</h2></div>
-    <p class="ttl-lede" style="max-width:72ch">No news feed, no indicator stacks, no profit leaderboards and no chatbot. Each one adds noise without making a call easier to judge. Any brand tie-in waits until 30 posted calls have resolved.</p>
+  <section class="ttl-sec enter enter-2 mx-sec">
+    <h2 class="mx-h">How a call is managed</h2>
+    <p class="mx-lead">Every call carries the same plan, set by the desk.</p>
+    <ul class="mx-list">
+        <li>Entry is at market, close to the trader's price. No limit orders.</li>
+        <li>Stop: from recent 4-hour structure, with <b>1.5×</b> average true range as fallback.</li>
+        <li>Target: twice the stop distance from entry.</li>
+        <li>Take-profit for half at the trim level, the stop distance from entry.</li>
+        <li>A close post follows when the trader closes or flips.</li>
+        <li>A close post also follows when our stop or target is reached.</li>
+        <li>Our 4-hour trend is shown on each call as a separate reading; it does not block it.</li>
+    </ul>
   </section>
-
-  <section class="ttl-sec enter enter-2">
-    <div class="ttl-sec-h"><h2>This week's lessons</h2></div>
+  <section class="ttl-sec enter enter-2 mx-sec">
+    <h2 class="mx-h">Who we follow</h2>
+    <p class="mx-lead">A graded book of public traders, and a narrower list that can trigger calls.</p>
+    <ul class="mx-list">
+        <li>Board: <b>29</b> Hyperliquid traders, <b>5</b> on Lighter, <b>1</b> exchange lead trader.</li>
+        <li>Graded on their own record: all-time, 30-day and 90-day profit.</li>
+        <li>Also on win rate across their last 90 days of closed trades.</li>
+        <li>Weights: Core <b>2</b>, Review <b>1</b>, Demoted <b>0.5</b>.</li>
+        <li>Call list: <b>16</b> Hyperliquid wallets, Core or Review, holding for days to weeks.</li>
+        <li>Each has profit factor <b>1.3</b>+, positive 90-day realised profit and <b>10</b>+ closed trades.</li>
+        <li>Each is also profitable all-time.</li>
+        <li>Grades and the call list are reviewed by the desk; current list dated <b>30 November</b>.</li>
+    </ul>
+  </section>
+  <section class="ttl-sec enter enter-2 mx-sec">
+    <h2 class="mx-h">What we watch</h2>
+    <p class="mx-lead">Positions, fills and a few market readings. Nothing else.</p>
+    <ul class="mx-list">
+        <li>Board positions are re-read once the last read is <b>30 minutes</b> old.</li>
+        <li>So they are usually under an hour old; each panel shows its last read time.</li>
+        <li>Call wallets' fills are checked every <b>30 minutes</b>.</li>
+        <li>Funding, open interest and the 4-hour trend sit beside each coin.</li>
+        <li>We do not follow news, chat or indicator stacks.</li>
+    </ul>
+  </section>
+  <section class="ttl-sec enter enter-3 mx-sec">
+    <h2 class="mx-h">What we will not build</h2>
+    <p class="mx-lead">Features that add noise without making a call easier to judge.</p>
+    <ul class="mx-list">
+        <li>No news feed, indicator stacks, profit leaderboards or chatbot.</li>
+        <li>Any brand tie-in waits until <b>30</b> posted calls have resolved.</li>
+    </ul>
+  </section>
+  <section class="ttl-sec enter enter-3 mx-sec">
+    <h2 class="mx-h">This week's lessons</h2>
     <section id="atGlance" data-glance="lessons" aria-label="Lessons"></section>
   </section>
-
-  <section class="ttl-sec enter enter-3">
-    <div class="ttl-sec-h"><h2>The glossary</h2></div>
-    <div class="ttl-glossary">
-      <details open><summary>Lean</summary><p>Which side most of the graded traders holding a coin are on, counted as weighted votes across every venue. CORE traders vote 2, REVIEW 1, DEMOTED 0.5. Nobody is removed: a weaker grade just votes less.</p></details>
-      <details><summary>Copy calls and conviction</summary><p>Since 30 November 2026 a single call wallet is enough for a Trade Desk call: a fresh open, flip or meaningful add (at least a quarter of the existing position, or $100k or more) within two hours, with price still near the fill. Entry is at market, with our own stop, a target and a take-profit for half. Agreement sets the conviction tier: Single wallet, Two wallets (two traders on the same side within four hours) or Strong consensus (three or more). When a later trader joins an open call, the call is upgraded once in a reply and is not posted again. Our own 4-hour trend is shown alongside as a separate reading and does not block a copy call.</p></details>
-      <details><summary>Agreement</summary><p>Share of that weight on the leading side. Majority calls (the older call type) need 65%+ from at least 3 wallets; 80%+ is flagged as crowded (squeeze risk).</p></details>
-      <details><summary>CORE / REVIEW / DEMOTED</summary><p>The grade of each trader from their own account record: all-time, 30-day and 90-day profit, plus win rate over the last 90 days of closed trades. Core needs all three windows in profit and a solid sample; a wallet losing all-time, or over both 30 and 90 days, is Demoted. An exchange lead trader is capped at Review. UNVERIFIED = self-reported by an exchange and not yet backed by 28 days of our own history.</p></details>
-      <details><summary>4-hour trend</summary><p>The 4-hour stack is treated as up when the 9-period EMA is above the 20-period EMA and price is above the 200-period EMA, and down when those conditions are mirrored. On copy calls it is shown as a separate reading and does not block the call.</p></details>
-      <details><summary>OI read</summary><p>A common heuristic on futures over a 4-hour window: a rise in open interest with a rise in price is often read as new longs, a rise in open interest with a fall in price as new shorts, a fall in open interest with a rise in price as shorts covering, and a fall in both as longs closing. These are rules of thumb. Open interest and price together cannot prove which participants opened or closed.</p></details>
-      <details><summary>R</summary><p>Multiples of the risk to the stop. The stop is −1R. Each call shows its own reward to risk; the desk scores every call at +2R or the stop. Net R is after a flat 0.12% cost and only counts resolved calls (2R reached, stopped, or 7-day timeout).</p></details>
-      <details><summary>Entry status</summary><p>Enter now is reserved for a call posted to the Trade Desk channel less than two hours ago, with price no more than 0.5R in its favour or 0.3R against the entry, on a price quote under two minutes old. After that an official call stays Open until the desk scorer resolves it. Ideas that were not posted are tracked ideas.</p></details>
-      <details><summary>Order flow</summary><p>Taker buys minus sells (CVD). Momentum = aggression + price moving. Absorption = heavy aggression, price stuck. Exhaustion = a big move with aggression fading.</p></details>
-      <details><summary>A+</summary><p>A confluence flag, used when several independent checks line up. Position size stays at the usual risk.</p></details>
-      <details><summary>Public experiment book</summary><p>A small public account traded by a fixed 4-hour system, with a hard cap of two open trades and a reduce-only stop. It is kept under Record, in Experiments. This site can only read it. It cannot place orders.</p></details>
-    </div>
+  <section class="ttl-sec enter enter-3 mx-sec">
+    <h2 class="mx-h">Glossary</h2>
+    <dl class="mx-gloss">
+      <div class="mx-row"><dt>Lean</dt><dd>The side most graded holders of a coin are on, as weighted votes.</dd></div>
+      <div class="mx-row"><dt>Agreement</dt><dd>Share of that weight on the leading side. Above 80% is flagged as crowded.</dd></div>
+      <div class="mx-row"><dt>Conviction</dt><dd>Single wallet, Two wallets or Strong consensus: how many call wallets agree.</dd></div>
+      <div class="mx-row"><dt>CORE / REVIEW / DEMOTED</dt><dd>Grade from the trader's own record. Demoted: losing all-time, or over 30 and 90 days.</dd></div>
+      <div class="mx-row"><dt>Exchange lead trader</dt><dd>Capped at Review. Unverified until backed by 28 days of our own history.</dd></div>
+      <div class="mx-row"><dt>4-hour trend</dt><dd>Up when 9 EMA &gt; 20 EMA and price &gt; 200 EMA; down when mirrored.</dd></div>
+      <div class="mx-row"><dt>OI read</dt><dd>Rule of thumb pairing open interest and price moves; it cannot prove who traded.</dd></div>
+      <div class="mx-row"><dt>Entry status</dt><dd>Enter now: an official call under 2 hours old, price still near entry, on a fresh quote.</dd></div>
+      <div class="mx-row"><dt>Open</dt><dd>An official call after the Enter now window, until it resolves.</dd></div>
+      <div class="mx-row"><dt>Tracked idea</dt><dd>An idea the desk logged but did not post. Never official.</dd></div>
+      <div class="mx-row"><dt>R</dt><dd>Multiples of the risk to the stop. The stop is −1R.</dd></div>
+      <div class="mx-row"><dt>Order flow</dt><dd>Taker buys minus sells (CVD). Read as momentum, absorption or exhaustion.</dd></div>
+      <div class="mx-row"><dt>A+</dt><dd>A confluence flag when several independent checks line up.</dd></div>
+      <div class="mx-row"><dt>Public experiment book</dt><dd>A small read-only public account run by a fixed 4-hour system, under Record.</dd></div>
+    </dl>
   </section>
   <footer class="ttl-foot">
     <span>Not financial advice. Public Hyperliquid and Lighter data. Times are UK.</span>
