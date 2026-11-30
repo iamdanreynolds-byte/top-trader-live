@@ -2,7 +2,7 @@
 // Primary: raw.githubusercontent.com (data branch). Fallback: jsDelivr (same branch, purged after each publish).
 // TTL_MOVED stays empty until a Netlify deploy can carry the "moved to" note.
 window.TTL_DATA = [
-  "https://raw.githubusercontent.com/iamdanreynolds-byte/top-trader-live/data/",
-  "https://cdn.jsdelivr.net/gh/iamdanreynolds-byte/top-trader-live@data/"
+  "https://raw.githubusercontent.com/wsa-desk/top-trader-live/data/",
+  "https://cdn.jsdelivr.net/gh/wsa-desk/top-trader-live@data/"
 ];
 window.TTL_MOVED = "";
