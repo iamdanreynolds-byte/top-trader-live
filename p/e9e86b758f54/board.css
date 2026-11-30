@@ -326,7 +326,9 @@
 .rc figcaption{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:400 12px/1.4 var(--sans);color:var(--muted);margin-bottom:8px}
 .rc figcaption .k{font:500 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .rc .lg i{display:inline-block;width:16px;height:2px;vertical-align:middle;margin-right:8px}
-.rc-svg{width:100%;height:auto;display:block}
+.rc-svg{max-width:100%;height:auto;display:block}
+.rc .rc-m{display:none}
+@media (max-width:600px){.rc .rc-d{display:none}.rc .rc-m{display:block}}
 .rc-svg text{font:400 12px var(--mono);fill:var(--muted)}
 .rc-svg text.lab{font-weight:500}
 @media (max-width:600px){

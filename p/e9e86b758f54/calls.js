@@ -198,7 +198,11 @@
   function rCurve(B) {
     const P = (B.posted && B.posted.curve) || [], I = (B.ideas && B.ideas.curve) || [];
     if (!P.length && !I.length) return "";
-    const W = 640, H = 200, pl = 40, pr = 72, pt = 12, pb = 24;
+    const svgs = [[880, 220, "rc-d"], [340, 200, "rc-m"]].map(([W, H, cls]) => rSvg(P, I, W, H, cls)).join("");
+    return rFig(P, I, svgs);
+  }
+  function rSvg(P, I, W, H, cls) {
+    const pl = 40, pr = cls === "rc-m" ? 104 : 112, pt = 12, pb = 24;
     const all = P.concat(I);
     const t0 = Math.min(...all.map((x) => x[0])), t1 = Math.max(Date.now(), ...all.map((x) => x[0]));
     let y0 = Math.min(0, ...all.map((x) => x[1])), y1 = Math.max(0, ...all.map((x) => x[1]));
@@ -218,7 +222,9 @@
       const end = last[1] > 0 ? "#00FF9C" : last[1] < 0 ? "#FF6A00" : col;
       return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${X(t1).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${end}"/><text x="${(X(t1) + 6).toFixed(1)}" y="${(Y(last[1]) + 4).toFixed(1)}" class="lab" fill="${col}">${lab} ${last[1] > 0 ? "+" : last[1] < 0 ? "−" : ""}${Math.abs(last[1]).toFixed(1)}R</text>`;
     };
-    const svg = `<svg class="rc-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative net R: posted channel calls ${P.length ? (P[P.length - 1][1]).toFixed(1) : 0}R after ${P.length}, all logged ideas ${I.length ? (I[I.length - 1][1]).toFixed(1) : 0}R after ${I.length}">${g}${line(I, "#8B9AAB", 1.5, "Ideas")}${line(P, "#E6EDF3", 2, "Posted")}</svg>`;
+    return `<svg class="rc-svg ${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Cumulative net R: posted channel calls ${P.length ? (P[P.length - 1][1]).toFixed(1) : 0}R after ${P.length}, all logged ideas ${I.length ? (I[I.length - 1][1]).toFixed(1) : 0}R after ${I.length}">${g}${line(I, "#8B9AAB", 1.5, "Ideas")}${line(P, "#E6EDF3", 2, "Posted")}</svg>`;
+  }
+  function rFig(P, I, svg) {
     return `<figure class="rc"><figcaption><span class="k">Cumulative R after costs</span><span class="lg"><i style="background:#E6EDF3"></i>Posted channel calls (${P.length})</span><span class="lg"><i style="background:#8B9AAB"></i>All logged ideas, posted or not (${I.length})</span></figcaption>${svg}
       <p class="ct-foot">One step per resolved call, in the order they resolved. ${P.length < 30 ? "The posted line has " + P.length + " resolved call" + (P.length === 1 ? "" : "s") + ", far too few to read as an edge." : ""} The ideas line is the whole logged book, including ideas we chose not to post.</p></figure>`;
   }
