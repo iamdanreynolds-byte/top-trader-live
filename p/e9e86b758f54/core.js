@@ -7,7 +7,7 @@
   const MAX_FAV = 0.5;
   const MAX_ADV = 0.3;   /* round 3 (A7): skip once price is 0.3R against the entry */
   const QUOTE_MAX_MS = 120 * 1000; /* round 3 (A5): Enter now needs a quote under two minutes old */
-  let midsAt = 0;
+  let midsAt = 0, quoteFailedAt = 0;
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -93,10 +93,11 @@
     };
     const ok = await Promise.all([post({ type: "allMids" }), post({ type: "allMids", dex: "xyz" })]);
     if (ok[0]) { midsAt = Date.now(); try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
-    else if (!midsAt || Date.now() - midsAt > QUOTE_MAX_MS) { for (const k of Object.keys(mids)) delete mids[k]; midsAt = 0; }
+    else { quoteFailedAt = Date.now(); if (!midsAt || Date.now() - midsAt > QUOTE_MAX_MS) { for (const k of Object.keys(mids)) delete mids[k]; midsAt = 0; } try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
     return mids;
   }
   function markQuote() { midsAt = Date.now(); try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
+  function quoteFailed() { return !!quoteFailedAt && (!midsAt || quoteFailedAt > midsAt); }
   function quoteAge() { return midsAt ? Date.now() - midsAt : null; }
   function quoteFresh() { return !!midsAt && Date.now() - midsAt < QUOTE_MAX_MS; }
 
@@ -369,7 +370,7 @@
   window.TTL = {
     MAX_FAV, MAX_ADV, esc, uk, ukLong, coinName, usd, num, fmtPx, R, clsR, ago, hoursOld,
     shortPct, scrub, midOf, fetchMids, isOpenCall, isOfficial, isNotCalled,
-    officialSentAt, loadOfficial, actionStatus, pickFeatured, ENTER_MAX_MS, QUOTE_MAX_MS, quoteAge, quoteFresh, markQuote,
+    officialSentAt, loadOfficial, actionStatus, pickFeatured, ENTER_MAX_MS, QUOTE_MAX_MS, quoteAge, quoteFresh, markQuote, quoteFailed,
     systemLanes, countsFromLanes, laneMeaning
   };
 })();

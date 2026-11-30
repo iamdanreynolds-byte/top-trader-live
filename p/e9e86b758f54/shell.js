@@ -233,7 +233,7 @@
     const qa = T && T.quoteAge ? T.quoteAge() : null;
     const ageMin = deskAt ? Math.max(0, Math.round((now - deskAt) / 60000)) : null;
     const dataBit = ageMin == null ? "Desk data time unknown" : ageMin < 1 ? "Desk data under a minute old" : ageMin < 120 ? "Desk data " + ageMin + " min old" : "Desk data " + ageLabel(deskAt).replace(/[()]/g, "").trim();
-    const priceBit = qa == null ? "prices loading" : qa < 120000 ? "prices live" : "prices stale";
+    const priceBit = qa == null ? (T && T.quoteFailed && T.quoteFailed() ? "prices unavailable, retrying" : "prices loading") : qa < 120000 ? "prices live" : "prices stale";
     const liqLine = page === "traders" ? ` · <span class="${liqCls}">${liqBit}</span>` : "";
     const staleFetch = [live, glance, heat].some((x, i) => {
       const key = ["live.json", "glance.json", "heatmap.json"][i];
@@ -299,7 +299,7 @@
   function start() {
     mountChrome();
     tickClock(); setInterval(tickClock, 1000);
-    bindTips(); bindTerms(); bindSeg(); bindTables(); runCounts(); fillHealthStrip(); setTimeout(fillHealthStrip, 8000); setInterval(fillHealthStrip, 60000); let qT = 0; document.addEventListener("ttl:quote", () => { if (Date.now() - qT > 20000) { qT = Date.now(); fillHealthStrip(); } });
+    bindTips(); bindTerms(); bindSeg(); bindTables(); runCounts(); fillHealthStrip(); setTimeout(fillHealthStrip, 8000); setInterval(fillHealthStrip, 60000); let qT = 0; document.addEventListener("ttl:quote", () => { if (Date.now() - qT > 5000) { qT = Date.now(); fillHealthStrip(); } });
     const mo = new MutationObserver(() => { bindSeg(); bindTables(); runCounts(); });
     mo.observe(document.body, { childList: true, subtree: true });
     const hash = (location.hash || "").replace("#", "");
