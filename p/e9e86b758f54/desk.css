@@ -58,3 +58,7 @@
 .dk-open .s{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .dk-open .s.enter{color:var(--enter);font-family:var(--sans);font-weight:600}
 .dk-hl2{display:block}
+
+.dk-pos-group + .dk-pos-group{margin-top:var(--s1);padding-top:var(--s1);border-top:1px solid var(--line)}
+.dk-pos-lab{font:600 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 0 4px}
+.dk-pos-lab span{font:400 11px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--sub);margin-left:8px}

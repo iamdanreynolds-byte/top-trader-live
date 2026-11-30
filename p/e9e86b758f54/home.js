@@ -124,20 +124,29 @@
     const last = t[t.length - 1], col = last < 0 ? "#FF6A00" : last > 0 ? "#00FF9C" : "#8B9AAB";
     return `<svg class="dk-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(coinName(c.coin))} lean over the last ${t.length} days"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2A3340"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.5"/><circle cx="${X(t.length - 1)}" cy="${Y(last)}" r="2" fill="${col}"/></svg>`;
   }
+  function posRow(c) {
+    const tot = (c.ntlL || 0) + (c.ntlS || 0);
+    const shortShare = tot ? Math.round(100 * c.ntlS / tot) : 50;
+    const lead = shortShare > 50 ? "short" : shortShare < 50 ? "long" : "flat";
+    const pct = lead === "short" ? shortShare : 100 - shortShare;
+    const sub = `${c.ns || 0} short · ${c.nl || 0} long${c.topShare != null ? ` · largest wallet ${c.topShare}%` : ""}`;
+    return `<div class="dk-pos-row"><span class="n">${esc(coinName(c.coin))}</span>
+      <span class="bar"><i class="${lead === "short" ? "down" : "up"}" style="width:${Math.max(2, pct)}%"></i></span>
+      <span class="p ${lead === "short" ? "down" : "up"}">${pct}% ${lead}</span>${trail(c)}<span class="sub">${esc(sub)}</span></div>`;
+  }
+  function posGroup(label, list, hint) {
+    if (!list.length) return "";
+    const hintBit = hint ? `<span>${esc(hint)}</span>` : "";
+    return `<div class="dk-pos-group"><div class="dk-pos-lab">${esc(label)}${hintBit}</div>${list.map(posRow).join("")}</div>`;
+  }
   function positioning(coins, at) {
     if (!coins || !coins.length) return `<section class="ttl-card dk-pos"><div class="dk-h"><h2>Positioning</h2></div><p>The latest graded-wallet read has not arrived yet.</p></section>`;
-    const rows = coins.map((c) => {
-      const tot = (c.ntlL || 0) + (c.ntlS || 0);
-      const shortShare = tot ? Math.round(100 * c.ntlS / tot) : 50;
-      const lead = shortShare > 50 ? "short" : shortShare < 50 ? "long" : "flat";
-      const pct = lead === "short" ? shortShare : 100 - shortShare;
-      const sub = `${c.ns || 0} short · ${c.nl || 0} long${c.topShare != null ? ` · largest wallet ${c.topShare}%` : ""}`;
-      return `<div class="dk-pos-row"><span class="n">${esc(coinName(c.coin))}</span>
-        <span class="bar"><i class="${lead === "short" ? "down" : "up"}" style="width:${Math.max(2, pct)}%"></i></span>
-        <span class="p ${lead === "short" ? "down" : "up"}">${pct}% ${lead}</span>${trail(c)}<span class="sub">${esc(sub)}</span></div>`;
-    }).join("");
+    const majors = coins.filter((c) => c.major || c.row === 1);
+    const others = coins.filter((c) => !(c.major || c.row === 1));
+    const row1 = majors.length ? majors : coins;
+    const row2 = majors.length ? others : [];
     return `<section class="ttl-card dk-pos"><div class="dk-h"><h2>Positioning</h2><span class="kicker-h">Graded wallets · share of open notional${at ? " · " + esc(hm(at)) + " UK" : ""}</span></div>
-      <div class="dk-pos-list">${rows}</div>
+      <div class="dk-pos-list">${posGroup("Row 1 · Majors", row1)}${posGroup("Row 2 · Non-majors", row2, "Top 4 by notional, 5+ wallets")}</div>
       <p class="dk-foot">The small line is the daily lean over the days stored so far (centre line = flat). When one wallet holds most of a coin's notional, the bar is one trader's view, not a crowd.</p></section>`;
   }
 

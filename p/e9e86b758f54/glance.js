@@ -61,7 +61,7 @@
       const empty = (st === "delayed" && window.TTL.delayedEmptyHtml) ? window.TTL.delayedEmptyHtml("compass", walletStatus) : `<div class="ag-ph">No graded positions read yet.</div>`;
       return box("agCompass", "Positioning compass", "", empty);
     }
-    const cards = C.map((c) => {
+    const card = (c) => {
       const v = c.size, side = v == null ? "N" : v > 0.02 ? "L" : v < -0.02 ? "S" : "N";
       const pct = v == null ? "–" : Math.round(((1 + Math.abs(v)) / 2) * 100) + "% " + (side === "L" ? "LONG" : side === "S" ? "SHORT" : "FLAT");
       const tot = c.ntlL + c.ntlS;
@@ -79,11 +79,16 @@
         const span = c.shiftDays >= 7 ? "7d" : `since ${ukD.format(new Date(c.shiftFrom + "T12:00:00Z"))}`;
         sh = `<div class="sh ${k}" title="change in size lean vs ${esc(c.shiftFrom)}">${span === "7d" ? "7d" : span.replace(/^since/, "Since")}: ${arrow} ${k === "N" ? "unchanged" : Math.round(Math.abs(d) * 50) + " pts " + (d > 0 ? "toward long" : "toward short")}</div>`;
       }
-      return `<div class="ag-g"><div class="c">${esc(coinName(c.coin))}<small>${c.major ? "major" : "most active"}</small></div>${gauge(c)}
+      const tag = (c.major || c.row === 1) ? "major" : "non-major";
+      return `<div class="ag-g"><div class="c">${esc(coinName(c.coin))}<small>${tag}</small></div>${gauge(c)}
         <div class="v ${side}">${pct}</div><div class="s">by size · ${usd(tot)} held</div>
         <div class="s"><span style="color:${CY}">┃</span> ${c.nl} long / ${c.ns} short wallets${c.topShare != null ? " · largest " + c.topShare + "%" : ""}</div>${d24}${sh}</div>`;
-    }).join("");
-    return box("agCompass", "Positioning compass", "graded wallets · needle = share of open notional · grey tick = grade-weighted vote", `<div class="ag-compass">${cards}</div>`, "Positioning, not a signal: it shows where the graded book sits, and one large wallet can move a needle on its own (largest single share shown on Desk).");
+    };
+    const row1 = C.filter((c) => c.major || c.row === 1);
+    const row2 = C.filter((c) => !(c.major || c.row === 1));
+    const group = (label, list, hint) => !list.length ? "" : `<div class="ag-compass-group"><div class="ag-compass-lab">${esc(label)}${hint ? `<span>${esc(hint)}</span>` : ""}</div><div class="ag-compass-row">${list.map(card).join("")}</div></div>`;
+    const body = `<div class="ag-compass">${group("Row 1 · Majors", row1.length ? row1 : C)}${group("Row 2 · Non-majors", row1.length ? row2 : [], "Top 4 by notional, 5+ wallets")}</div>`;
+    return box("agCompass", "Positioning compass", "graded wallets · needle = share of open notional · grey tick = grade-weighted vote", body, "Positioning, not a signal: it shows where the graded book sits, and one large wallet can move a needle on its own (largest single share shown on Desk).");
   }
 
   /* ---------- 2. scorecard chart ---------- */
