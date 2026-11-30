@@ -1,4 +1,4 @@
-/* Terminal design system — Top Trader Live, 29 Nov 2026
+/* Terminal design system — Wall Street Alpha Trading Desk, 30 Nov 2026
    Renny's pick: bg #07090C, up #00FF9C, down #FF6A00, accent #FFD60A.
    Neon is reserved for direction and key numbers. Surfaces stay muted.
    Labels in words; colour is never the only signal. */
@@ -81,9 +81,10 @@ a:hover{color:var(--gold-2)}
   padding:0 20px;height:var(--nav-h);
   display:flex;align-items:center;gap:20px;
 }
-.ttl-brand{display:flex;align-items:baseline;gap:8px;text-decoration:none;color:var(--hi);flex-shrink:0}
-.ttl-brand .word{font:700 14px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase}
-.ttl-brand .live{font:700 14px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.ttl-brand{display:flex;align-items:baseline;gap:6px;text-decoration:none;color:var(--hi);flex-shrink:1;min-width:0}
+.ttl-brand .word{font:700 13px/1.1 var(--sans);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.ttl-brand .sep{font:700 13px/1.1 var(--sans);color:var(--muted);letter-spacing:0}
+.ttl-brand .live{font:700 13px/1.1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--enter);white-space:nowrap}
 .ttl-nav{display:none;align-items:center;gap:2px;flex:1;min-width:0}
 @media(min-width:900px){.ttl-nav{display:flex}}
 .ttl-nav a{
@@ -100,7 +101,9 @@ a:hover{color:var(--gold-2)}
 @media(max-width:700px){
   .ttl-top-in{padding:0 12px;gap:8px;height:var(--nav-h-mobile)}
   :root{--nav-h:var(--nav-h-mobile)}
-  .ttl-brand .word,.ttl-brand .live{font-size:12px;letter-spacing:.12em}
+  .ttl-brand{flex-direction:column;align-items:flex-start;gap:1px}
+  .ttl-brand .sep{display:none}
+  .ttl-brand .word,.ttl-brand .live{font-size:10px;letter-spacing:.1em}
   .ttl-meta{gap:6px}
   .ttl-clock{font-size:12px}
   .ttl-clock .lbl{margin-left:3px}

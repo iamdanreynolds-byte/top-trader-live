@@ -32,7 +32,7 @@
     const header = document.createElement("header");
     header.className = "ttl-top";
     header.innerHTML = `<div class="ttl-top-in">
-      <a class="ttl-brand" href="index.html"><span class="word">Top Trader</span><span class="live">Live</span></a>
+      <a class="ttl-brand" href="index.html" aria-label="Wall Street Alpha Trading Desk"><span class="word">Wall Street Alpha</span><span class="sep" aria-hidden="true">·</span><span class="live">Trading Desk</span></a>
       <nav class="ttl-nav" aria-label="Primary">${links("top")}</nav>
       <div class="ttl-meta">
         <span id="chip" class="chip wait" hidden aria-hidden="true"><span class="dot"></span><span id="chipText">LOADING</span></span>

@@ -1,4 +1,4 @@
-# Top Trader Live
+# Wall Street Alpha Trading Desk
 
 Public dashboard: [live page](https://wsa-desk.github.io/top-trader-live/p/e9e86b758f54/).
 

@@ -1,4 +1,4 @@
-/* Top Trader Live — public Hyperliquid data only, read in the browser. No keys, no orders. */
+/* Wall Street Alpha Trading Desk — public Hyperliquid data only, read in the browser. No keys, no orders. */
 (() => {
   "use strict";
   // Fallback roster (last resort). The live roster is members.json, written by the box from rescan/core_wallets.json (tier + weight per trader).

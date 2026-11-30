@@ -1,4 +1,4 @@
-# Top Trader Live — UX/UI brief (29 Nov 2026)
+# Wall Street Alpha Trading Desk — UX/UI brief (29 Nov 2026)
 
 Outcome first: a visitor should know, in five seconds, what graded wallets are doing now and whether there is a desk call to act on. Everything else is one click away. Desk and Grok $200 bot data only — never personal book, PnL, equity or wallets.
 
