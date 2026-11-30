@@ -1,11 +1,11 @@
 /* Shared chrome: nav, clock, tooltips, count-up, table sort, segmented controls. */
 (() => {
   const PAGES = [
-    { id: "home", href: "index.html", label: "Home", icon: "home" },
+    { id: "home", href: "index.html", label: "Desk", icon: "home" },
     { id: "calls", href: "calls.html", label: "Calls", icon: "calls" },
-    { id: "traders", href: "traders.html", label: "Traders", icon: "traders" },
-    { id: "systems", href: "systems.html", label: "Systems", icon: "systems" },
-    { id: "learn", href: "learn.html", label: "Learn", icon: "learn" },
+    { id: "traders", href: "traders.html", label: "Wallets", icon: "traders" },
+    { id: "systems", href: "systems.html", label: "Record", icon: "systems" },
+    { id: "learn", href: "learn.html", label: "Method", icon: "learn" },
   ];
   const ICONS = {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11V10.5"/></svg>',
@@ -35,7 +35,7 @@
       <a class="ttl-brand" href="index.html"><span class="word">Top Trader</span><span class="live">Live</span></a>
       <nav class="ttl-nav" aria-label="Primary">${links("top")}</nav>
       <div class="ttl-meta">
-        <span id="chip" class="chip wait"><span class="dot"></span><span id="chipText">LOADING</span></span>
+        <span id="chip" class="chip wait" hidden aria-hidden="true"><span class="dot"></span><span id="chipText">LOADING</span></span>
         <span class="ttl-clock"><span id="clock" class="mono">--:--:--</span><span class="lbl">UK</span></span>
       </div>
     </div>
@@ -114,6 +114,7 @@
   function bindSeg(root) {
     (root || document).querySelectorAll(".ttl-seg").forEach((seg) => {
       if (seg.dataset.bound) return; seg.dataset.bound = "1";
+      seg.querySelectorAll("button").forEach((b) => { b.setAttribute("role", "tab"); if (!b.hasAttribute("aria-selected")) b.setAttribute("aria-selected", "false"); if (b.dataset.panel) b.setAttribute("aria-controls", b.dataset.panel); });
       let thumb = seg.querySelector(".ttl-thumb");
       if (!thumb) { thumb = document.createElement("span"); thumb.className = "ttl-thumb"; thumb.setAttribute("aria-hidden", "true"); seg.prepend(thumb); }
       const move = () => {
@@ -228,13 +229,20 @@
       liqBit = "Liquidation levels " + srcTime(liqAt) + ageLabel(liqAt);
       if (h >= 3) liqCls = "stale";
     }
+    const T = window.TTL;
+    const qa = T && T.quoteAge ? T.quoteAge() : null;
+    const ageMin = deskAt ? Math.max(0, Math.round((now - deskAt) / 60000)) : null;
+    const dataBit = ageMin == null ? "Desk data time unknown" : ageMin < 1 ? "Desk data under a minute old" : ageMin < 120 ? "Desk data " + ageMin + " min old" : "Desk data " + ageLabel(deskAt).replace(/[()]/g, "").trim();
+    const priceBit = qa == null ? "prices loading" : qa < 120000 ? "prices live" : "prices stale";
+    const liqLine = page === "traders" ? ` · <span class="${liqCls}">${liqBit}</span>` : "";
     const staleFetch = [live, glance, heat].some((x, i) => {
       const key = ["live.json", "glance.json", "heatmap.json"][i];
       const m = dataMeta(key);
       return m && m.stale;
     });
     const fail = staleFetch ? " A refresh did not come through, so the times below are from the last successful read." : "";
-    el.innerHTML = `${deskBit}. ${pollBit}. <span class="${liqCls}">${liqBit}</span>.${fail}`;
+    el.innerHTML = `<span class="${ageMin != null && ageMin > 40 ? "stale" : ""}">${dataBit}</span> · <span class="${qa != null && qa >= 120000 ? "stale" : ""}">${priceBit}</span>${liqLine}.${fail}`;
+    el.title = deskBit + ". " + pollBit + ".";
   }
 
 
@@ -291,7 +299,7 @@
   function start() {
     mountChrome();
     tickClock(); setInterval(tickClock, 1000);
-    bindTips(); bindTerms(); bindSeg(); bindTables(); runCounts(); fillHealthStrip();
+    bindTips(); bindTerms(); bindSeg(); bindTables(); runCounts(); fillHealthStrip(); setTimeout(fillHealthStrip, 8000); setInterval(fillHealthStrip, 60000);
     const mo = new MutationObserver(() => { bindSeg(); bindTables(); runCounts(); });
     mo.observe(document.body, { childList: true, subtree: true });
     const hash = (location.hash || "").replace("#", "");

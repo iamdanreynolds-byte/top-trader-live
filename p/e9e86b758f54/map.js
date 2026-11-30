@@ -97,7 +97,7 @@
     for (const t of ticks) {
       const yy = y(t);
       s += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#1E252E" stroke-width="1"/>`;
-      s += `<text x="${padL - 8}" y="${yy + 3}" fill="#6A7684" font-size="10" font-family="IBM Plex Mono,monospace" text-anchor="end">${fmtPx(t)}</text>`;
+      s += `<text x="${padL - 8}" y="${yy + 3}" fill="#8B9AAB" font-size="10" font-family="IBM Plex Mono,monospace" text-anchor="end">${fmtPx(t)}</text>`;
     }
     const my = y(c.mark);
     s += `<line x1="${padL}" y1="${my}" x2="${W - padR}" y2="${my}" stroke="#F8FBFF" stroke-width="1"/>`;
@@ -113,7 +113,7 @@
       const label = b.one
         ? `${fmtPx(b.lo)}–${fmtPx(b.hi)}    ${usd(b.usd)}    1 wallet    treat as noise`
         : `${fmtPx(b.lo)}–${fmtPx(b.hi)}    ${usd(b.usd)}    ${b.n} accounts`;
-      const lfill = b.one ? "#FFD60A" : (b.side === "L" ? "#00FF9C" : "#FF6A00");
+      const lfill = b.one ? "#8B9AAB" : (b.side === "L" ? "#00FF9C" : "#FF6A00");
       s += `<g class="band" data-i="${i}" style="cursor:pointer">
         <rect x="${padL + 8}" y="${top}" width="${bw}" height="${h}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="0.75"/>
         <text class="band-lab" x="${padL + 8 + bw + 10}" y="${top + h / 2 + 3}" fill="${lfill}" font-size="11" font-family="IBM Plex Mono,monospace">${esc(label)}</text>

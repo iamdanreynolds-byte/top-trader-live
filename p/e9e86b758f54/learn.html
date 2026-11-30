@@ -6,29 +6,44 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#07090C">
-  <title>Learn · Top Trader Live</title>
+  <title>Method · Top Trader Live</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=7">
-  <link rel="stylesheet" href="styles.css?v=10">
-  <link rel="stylesheet" href="heatmap.css?v=2">
-  <link rel="stylesheet" href="edge.css?v=3">
-  <link rel="stylesheet" href="copy.css?v=4">
-  <link rel="stylesheet" href="calls.css?v=9">
-  <link rel="stylesheet" href="layout.css?v=2">
-  <link rel="stylesheet" href="glance.css?v=4">
-  <link rel="stylesheet" href="ux.css?v=1">
-  <link rel="stylesheet" href="board.css?v=5">
+<link rel="stylesheet" href="theme.css?v=r3a">
+  <link rel="stylesheet" href="styles.css?v=r3a">
+  <link rel="stylesheet" href="heatmap.css?v=r3a">
+  <link rel="stylesheet" href="edge.css?v=r3a">
+  <link rel="stylesheet" href="copy.css?v=r3a">
+  <link rel="stylesheet" href="calls.css?v=r3a">
+  <link rel="stylesheet" href="layout.css?v=r3a">
+  <link rel="stylesheet" href="glance.css?v=r3a">
+  <link rel="stylesheet" href="ux.css?v=r3a">
+  <link rel="stylesheet" href="board.css?v=r3a">
+  <link rel="stylesheet" href="desk.css?v=r3a">
 </head>
 
 <body>
 <main id="main" class="ttl-app ttl-page">
   <header class="ttl-page-head enter">
-    <p class="ttl-kicker">Learn</p>
-    <h1>How to read the desk</h1>
-    <p class="ttl-lede">Terms first, then this week's lessons. Nothing here is advice. The numbers come from public Hyperliquid data and the desk's own scored record.</p>
+    <p class="ttl-kicker">Method</p>
+    <h1>How this works</h1>
+    <p class="ttl-lede">Who we follow, what we watch, where calls come from and how we score them. Nothing here is advice.</p>
   </header>
+
+  <section class="ttl-sec enter enter-2 dk">
+    <div class="dk-how-grid">
+      <div class="ttl-card"><h3>Who we follow</h3><p>A graded book of on-chain traders on Hyperliquid and Lighter. Each wallet is re-graded every week on its last 30 days: profit, drawdown and consistency. Core wallets count double, Review once, Demoted half. Nobody is removed for one bad week; a weaker grade just counts for less.</p></div>
+      <div class="ttl-card"><h3>What we watch</h3><p>Their open positions, read about every 20 minutes, with funding, open interest and the 4-hour trend on each coin. We do not watch news, chat or indicator stacks.</p></div>
+      <div class="ttl-card"><h3>Where calls come from</h3><p>Two written rules. Enough graded wallets on one side with the 4-hour trend in agreement; or a new 4-hour trend pulling back to its 62% retracement. The desk posts the calls it takes to the Trade Desk channel. Only those are official. Everything else is a tracked idea.</p></div>
+      <div class="ttl-card"><h3>How we score</h3><p>Every posted call is scored on 5-minute candles: +2R or the stop, whichever comes first (the stop wins a tie), a 7-day timeout and 0.12% costs. The record sits beside a plain 4-hour trend benchmark. Nothing is called proven before 30 resolved calls.</p></div>
+    </div>
+  </section>
+
+  <section class="ttl-sec enter enter-2">
+    <div class="ttl-sec-h"><h2>What we will not build</h2></div>
+    <p class="ttl-lede" style="max-width:72ch">No news feed, no indicator stacks, no profit leaderboards and no chatbot. Each one adds noise without making a call easier to judge. Any brand tie-in waits until 30 posted calls have resolved.</p>
+  </section>
 
   <section class="ttl-sec enter enter-2">
     <div class="ttl-sec-h"><h2>This week's lessons</h2></div>
@@ -43,21 +58,21 @@
       <details><summary>CORE / REVIEW / DEMOTED</summary><p>The grade of each trader from our weekly re-check of their record (profit, drawdown, consistency). UNVERIFIED = self-reported by an exchange and not yet backed by 28 days of our own history.</p></details>
       <details><summary>4-hour trend</summary><p>The 4-hour stack is treated as up when the 9-period EMA is above the 20-period EMA and price is above the 200-period EMA, and down when those conditions are mirrored. A majority call is only logged when this trend agrees with the lean.</p></details>
       <details><summary>OI read</summary><p>A common heuristic on futures over a 4-hour window: a rise in open interest with a rise in price is often read as new longs, a rise in open interest with a fall in price as new shorts, a fall in open interest with a rise in price as shorts covering, and a fall in both as longs closing. These are rules of thumb. Open interest and price together cannot prove which participants opened or closed.</p></details>
-      <details><summary>R</summary><p>Multiples of the risk to the stop. Stop = −1R, target = +2R. Net R on the scorecard is after a flat 0.12% cost and only counts resolved calls (hit target, hit stop, or 7-day timeout).</p></details>
-      <details><summary>Entry status</summary><p>Enter now is reserved for an official Trade Desk channel call, still close to the fill against the original entry-to-stop risk (no more than half that risk in favour, and no more than a full stop against), sent less than about two hours ago, and only when a live price is available. After that window an official call stays Open if price has not run, or Skipped if it has. Ideas that were not sent to the channel are listed as tracked ideas or as not called.</p></details>
+      <details><summary>R</summary><p>Multiples of the risk to the stop. The stop is −1R. Each call shows its own reward to risk; the desk scores every call at +2R or the stop. Net R is after a flat 0.12% cost and only counts resolved calls (2R reached, stopped, or 7-day timeout).</p></details>
+      <details><summary>Entry status</summary><p>Enter now is reserved for a call posted to the Trade Desk channel less than two hours ago, with price no more than 0.5R in its favour or 0.3R against the entry, on a price quote under two minutes old. After that an official call stays Open until the desk scorer resolves it. Ideas that were not posted are tracked ideas.</p></details>
       <details><summary>Order flow</summary><p>Taker buys minus sells (CVD). Momentum = aggression + price moving. Absorption = heavy aggression, price stuck. Exhaustion = a big move with aggression fading.</p></details>
       <details><summary>A+</summary><p>A confluence flag, used when several independent checks line up. Position size stays at the usual risk.</p></details>
-      <details><summary>Public experiment book</summary><p>A small public account traded by a fixed 4-hour system, with a hard cap of two open trades and a reduce-only stop. It is kept under Systems, in Experiments. This site can only read it. It cannot place orders.</p></details>
+      <details><summary>Public experiment book</summary><p>A small public account traded by a fixed 4-hour system, with a hard cap of two open trades and a reduce-only stop. It is kept under Record, in Experiments. This site can only read it. It cannot place orders.</p></details>
     </div>
   </section>
   <footer class="ttl-foot">
-    <span>NFA · not financial advice. Public Hyperliquid data, read in your browser. Times are UK.</span>
+    <span>Not financial advice. Public Hyperliquid and Lighter data. Times are UK.</span>
     <span>Desk terms and public data only.</span>
   </footer>
 </main>
-  <script src="data-sources.js?v=3"></script>
-  <script src="shell.js?v=7"></script>
-  <script src="core.js?v=5"></script>
-  <script src="glance.js?v=5"></script>
+  <script src="data-sources.js?v=r3a"></script>
+  <script src="shell.js?v=r3a"></script>
+  <script src="core.js?v=r3a"></script>
+  <script src="glance.js?v=r3a"></script>
 </body>
 </html>

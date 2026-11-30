@@ -58,13 +58,7 @@
       </article>`;
     }
 
-    const h = document.getElementById("systemsHeadline");
-    const lede = document.getElementById("systemsLede");
-    if (h) h.textContent = "Nothing here is proven at scale.";
-    if (lede) lede.textContent = `A lane is only labelled PROVEN after ${minN} independent resolved calls and a 95% CI of average net R above zero. No lane meets that bar. ${drops.length ? drops.length + " lane(s) have been cut." : "No lane has been cut."}`;
-    const kick = document.getElementById("systemsKicker");
-    if (kick) kick.innerHTML = `<span class="dot"></span><span class="lead">System status</span><span> · Calibration ${at ? uk(at) + " UK" : ""} · samples under ${minN} are not proof</span>`;
-
+    /* Round 3: the page header belongs to the Record page; lane status stays inside the Lanes tab. */
     el.innerHTML = countsHtml + table;
   }
 

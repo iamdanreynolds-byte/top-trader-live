@@ -26,3 +26,48 @@ Outcome first: a visitor should know, in five seconds, what graded wallets are d
 - Gold `#D4AF37` for brand, key figures, focus. Cyan `#00E5FF` for live / long / interactive. Burgundy `#8B1E3F` (text `#E85A7A`) for short / negative.
 - Type: Instrument Sans 14/16/20/28/40, IBM Plex Mono for figures. 8px grid. 16px card radius. Max width 1180.
 - Motion (off when `prefers-reduced-motion`): 180ms hover, 90ms press, 500ms page entrance, count-ups, needle ease, sliding segment thumb. Never block a read on an animation.
+
+---
+
+# Round 3 (30 Nov 2026) — channel truth and the Terminal system
+
+Approved by Renny on 30 Nov 2026 (items A1–A20 of the audit). This section overrides anything above that conflicts.
+
+## Channel truth (A1–A4)
+- **Official = a Trade Desk channel post with a Telegram message id.** Nothing else. The 28 Nov backfill events were marked "not sent" by the logger and are tracked ideas.
+- **Every open official call shows on Calls and Desk until it resolves**, whatever day it was sent. Resolved official calls show for 48 hours, then live on Record.
+- **The record counts posted calls only** (`record.json`, built by `live_site_notes/site_truth.py`).
+- **Status comes from the desk scorer only** (`calibration/scores.json`, first passage on 5-minute candles: +2R or the stop, stop wins a tie, 7-day timeout, 0.12% costs, unfilled in 48h = void). The site never resolves a call from the last price.
+
+## Entry status (A5–A7)
+- Enter now: posted less than 2 hours ago, price no more than 0.5R in favour or 0.3R against the entry, on a quote under 120 seconds old. If the quote fetch fails the quotes are cleared and nothing is marked Enter now.
+- Each card shows its own reward to risk. No fixed "+2R target" copy.
+- Market entries only. No resting-order wording anywhere public (the sanitiser strips it, along with any personal sizing text).
+
+## Tokens (A10)
+- Palette: bg `#07090C`, surface `#0E1218`, line `#1E252E`, text `#E6EDF3`, muted `#8B9AAB`, up `#00FF9C`, down `#FF6A00`.
+- Accent `#FFD60A` (`--enter`) is used for **Enter now only**. `--gold`, `--cyan`, `--warn` are now neutral aliases.
+- `#6A7684` is retired for text (contrast fail); `--sub` now equals muted.
+- Type scale 12 / 14 / 16 / 20 / 28 px. Spacing on an 8px grid (`--s1` 8 … `--s5` 48).
+
+## Desk page order (A9)
+Status line → one-sentence desk note → the call (or the open calls) → what would change our mind → record line → positioning → how this works.
+
+## Desk-note tone (A12)
+Plain sentences, numbers, no selling adjectives, no exclamation marks, no "smart money". Say what is open, what would make us wrong, and what the record says.
+- Before: "Smart money is piling into shorts — the desk sees a huge opportunity!" After: "Graded wallets are net short the majors, most heavily in ETH."
+- Before: "Live call! Get in now." After: "One channel call is open for entry: XRP short."
+
+## Don't-build list (A19)
+No news feed, no indicator stacks, no PnL leaderboards, no chatbot. (The unverified Binance lead-trader table was trimmed from Record → Health.)
+
+## Brand hold (A18)
+No WSA brand tie-in on the site until 30 posted calls have resolved.
+
+## Data (A15, A17, A20)
+- Graded-wallet actions are archived append-only on the box (`live_site_notes/wallet_actions_archive.jsonl`).
+- The site stays public; the sanitiser strips personal sizing and resting-order wording upstream.
+- The data branch keeps history (normal commits, `force_push_ok: false`).
+
+## Pages
+Desk (`index.html`) · Calls · Wallets (`traders.html`) · Record (`systems.html`) · Method (`learn.html`). `positions.html` redirects to Wallets.

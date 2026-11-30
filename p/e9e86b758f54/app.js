@@ -424,7 +424,7 @@
       const rPad = Math.max(0.2, (rMax - rMin) * 0.12);
       const ry0 = rMin - rPad, ry1 = rMax + rPad;
       const YR = (r) => T + (1 - (r - ry0) / (ry1 - ry0 || 1)) * (H - T - B);
-      rPath = `<path d="${line("r", (p) => YR(p.r))}" fill="none" stroke="#FFD60A" stroke-width="1.2" stroke-dasharray="3 3"/>
+      rPath = `<path d="${line("r", (p) => YR(p.r))}" fill="none" stroke="#E6EDF3" stroke-width="1.2" stroke-dasharray="3 3"/>
         <text class="cl" x="${W - 4}" y="${YR(last.r) - 4}" text-anchor="end">${rTxt(last.r)}</text>`;
     }
     const yStart = Y(start);
@@ -440,7 +440,7 @@
       <text class="cl" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${ukDay.format(new Date(midT))}</text>
       <text class="cl" x="${W - R}" y="${H - 6}" text-anchor="end">${ukDay.format(new Date(t1))}</text>
     </svg><div class="legend"><span><i style="background:${last.eq >= start ? "#00FF9C" : "#FF6A00"}"></i>equity</span>
-      ${hasR ? `<span><i style="background:#FFD60A"></i>cumulative R</span>` : ""}
+      ${hasR ? `<span><i style="background:#E6EDF3"></i>cumulative R</span>` : ""}
       <span class="muted">start $${Number(start).toFixed(2)} · marks include open PnL</span></div>`;
   }
   function renderBotClosed() {
@@ -855,12 +855,12 @@
     const candles = k.map((b, i) => { const o = +b.o, cc = +b.c, up = cc >= o, col = up ? "#00FF9C" : "#FF6A00"; return `<line x1="${x(i)}" x2="${x(i)}" y1="${y(+b.h)}" y2="${y(+b.l)}" stroke="${col}" stroke-width="1" opacity=".7"/><rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y(Math.max(o, cc)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y(o) - y(cc))).toFixed(1)}" fill="${col}" opacity="${up ? .85 : .85}"/>`; }).join("");
     // label collision: keep key-level labels only if they don't overlap the trade labels
     const tradeY = [c.stop, c.target, mark].map(y); const kl = lv.filter((l) => l.v > lo && l.v < hi && tradeY.every((ty) => Math.abs(ty - y(l.v)) > 11));
-    const seen = []; const klines = kl.filter((l) => { const yy = y(l.v); if (seen.some((s) => Math.abs(s - yy) < 11)) return false; seen.push(yy); return true; }).map((l) => hl(l.v, "#6E7681", "2 3", l.k)).join("");
+    const seen = []; const klines = kl.filter((l) => { const yy = y(l.v); if (seen.some((s) => Math.abs(s - yy) < 11)) return false; seen.push(yy); return true; }).map((l) => hl(l.v, "#8B9AAB", "2 3", l.k)).join("");
     return `<svg class="mchart" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" role="img" aria-label="${esc(c.coin)} 4-hour chart with EMA 9/20/200, entry, stop and target">
-      ${(() => { const en = c.entry != null ? c.entry : (c.zoneLo + c.zoneHi) / 2; return hl(en, "#FFD60A", "4 3", "ENTRY", true); })()}
-      ${klines}${candles}<clipPath id="pclip"><rect x="0" y="0" width="${plotW}" height="${Hh}"/></clipPath><g clip-path="url(#pclip)">${line(e200, "#8B949E", 1.2)}${line(e20, "#58A6FF", 1.2)}${line(e9, "#FFD60A", 1.2)}</g>
+      ${(() => { const en = c.entry != null ? c.entry : (c.zoneLo + c.zoneHi) / 2; return hl(en, "#E6EDF3", "4 3", "ENTRY", true); })()}
+      ${klines}${candles}<clipPath id="pclip"><rect x="0" y="0" width="${plotW}" height="${Hh}"/></clipPath><g clip-path="url(#pclip)">${line(e200, "#8B949E", 1.2)}${line(e20, "#58A6FF", 1.2)}${line(e9, "#E6EDF3", 1.2)}</g>
       ${hl(c.stop, "#FF6A00", "5 3", "STOP", true)}${hl(c.target, "#00FF9C", "5 3", "TGT", true)}${hl(mark, "#F0F3F6", "", "MARK", false)}
-    </svg><div class="legend"><span><i style="background:#FFD60A"></i>EMA 9</span><span><i style="background:#58A6FF"></i>EMA 20</span><span><i style="background:#8B949E"></i>EMA 200</span><span><i class="zone"></i>entry</span><span class="muted">grey = key levels · 4-hour bars, last 10 days</span></div>`;
+    </svg><div class="legend"><span><i style="background:#E6EDF3"></i>EMA 9</span><span><i style="background:#58A6FF"></i>EMA 20</span><span><i style="background:#8B949E"></i>EMA 200</span><span><i class="zone"></i>entry</span><span class="muted">grey = key levels · 4-hour bars, last 10 days</span></div>`;
   }
 
   // ----- checklist -----
@@ -1053,7 +1053,7 @@
     const bad = ks.filter((k) => h[k].status !== "ok"); const snapAge = S.snapAt ? (Date.now() - S.snapAt) / 3600_000 : null;
     if ($("healthNote")) $("healthNote").innerHTML = ks.length ? `${bad.length ? `<span class="neg">${bad.length} degraded</span>` : `<span class="pos">all ${ks.length} OK</span>`} · data from ${esc(S.dataSrc["snapshot.json"] || "—")}${snapAge != null && snapAge > 2 ? ` · <span class="neg">snapshot ${snapAge.toFixed(1)}h old</span>` : ""}` : "";
     el.innerHTML = ks.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>Source</th><th>Status</th><th class="hide-m">Detail</th><th class="r">Last verified</th></tr></thead><tbody>${ks.map((k) => `<tr><td>${esc(HN[k] || k)}</td><td><span class="zs ${h[k].status === "ok" ? "ok" : h[k].status === "degraded" ? "warn" : "bad"} xs">${h[k].status.toUpperCase()}</span></td><td class="hide-m muted">${esc(h[k].detail)}</td><td class="r mono">${h[k].verified ? `${ukDay.format(new Date(h[k].verified))} ${ukT(h[k].verified)}` : "never"}</td></tr>`).join("")}</tbody></table></div>
-      <p class="note pad">Each source fails on its own: a broken one is flagged here and its panel says so, the rest keep working. Snapshot ${S.snapAt ? `${ukT(S.snapAt)} UK` : "—"} (${esc(S.dataSrc["snapshot.json"] || "—")}) · live book ${S.liveAt ? `${ukT(S.liveAt)} UK` : "—"} (${esc(S.dataSrc["live.json"] || "—")}). Prices, wallets and the call are also read live from Hyperliquid in your browser every 60s.</p>` : `<p class="loading">Health appears with the next hourly snapshot.</p>`;
+      <p class="note pad">Each source fails on its own: a broken one is flagged here and its panel says so, the rest keep working. Snapshot ${S.snapAt ? `${ukT(S.snapAt)} UK` : "—"} (${esc(S.dataSrc["snapshot.json"] || "—")}) · live book ${S.liveAt ? `${ukT(S.liveAt)} UK` : "—"} (${esc(S.dataSrc["live.json"] || "—")}). Prices are read live from Hyperliquid in your browser every 60s; wallet positions come from the snapshot.</p>` : `<p class="loading">Health appears with the next hourly snapshot.</p>`;
   }
   function renderV4() { renderPlan(); renderSizeup(); renderFilters(); renderHealth(); renderBinance(); renderSession(); renderFlipBanner(); renderAlerts(); renderFlow(); renderBacktest(); renderReport(); }
 
@@ -1064,16 +1064,18 @@
     let ok = 0, fail = 0; const now = Date.now();
     const track = (p, fn) => p.then((v) => { ok++; fn(v); render(); }, (e) => { fail++; lastErr = String(e.message || e); });
     const jobs = [];
-    jobs.push(track(post({ type: "allMids" }, 0), (m) => { if (m) Object.assign(S.mids, m); }));
+    jobs.push(track(post({ type: "allMids" }, 0), (m) => { if (m) { Object.assign(S.mids, m); if (window.TTL && window.TTL.markQuote) window.TTL.markQuote(); } }));
     const bot = { at: now };
-    jobs.push(track(post({ type: "clearinghouseState", user: BOT.address }, 1), (v) => { bot.perp = v; }));
-    jobs.push(track(post({ type: "spotClearinghouseState", user: BOT.address }, 1), (v) => { bot.spot = v; }));
-    jobs.push(track(post({ type: "frontendOpenOrders", user: BOT.address }, 1), (v) => { bot.orders = v; }));
-    jobs.push(track(post({ type: "userFillsByTime", user: BOT.address, startTime: now - 14 * 86400_000 }, 1), (v) => { bot.fills = v; }));
-    for (const w of WALLETS) jobs.push(track(post({ type: "clearinghouseState", user: w.address }, 2), (v) => { S.states[w.address] = { ...(S.states[w.address] || {}), main: v }; }));
+    /* Round 3 (A8): wallet positions come from the desk snapshot; the browser reads prices (allMids) and,
+       only on the Record page's experiment panel, the public experiment account. No per-wallet fan-out. */
+    if ($("botKpis")) {
+      jobs.push(track(post({ type: "clearinghouseState", user: BOT.address }, 1), (v) => { bot.perp = v; }));
+      jobs.push(track(post({ type: "spotClearinghouseState", user: BOT.address }, 1), (v) => { bot.spot = v; }));
+      jobs.push(track(post({ type: "frontendOpenOrders", user: BOT.address }, 1), (v) => { bot.orders = v; }));
+      jobs.push(track(post({ type: "userFillsByTime", user: BOT.address, startTime: now - 14 * 86400_000 }, 1), (v) => { bot.fills = v; }));
+    }
     const needCandles = !S.candlesAt || now - S.candlesAt > 15 * 60_000;
     if (needCandles) for (const c of MAJORS) jobs.push(track(post({ type: "candleSnapshot", req: { coin: c, interval: "4h", startTime: now - 300 * H4, endTime: now } }, 3), (v) => { if (Array.isArray(v) && v.length) { S.candles[c] = v.map((k) => ({ t: k.t, T: k.T, o: k.o, h: k.h, l: k.l, c: k.c })); S.candlesAt = now; } }));
-    for (const w of WALLETS) jobs.push(track(post({ type: "clearinghouseState", user: w.address, dex: "xyz" }, 4), (v) => { S.states[w.address] = { ...(S.states[w.address] || {}), xyz: v }; }));
     // Mark live after the first batch arrives so the page fills in progressively.
     await Promise.allSettled(jobs.slice(0, 5));
     if (bot.perp) S.bot = { ...S.bot, ...bot };
@@ -1082,7 +1084,7 @@
     if (ok) { S.at = now; S.source = "live"; live = true; lastErr = fail ? lastErr : ""; diff(); maybeCall(!S.call || !!S.call.none || !S.callLive); S.callLive = true; save(); }
     if (!ok) { live = false; setStatus(S.at ? `Live refresh failed (${lastErr}). Showing the copy from ${ukT(S.at)}. Retrying in 60s.` : `Couldn't reach Hyperliquid (${lastErr}). Retrying in 60s.`, "err"); }
     else if (fail) setStatus(`Live · ${fail} request${fail > 1 ? "s" : ""} failed, kept the last good data · next refresh in 60s`, "warn");
-    else setStatus(`Live · ${allPositions().length} positions across ${WALLETS.length} Hyperliquid wallets · next refresh in 60s`, "ok");
+    else setStatus(`Prices live · ${allPositions().length} wallet positions from the desk snapshot${S.snapAt ? " (" + ukT(S.snapAt) + " UK)" : ""} · prices refresh every 60s`, "ok");
     render(); refreshing = false;
   }
 

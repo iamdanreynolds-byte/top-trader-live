@@ -10,38 +10,35 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="theme.css?v=7">
-  <link rel="stylesheet" href="styles.css?v=10">
-  <link rel="stylesheet" href="ux.css?v=1">
-  <link rel="stylesheet" href="board.css?v=5">
+  <link rel="stylesheet" href="theme.css?v=r3a">
+  <link rel="stylesheet" href="styles.css?v=r3a">
+  <link rel="stylesheet" href="ux.css?v=r3a">
+  <link rel="stylesheet" href="board.css?v=r3a">
+  <link rel="stylesheet" href="desk.css?v=r3a">
 </head>
 <body>
-<main id="main" class="ttl-app ttl-page">
-  <header class="ttl-page-head enter">
-    <p class="ttl-kicker" id="homeKicker"></p>
-    <p class="ttl-intro">We follow a graded book of on-chain traders and publish official Trade Desk channel calls, each with an entry, stop and target, and a public record of how those calls resolve.</p>
-    <h1 id="homeHeadline">Loading the latest wallet read…</h1>
-    <p class="ttl-lede" id="homeLede">The headline will show how that book is positioned, and whether any official call is still close to its fill.</p>
+<main id="main" class="ttl-app ttl-page dk">
+  <header class="ttl-page-head dk-head">
+    <p class="ttl-kicker" id="homeKicker">Desk note</p>
+    <h1 id="homeHeadline">Loading the desk…</h1>
+    <p class="ttl-lede" id="homeLede">Checking the Trade Desk channel calls and the latest graded-wallet read.</p>
   </header>
-  <section class="ttl-cmd" id="homeBoard" aria-label="Command board">
-    <div class="hero-row">
-      <article class="ttl-card ttl-call-hero" id="homeLiveCall"><span class="sk" style="width:40%;height:18px"></span></article>
-      <article class="ttl-card" id="homeRegime"><span class="sk" style="width:30%;height:14px"></span></article>
-    </div>
-    <div class="lower">
-      <article class="ttl-card moves" id="homeMoves"><span class="sk" style="width:50%;height:14px"></span></article>
-      <article class="ttl-card" id="homeSystems"><span class="sk" style="width:40%;height:14px"></span></article>
-      <article class="ttl-card ttl-learn-box" id="homeLearning"><span class="sk" style="width:45%;height:14px"></span></article>
+  <section class="dk-board" id="homeBoard" aria-label="Desk">
+    <div class="dk-main" id="homeLiveCall"><div class="ttl-card"><span class="sk" style="width:40%;height:16px"></span></div></div>
+    <div class="dk-side-col">
+      <div id="homeRecord"></div>
+      <div id="homeRegime"></div>
     </div>
   </section>
+  <div id="homeHow"></div>
   <footer class="ttl-foot">
-    <span>NFA · not financial advice. Public Hyperliquid data, read in your browser. Times are UK.</span>
-    <span>Desk data only on this page. The public experiment book sits under Systems, in Experiments.</span>
+    <span>Not financial advice. Public Hyperliquid and Lighter data. Times are UK.</span>
+    <span>Official means posted to the Trade Desk channel.</span>
   </footer>
 </main>
-  <script src="data-sources.js?v=3"></script>
-  <script src="shell.js?v=7"></script>
-  <script src="core.js?v=5"></script>
-  <script src="home.js?v=7"></script>
+  <script src="data-sources.js?v=r3a"></script>
+  <script src="shell.js?v=r3a"></script>
+  <script src="core.js?v=r3a"></script>
+  <script src="home.js?v=r3a"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
   "use strict";
   const BASE = new URL("./", location.href).pathname;
   const DATA = (window.TTL_DATA && window.TTL_DATA.length ? window.TTL_DATA : []).concat([BASE]);
-  const GOLD = "#FFD60A", UP = "#00FF9C", BUR = "#FF6A00", BUR2 = "#FF8A3A", CY = "#FFD60A", IVORY = "#E9E4D4", GREY = "#6E7681", LINE = "#1E252E";
+  const GOLD = "#E6EDF3", UP = "#00FF9C", BUR = "#FF6A00", BUR2 = "#FF8A3A", CY = "#8B9AAB", IVORY = "#E9E4D4", GREY = "#8B9AAB", LINE = "#1E252E";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const uk = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -74,7 +74,7 @@
   }
 
   /* ---------- 2. scorecard chart ---------- */
-  const SCOL = { majority: "#E6EDF3", trend4h: "#8B9AAB", edge: "#6A7684", copy: "#AEB6BF", aplus: "#C5CDD6", replay: "#6A7684" };
+  const SCOL = { majority: "#E6EDF3", trend4h: "#8B9AAB", edge: "#5E6B79", copy: "#AEB6BF", aplus: "#C5CDD6", replay: "#5E6B79" };
   function lineChart(el, series, w) {
     const all = series.flatMap((s) => s.pts);
     if (!all.length) return `<div class="ag-ph">No resolved calls yet.</div>`;
