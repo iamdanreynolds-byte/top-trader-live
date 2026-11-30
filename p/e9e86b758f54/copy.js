@@ -87,15 +87,15 @@
     let l = null;
     if (window.TTLData) l = await window.TTLData.get("live.json");
     else for (const base of [...(window.TTL_DATA || []), BASE]) { try { const r = await fetch(base + "live.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { l = await r.json(); break; } } catch { /* next */ } }
-    /* Round 4: speak only when the data really is behind. The wallet read normally lands every 15 to 30 minutes
-       (a new build starts 15 minutes after the last one finishes), so it is flagged only past 45 minutes. */
+    /* Round 4: speak only when the data really is behind. The wallet read normally lands every 30 to 60 minutes (30 Nov)
+       (a new build starts once the last read is 30 minutes old), so it is flagged only past 90 minutes; the desk file refreshes every 15 to 30 minutes, flagged past 60. */
     const now = Date.now(), msgs = [];
     const mins = (m) => m >= 90 ? Math.round(m / 60) + " hours" : Math.round(m) + " minutes";
     if (!l) msgs.push("The desk data file could not be reached, so this queue may be out of date.");
     else {
       const la = (now - l.at) / 60e3, sa = l.snapAt ? (now - l.snapAt) / 60e3 : null;
-      if (la > 30) msgs.push(`The desk data is ${mins(la)} old, so this queue may be out of date.`);
-      else if (sa != null && sa > 45) msgs.push(`The last wallet read is ${mins(sa)} old (it is normally under 30), so positions here may have moved.`);
+      if (la > 60) msgs.push(`The desk data is ${mins(la)} old, so this queue may be out of date.`);
+      else if (sa != null && sa > 90) msgs.push(`The last wallet read is ${mins(sa)} old (it is normally under an hour), so positions here may have moved.`);
     }
     if (msgs.length) { b.hidden = false; b.textContent = msgs.join(" ") + " Channel calls and their status are not affected."; }
     else { b.hidden = true; b.textContent = ""; }
