@@ -344,6 +344,26 @@
     if (list.length > 8) { $("changes").insertAdjacentHTML("beforeend", `<button type="button" class="more" id="feedMore">${feedAll ? "Show fewer" : `Show all ${Math.min(20, list.length)}`}</button>`); $("feedMore").onclick = () => { feedAll = !feedAll; renderChanges(); }; }
   }
   let feedAll = false;
+  /* 30 Nov: 24-hour change on the Positions stat cards. The reference is a stored complete board read from 23 to 26 hours ago
+     (glance.json posBase, built on the box from saved snapshots, no extra Hyperliquid calls). No reference, no number. */
+  let G24 = null;
+  function loadG24() { if (!window.TTLData) return; const pk = window.TTLData.peek && window.TTLData.peek("glance.json"); if (pk) G24 = pk; window.TTLData.get("glance.json").then((g) => { if (g) { G24 = g; renderPositions(); } }).catch(() => {}); }
+  function d24Html(now, then, kind) {
+    if (then == null || !Number.isFinite(then)) return "";
+    const diff = now - then; let pct = then ? diff / Math.abs(then) * 100 : null;
+    if (kind === "pnl" && (then === 0 || Math.sign(now) !== Math.sign(then) || Math.abs(then) < 1e6)) pct = null;
+    const flat = pct != null ? Math.abs(pct) < 0.05 : Math.abs(diff) < (kind === "n" ? 0.5 : 5e4);
+    const c = flat ? "flat" : diff > 0 ? "up" : "down", ar = flat ? "→" : diff > 0 ? "▲" : "▼";
+    const txt = pct != null ? `${pct > 0 ? "+" : pct < 0 ? "−" : ""}${Math.abs(pct).toFixed(1)}%` : (kind === "n" ? `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${Math.abs(diff)}` : `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${usd(Math.abs(diff))}`);
+    return `<div class="d24 ${c}">${ar} ${txt} <span>24h</span></div>`;
+  }
+  function d24Base(key) {
+    const g = G24; if (!g) return { msg: "" };
+    const b = g.posBase;
+    if (!b || !b.agg || b.roster !== WALLETS.length) return { msg: `<div class="d24 wait">24h · building history</div>` };
+    if (loadedCount() < WALLETS.length) return { msg: `<div class="d24 wait">24h · waiting for a full read</div>` };
+    return { row: b.agg[key] || [0, 0, 0, 0] };
+  }
   function renderPositions() {
     const coinSel = $("coinFilter"), grpEl = $("groupFilter"), minEl = $("minFilter"); if (!coinSel && !$("positions")) return; const grp = grpEl ? grpEl.value : "", cf = coinSel ? coinSel.value : "", minN = Number((minEl && minEl.value) || 0);
     const all = allPositions();
@@ -353,10 +373,12 @@
     const loaded = loadedCount();
     const L = list.filter((p) => p.side === "LONG").reduce((s, p) => s + p.ntl, 0), Sh = list.filter((p) => p.side === "SHORT").reduce((s, p) => s + p.ntl, 0);
     const up = list.reduce((s, p) => s + p.upnl, 0);
-    if ($("posStats")) $("posStats").innerHTML = `<div class="kpi"><div class="k">Positions shown</div><div class="v">${list.length}</div><div class="d">of ${all.length} open positions in total (every coin, every graded Hyperliquid wallet) · ${loaded}/${WALLETS.length} wallets loaded</div></div>
-      <div class="kpi"><div class="k">Long</div><div class="v pos">${usd(L)}</div><div class="d">${list.filter((p) => p.side === "LONG").length} positions</div></div>
-      <div class="kpi"><div class="k">Short</div><div class="v neg">${usd(Sh)}</div><div class="d">${list.filter((p) => p.side === "SHORT").length} positions</div></div>
-      <div class="kpi"><div class="k">Open PnL</div><div class="v ${cls(up)}">${usd(up)}</div><div class="d">net ${L >= Sh ? "long" : "short"} ${usd(Math.abs(L - Sh))}</div></div>`;
+    const B24 = d24Base(cf ? `c:${cf}|${grp}` : `${grp}|${minN}`), r24 = B24.row;
+    const dd = (now, i, kind) => r24 ? d24Html(now, r24[i], kind) : B24.msg;
+    if ($("posStats")) $("posStats").innerHTML = `<div class="kpi"><div class="k">Positions shown</div><div class="v">${list.length}</div>${dd(list.length, 0, "n")}<div class="d">of ${all.length} open positions in total (every coin, every graded Hyperliquid wallet) · ${loaded}/${WALLETS.length} wallets loaded</div></div>
+      <div class="kpi"><div class="k">Long</div><div class="v pos">${usd(L)}</div>${dd(L, 1, "usd")}<div class="d">${list.filter((p) => p.side === "LONG").length} positions</div></div>
+      <div class="kpi"><div class="k">Short</div><div class="v neg">${usd(Sh)}</div>${dd(Sh, 2, "usd")}<div class="d">${list.filter((p) => p.side === "SHORT").length} positions</div></div>
+      <div class="kpi"><div class="k">Open PnL</div><div class="v ${cls(up)}">${usd(up)}</div>${dd(up, 3, "pnl")}<div class="d">net ${L >= Sh ? "long" : "short"} ${usd(Math.abs(L - Sh))}</div></div>`;
     if (!S.at && !loaded) { if ($("positions")) $("positions").innerHTML = lastErr ? `<p class="error">Couldn't reach Hyperliquid (${esc(lastErr)}). Retrying every minute.</p>` : `<p class="loading">Loading positions… 0/${WALLETS.length} wallets</p>`; return; }
     const rows = list.map((p) => `<tr><td class="w"><span${whoTip(p.who)}>${esc(p.who)}</span>${tierBadge(p.group)}</td>
       <td class="tk">${esc(coinName(p.coin))}</td><td>${pill(p.side)}</td><td class="r">${usd(p.ntl)}</td><td class="r">${px(p.entry)}</td>
@@ -1110,7 +1132,8 @@
     refresh(); setTimeout(refreshCtx, 4000);
     setInterval(refresh, REFRESH_MS); setInterval(refreshCtx, 5 * 60_000); fetchLive(); setInterval(fetchLive, 2 * 60_000);
     setInterval(async () => { if (await loadSnapshot()) maybeCall(false); render(); }, 5 * 60_000);
-    document.addEventListener("ttl:data", async (e) => { const n = e.detail && e.detail.name; if (n === "snapshot.json") { if (await loadSnapshot()) maybeCall(false); render(); } else if (n === "live.json") fetchLive(); });
+    loadG24();
+    document.addEventListener("ttl:data", async (e) => { const n = e.detail && e.detail.name; if (n === "glance.json" && window.TTLData) { G24 = window.TTLData.peek("glance.json") || G24; renderPositions(); } if (n === "snapshot.json") { if (await loadSnapshot()) maybeCall(false); render(); } else if (n === "live.json") fetchLive(); });
     setInterval(() => { maybeCall(true); render(); }, CALL_MS);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
   }

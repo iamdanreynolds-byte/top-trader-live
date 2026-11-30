@@ -110,3 +110,6 @@
 .ag-scatter svg{height:auto;display:block}
 .ag-scatter .sc-m{display:none}
 @media (max-width:600px){.ag-scatter .sc-d{display:none}.ag-scatter .sc-m{display:block}}
+/* 30 Nov: 24h change on the compass */
+.ag-g .sh.d24c{margin-top:6px}
+.ag-g .sh .up{color:#00FF9C}.ag-g .sh .down{color:#FF6A00}

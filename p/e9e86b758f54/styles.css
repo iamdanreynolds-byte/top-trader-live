@@ -321,3 +321,7 @@ button.tick{background:none;border:0;padding:0;font:700 var(--f13) var(--mono);c
   .bot-closed-break{grid-template-columns:1fr}
   .bot-closed-break .card{border-right:0;border-bottom:1px solid var(--line)}
 }
+/* 30 Nov: 24h change on the Positions stat cards */
+.kpi .d24{font:500 12px/1.3 var(--mono);margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .d24 span{color:var(--sub);font-weight:400}
+.kpi .d24.up{color:#00FF9C}.kpi .d24.down{color:#FF6A00}.kpi .d24.flat,.kpi .d24.wait{color:var(--sub)}
