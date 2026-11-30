@@ -158,9 +158,36 @@
     if (k === "skipped") return { t: "Skipped", cls: "st-muted" };
     if (k === "not_called") return { t: "Not called", cls: "st-muted" };
     if (k === "tracked") return { t: "Tracked", cls: "st-muted" };
-    return { t: "Open", cls: "st-wait" };
+    return null; /* batch 3: no pill for a plain open call; the Open tab already says it */
   }
   const sgnR = (v, d) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d) + "R";
+  /* Batch 3: where "now" sits between the stop (left) and the target (right), with an entry tick. Neutral track,
+     dot coloured by the sign of R. Nothing is drawn without a fresh quote. */
+  function posBar(c, mid, r) {
+    const stop = Number(c.stop), tgt = Number(c.target), ent = Number(c.entry);
+    if (!isFinite(stop) || !isFinite(tgt) || !isFinite(ent) || stop === tgt) return `<span class="ct-bar is-empty" aria-hidden="true"></span>`;
+    const x = (p) => Math.max(0, Math.min(100, (p - stop) / (tgt - stop) * 100));
+    const dot = mid != null ? `<i class="dot ${r > 0 ? "pos" : r < 0 ? "neg" : ""}" style="left:${x(mid).toFixed(1)}%"></i>` : "";
+    return `<span class="ct-bar" role="img" aria-label="Price between stop ${esc(px(stop))} and target ${esc(px(tgt))}${mid != null ? ", now " + esc(px(mid)) : ""}"><i class="trk"></i><i class="tick" style="left:${x(ent).toFixed(1)}%"></i>${dot}</span>`;
+  }
+  /* Batch 3: one plain sentence from data the desk already publishes (the stop and the graded-wallet counter read).
+     No stop, no sentence. */
+  function changeMind(c) {
+    if (c.stop == null || !isFinite(Number(c.stop))) return "";
+    const side = String(c.side || "").toUpperCase(), opp = side === "LONG" ? "short" : "long";
+    const coin = String(c.coin || "").replace(/^xyz:/, "");
+    let t = `The call is invalidated at ${px(c.stop)} (−1R)`;
+    const k = c.counter;
+    if (k && k.of) t += k.opp ? `; ${k.opp} of the ${k.of} graded wallets on ${coin} are already ${opp}` : `; graded wallets turning ${opp} would also weigh against it, and none of the ${k.of} on ${coin} are ${opp} today`;
+    return t + ".";
+  }
+  function sentLine(c, act) {
+    const official = !!(act && act.official);
+    const sent = official ? ((act && act.sentAt) || c.sentAt || c.t) : c.t;
+    if (!sent) return "";
+    const age = window.TTL && window.TTL.ago ? window.TTL.ago(sent) : "";
+    return (official ? "Sent to the channel " : "Logged ") + (age && age !== "now" ? age + " ago" : "just now") + " (" + dayTime(sent) + " UK).";
+  }
   function row(c) {
     const s = live(c), mid = fresh() ? midOf(c) : null;
     const act = window.TTL ? window.TTL.actionStatus(c, mid, { live: mid != null }) : (s.act || null);
@@ -171,50 +198,45 @@
     const soWhat = (act && act.kind !== "pending" && act.soWhat) || "";
     const badges = [
       ap ? `<span class="st st-testing" data-term="A+" data-tip="${esc(c.aPlusWhy || "Several independent checks lined up. Position size stays at the usual risk.")}">A+</span>` : "",
-      c.weekend ? `<span class="st st-muted" data-term="Weekend" data-tip="The desk rule flags new Saturday or Sunday entries. The flag is informational.">Weekend</span>` : "",
-      c.paper ? `<span class="st st-muted" data-tip="The setup is being logged on paper only.">Paper</span>` : ""
+      c.weekend ? `<span class="ct-flag2" data-term="Weekend" data-tip="The desk rule flags new Saturday or Sunday entries. The flag is informational.">Weekend</span>` : "",
+      c.paper ? `<span class="ct-flag2" data-tip="The setup is being logged on paper only.">Paper</span>` : ""
     ].join("");
     const coin = esc((c.coin || "").replace(/^xyz:/, ""));
     const xyz = c.coin && c.coin.includes(":") ? '<span class="ct-xyz">xyz</span>' : "";
     const side = String(c.side || "").toUpperCase();
+    const sideHtml = `<span class="ct-side"><i class="${side === "LONG" ? "up" : "down"}" aria-hidden="true">${side === "LONG" ? "▲" : "▼"}</i>${esc(side === "LONG" ? "Long" : side === "SHORT" ? "Short" : side)}</span>`;
     const lastCell = resolved
       ? `<div class="ct-c ct-now"><span class="k">Result</span><span class="v ${c.R > 0 ? "pos" : c.R < 0 ? "neg" : ""}">${c.R != null ? sgnR(Number(c.R), 2) : "—"}</span></div>`
       : `<div class="ct-c ct-now"><span class="k">Now</span><span class="v">${mid != null ? px(mid) : "—"}</span></div>`;
     const rNow = !resolved && s.r != null && mid != null ? `<span class="ct-r ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${sgnR(s.r, 1)}</span>` : "";
     const when = esc(dayTime(off && act.sentAt ? act.sentAt : c.t)) + " UK";
-    const id = esc(c.id || (c.coin + "|" + c.side + "|" + c.t));
+    const rid = c.id || (c.coin + "|" + c.side + "|" + c.t);
     const essay = `<div class="ct-meta">${btLine(c)}</div><div class="ct-meta">${liveLine(c)}</div><div class="ct-meta ct-wallets">${walletLine(c)}</div>${macroLine(c) ? `<div class="ct-meta ct-macro">${macroLine(c)}</div>` : ""}`;
-    return `<details class="ct-row${st.cls === "st-enter" ? " is-enter" : ""}${ap ? " is-aplus" : ""}" data-id="${id}"${OPEN_IDS.has(c.id || (c.coin + "|" + c.side + "|" + c.t)) ? " open" : ""}>
-      <summary aria-label="${coin} ${esc(side.toLowerCase())}, ${esc(st.t)}. Tap for details.">
-        <div class="ct-id"><span class="sym">${coin}</span>${xyz}<span class="st st-${esc(side.toLowerCase())}">${esc(side === "LONG" ? "Long" : side === "SHORT" ? "Short" : side)}</span>${badges}</div>
+    const mind = changeMind(c);
+    return `<details class="ct-row${st && st.cls === "st-enter" ? " is-enter" : ""}${ap ? " is-aplus" : ""}" data-id="${esc(rid)}"${OPEN_IDS.has(rid) ? " open" : ""}>
+      <summary aria-label="${coin} ${esc(side.toLowerCase())}${st ? ", " + esc(st.t) : ""}. Tap for details.">
+        <div class="ct-id"><span class="sym">${coin}</span>${xyz}${sideHtml}${badges}</div>
         <div class="ct-c"><span class="k">Entry</span><span class="v">${px(c.entry)}</span></div>
         <div class="ct-c"><span class="k">Target</span><span class="v">${px(c.target)}</span></div>
         <div class="ct-c"><span class="k">Stop</span><span class="v">${px(c.stop)}</span></div>
         ${lastCell}
-        <div class="ct-state">${rNow}<span class="st ${st.cls}">${esc(st.t)}</span></div>
-        <div class="ct-when">${off ? "Channel call" : "Logged idea"} · ${when} · ${esc(rrTxt(c))}<span class="ct-chev" aria-hidden="true">›</span></div>
+        <div class="ct-state">${rNow}${st ? `<span class="st ${st.cls}">${esc(st.t)}</span>` : ""}</div>
+        <div class="ct-when">${resolved ? "" : posBar(c, mid, s.r)}<span class="ct-wt">${off ? "Channel call" : "Logged idea"} · ${when} · ${esc(rrTxt(c))}</span><span class="ct-chev" aria-hidden="true">›</span></div>
       </summary>
       <div class="ct-body">
-        <p class="ct-status-line">${esc(s.k)}</p>
+        ${act && act.kind === "skipped" ? `<p class="ct-status-line">${esc(s.k)}</p>` : ""}
         ${soWhat ? `<p class="ttl-note">${esc(soWhat)}</p>` : ""}
-        <dl class="ct-dl">
-          <div><dt>Invalidation</dt><dd>${c.stop != null ? "Stop at " + px(c.stop) + " (−1R)" : "—"}</dd></div>
-          <div><dt>Target</dt><dd>${px(c.target)}${c.target2 != null ? ", then " + px(c.target2) : ""}</dd></div>
-          <div><dt>Reward to risk</dt><dd>${esc(rrTxt(c))}</dd></div>
-          ${!resolved && mid != null ? `<div><dt>Now / R</dt><dd>${px(mid)} · ${s.r == null ? "—" : sgnR(s.r, 1)}</dd></div>` : ""}
-        </dl>
+        ${mind ? `<h4 class="ct-bh">What would change our mind</h4><p class="ct-mind">${esc(mind)}</p>` : ""}
+        ${!mind && c.stop != null ? `<p class="ct-mind">Invalidation ${esc(px(c.stop))} (−1R).</p>` : ""}
+        ${c.target2 != null ? `<dl class="ct-dl"><div><dt>Second target</dt><dd>${px(c.target2)}</dd></div></dl>` : ""}
         <h4 class="ct-bh">History</h4>
-        ${callFacts(c, act, mid)}
+        <p class="ttl-call-meta">${esc(sentLine(c, act))}</p>
         <h4 class="ct-bh">Why this call</h4>
         ${essay}
       </div>
     </details>`;
   }
-  function group(id, title, note, items, opts) {
-    if (!items.length && !(opts && opts.always)) return "";
-    const body = items.length ? `${COLHEAD}<div class="ct-list">${items.map(row).join("")}</div>` : `<p class="ct-emptyline">${esc(note)}</p>`;
-    return `<section class="ttl-bucket ct-group" id="${id}"><div class="ttl-h"><h2>${esc(title)} · ${items.length}</h2></div>${body}</section>`;
-  }
+  function rowsList(items) { return items.length ? `${COLHEAD}<div class="ct-list">${items.map(row).join("")}</div>` : ""; }
   const COLHEAD = `<div class="ct-colhead" aria-hidden="true"><span>Call</span><span>Entry</span><span>Target</span><span>Stop</span><span>Now / result</span><span>Status</span><span></span></div>`;
 
   let REC = null;
@@ -348,19 +370,22 @@
     const warn = stale ? `<div class="ct-flag">The calls file is ${ageMin >= 90 ? Math.round(ageMin / 60) + " hours" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and comes from a previous day" : ""}. Newer calls may be missing.</div>` : "";
     const offOpen = list.filter((c) => isOff(c) && c.status === "open").length;
     const qa = window.TTL && window.TTL.quoteAge ? window.TTL.quoteAge() : null;
-    const head = `<div class="ttl-fresh">${esc(asof)}. ${offOpen} open channel call${offOpen===1?"":"s"}, ${act.length} marked enter now. ${qa != null && qa < 120e3 ? "Prices live." : "No live prices in the last two minutes, so nothing is marked enter now."}</div>`;
+    const liveP = qa != null && qa < 120e3;
+    /* Desktop keeps the batch 2 line. Mobile (batch 3) splits it: a one-line count, then freshness on its own line. */
+    const head = `<div class="ttl-fresh ct-d-only">${esc(asof)}. ${offOpen} open channel call${offOpen===1?"":"s"}, ${act.length} marked enter now. ${liveP ? "Prices live." : "No live prices in the last two minutes, so nothing is marked enter now."}</div>`;
     const openAll = act.concat(openB, skip), ideas = notCalled.concat(tracked);
+    const sum = `<p class="ct-sum ct-m-only"><b>${openAll.length}</b> open call${openAll.length === 1 ? "" : "s"} · <b class="${act.length ? "enter" : ""}">${act.length}</b> to enter now</p>
+      <p class="ct-freshline ct-m-only">${esc(asof)} · ${liveP ? "prices live" : "no live price in the last two minutes, so nothing is marked enter now"}</p>`;
     if (!["open", "ideas", "resolved"].includes(TAB)) TAB = "open";
     const tabBtn = (k, label, n) => `<button type="button" data-ct-tab="${k}" role="tab" aria-selected="${TAB === k}"${TAB === k ? ' class="is-on"' : ""}>${label} <span class="ct-n2">${n}</span></button>`;
     const pane = (k, html) => `<div class="ct-pane" data-pane="${k}"${TAB === k ? "" : " hidden"}>${html}</div>`;
-    el.innerHTML = `${head}${warn}
+    /* Batch 3: the tab count is the number of rows under it. No sub-headers with their own counts. Empty Enter now and
+       Skipped groups collapse; a row's own status says Enter now or Skipped. */
+    el.innerHTML = `${sum}${head}${warn}
       <div class="ct-tabs" role="tablist" aria-label="Call status">${tabBtn("open", "Open", openAll.length)}${tabBtn("ideas", "Ideas", ideas.length)}${tabBtn("resolved", "Resolved", resolved.length)}</div>
-      ${pane("open", (act.length ? group("bucketAct", "Enter now", "", act) : `<p class="ct-emptyline ct-noact">No channel call is inside its two-hour window and still close to its entry. Nothing to do right now.</p>`)
-        + group("bucketOpen", "Open", "No official calls are still close to the fill after the two-hour window.", openB)
-        + group("bucketSkip", "Skipped", "No official calls were skipped today. A skip means price had already moved away from the fill.", skip, { always: true }))}
-      ${pane("ideas", (ideas.length ? group("bucketNotCalled", "Not called", "", notCalled) + group("bucketTracked", "Tracked ideas", "", tracked)
-        : `<p class="ct-emptyline">No tracked ideas today. These were not posted to the Trade Desk channel.</p>`))}
-      ${pane("resolved", group("bucketResolved", "Resolved", "Nothing has resolved in the last 48 hours.", resolved, { always: true }))}
+      ${pane("open", openAll.length ? rowsList(openAll) : `<p class="ct-emptyline">No open channel calls. New calls appear here as soon as they are posted.</p>`)}
+      ${pane("ideas", ideas.length ? rowsList(ideas) : `<p class="ct-emptyline">No tracked ideas today. These were not posted to the Trade Desk channel.</p>`)}
+      ${pane("resolved", resolved.length ? rowsList(resolved) : `<p class="ct-emptyline">Nothing has resolved in the last 48 hours.</p>`)}
       <p class="ct-foot">Enter now is reserved for Trade Desk channel calls sent less than two hours ago, with price no more than 0.3R against the entry or 0.5R in its favour, on a quote under two minutes old. The stop is the invalidation (−1R). Each row shows its own reward to risk; the desk scores every call at +2R or the stop.</p>`;
     bindRows(el);
     const rec = $("callRecordMount");

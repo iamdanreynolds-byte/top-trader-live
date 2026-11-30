@@ -171,6 +171,17 @@
     const h1 = $("homeHeadline");
     if (h1) { const m = /^(\d+ open calls?\.) (.+)$/.exec(dn.h); h1.innerHTML = m ? esc(m[1]) + ' <span class="dk-hl2">' + esc(m[2]) + "</span>" : esc(dn.h); }
     const lede = $("homeLede"); if (lede) lede.textContent = dn.s;
+    /* Mobile batch 3: three desk numbers under the headline, then the one-line desk note. Channel record only
+       (record.json): open calls, calls resolved in the last 7 days, and the hit rate with its sample size. */
+    const tl = $("homeTiles");
+    if (tl) {
+      const t = rec && rec.totals;
+      const wk = ((rec && rec.calls) || []).filter((x) => x.resolvedAt && Date.now() - x.resolvedAt < 7 * 86400e3).length;
+      const tile = (k, v, sub) => `<div class="dk-tile"><span class="k">${esc(k)}</span><span class="v">${v}</span>${sub ? `<span class="s">${esc(sub)}</span>` : ""}</div>`;
+      tl.innerHTML = tile("Open calls", String(open.length), "channel only")
+        + tile("Resolved", rec ? String(wk) : "—", "last 7 days")
+        + tile("Win rate", t && t.closed ? esc(String(t.win)) + "%" : "—", t ? (t.closed ? "of " + t.closed + " resolved" : "none resolved") : "record unavailable");
+    }
     const main = $("homeLiveCall");
     if (main) {
       const others = featured ? open.filter((c) => c !== featured) : open;
