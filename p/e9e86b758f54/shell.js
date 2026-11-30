@@ -299,7 +299,7 @@
   function start() {
     mountChrome();
     tickClock(); setInterval(tickClock, 1000);
-    bindTips(); bindTerms(); bindSeg(); bindTables(); runCounts(); fillHealthStrip(); setTimeout(fillHealthStrip, 8000); setInterval(fillHealthStrip, 60000);
+    bindTips(); bindTerms(); bindSeg(); bindTables(); runCounts(); fillHealthStrip(); setTimeout(fillHealthStrip, 8000); setInterval(fillHealthStrip, 60000); let qT = 0; document.addEventListener("ttl:quote", () => { if (Date.now() - qT > 20000) { qT = Date.now(); fillHealthStrip(); } });
     const mo = new MutationObserver(() => { bindSeg(); bindTables(); runCounts(); });
     mo.observe(document.body, { childList: true, subtree: true });
     const hash = (location.hash || "").replace("#", "");

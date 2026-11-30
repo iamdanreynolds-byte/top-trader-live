@@ -92,11 +92,11 @@
       return false;
     };
     const ok = await Promise.all([post({ type: "allMids" }), post({ type: "allMids", dex: "xyz" })]);
-    if (ok[0]) midsAt = Date.now();
+    if (ok[0]) { midsAt = Date.now(); try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
     else if (!midsAt || Date.now() - midsAt > QUOTE_MAX_MS) { for (const k of Object.keys(mids)) delete mids[k]; midsAt = 0; }
     return mids;
   }
-  function markQuote() { midsAt = Date.now(); }
+  function markQuote() { midsAt = Date.now(); try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
   function quoteAge() { return midsAt ? Date.now() - midsAt : null; }
   function quoteFresh() { return !!midsAt && Date.now() - midsAt < QUOTE_MAX_MS; }
 
