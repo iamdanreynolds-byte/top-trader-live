@@ -34,21 +34,19 @@
     return "Graded wallets are " + lean + tail + ".";
   }
 
+  /* Mobile batch 1 (30 Nov 2026): a two-line headline (what is open, whether to act) and one line on the book.
+     Price freshness lives in the header chip, not in the headline. */
   function note(open, featured, act, coins, fresh) {
     const n = open.length;
     if (featured && act && act.kind === "enter") {
       const until = hm(act.sentAt + T().ENTER_MAX_MS);
-      return { h: "One channel call is open for entry: " + coinName(featured.coin) + " " + sideWord(featured) + ".",
-        s: "Sent to the Trade Desk channel at " + hm(act.sentAt) + " UK. Price is still close to the entry (less than 0.3R against, 0.5R in favour), so a market entry stays valid until " + until + " UK." };
+      return { h: "Enter now: " + coinName(featured.coin) + " " + sideWord(featured) + ".",
+        s: "Channel call sent " + hm(act.sentAt) + " UK. Valid until " + until + " UK while price stays near the entry." };
     }
     if (n) {
-      const why = n === 1
-        ? (fresh ? "It is outside its entry window right now." : "Prices are stale, so it is not marked for entry.")
-        : (fresh ? "None is in its entry window right now." : "Prices are stale, so none is marked for entry.");
-      return { h: (n === 1 ? "One channel call is open. " : nWord(n) + " channel calls are open. ") + why,
-        s: "Open calls stay on this page until the desk scorer resolves them. " + bookLine(coins) };
+      return { h: n + " open call" + (n === 1 ? "" : "s") + ". Nothing to enter now.", s: bookLine(coins) };
     }
-    return { h: "No channel call is open.", s: bookLine(coins) + " A new call appears here when it is posted to the Trade Desk channel." };
+    return { h: "No open calls.", s: bookLine(coins) + " New channel calls appear here." };
   }
 
   function pathHtml(act) {
@@ -76,8 +74,7 @@
         <span class="dk-chip${enter ? " enter" : ""}">${esc(chip)}</span></div>
       <div class="dk-lv"><div><span class="k">Entry</span><span class="v">${esc(fmtPx(c.entry))}</span></div><div><span class="k">Stop</span><span class="v">${esc(fmtPx(c.stop))}</span></div><div><span class="k">Target</span><span class="v">${esc(fmtPx(c.target))}</span></div></div>
       ${pathHtml(act)}
-      <div class="dk-lv"><div><span class="k">Now</span><span class="v">${mid != null ? esc(fmtPx(mid)) : "No fresh quote"}</span></div><div><span class="k">Risk to stop</span><span class="v">${esc(riskPct)}</span></div><div><span class="k">Reward : risk</span><span class="v">${c.rr != null ? esc(Number(c.rr).toFixed(1)) + " : 1" : "—"}</span></div></div>
-      ${c.r2px != null ? `<p class="dk-meta">Scored at +2R (${esc(fmtPx(c.r2px))}) or the stop, whichever comes first.</p>` : ""}
+      <div class="dk-lv"><div><span class="k">Now</span><span class="v">${mid != null ? esc(fmtPx(mid)) : "—"}</span></div><div><span class="k">Risk to stop</span><span class="v">${esc(riskPct)}</span></div><div><span class="k">Reward : risk</span><span class="v">${c.rr != null ? esc(Number(c.rr).toFixed(1)) + " : 1" : "—"}</span></div></div>
       <p class="dk-meta">Sent to the channel ${esc(ukF(act.sentAt || c.sentAt || c.t))} UK. ${esc(act.soWhat || "")}</p>
     </article>`;
   }
@@ -88,7 +85,7 @@
     const side = String(c.side || "").toUpperCase();
     return `<li><span class="c"><b>${esc(coinName(c.coin))}</b> <span class="dk-side ${side === "LONG" ? "up" : "down"}">${esc(side)}</span></span>
       <span class="l mono">${esc(fmtPx(c.entry))} → ${esc(fmtPx(c.target))} · stop ${esc(fmtPx(c.stop))}</span>
-      <span class="s">${esc(act.kind === "enter" ? "Enter now" : act.label)}</span><span class="t mono">${esc(ukF(act.sentAt || c.sentAt || c.t))}</span></li>`;
+      <span class="s${act.kind === "enter" ? " enter" : ""}">${act.kind === "enter" ? "Enter now" : act.kind === "skipped" ? esc(act.label) : act.mid != null ? esc(fmtPx(act.mid)) : "—"}</span><span class="t mono">${esc(ukF(act.sentAt || c.sentAt || c.t))}</span></li>`;
   }
 
   function counterPanel(c) {
@@ -144,16 +141,9 @@
       <p class="dk-foot">The small line is the daily lean over the days stored so far (centre line = flat). When one wallet holds most of a coin's notional, the bar is one trader's view, not a crowd.</p></section>`;
   }
 
-  /* A13: permanent four-block explainer. Round 4: every sentence checked against the box code (wallet_board/regrade.py, fast_refresh.py, calls_today.py, calibration.py). */
+  /* Mobile batch 1: the four "How this works" cards live on Method (learn.html); Desk keeps one row. */
   function howItWorks() {
-    const B = [
-      ["Who we follow", 'A graded book of public traders, mostly on Hyperliquid, with a few on Lighter and one exchange lead trader. Each is graded on its own account record: all-time, 30-day and 90-day profit, plus win rate over its last 90 days of closed trades. Core wallets count double, Review once, Demoted half, so a losing wallet counts for less rather than being dropped.'],
-      ["What we watch", 'Their open positions, re-read on a rolling schedule: a new read starts 15 minutes after the last one finishes, so it is usually 15 to 30 minutes old. Funding, open interest and the 4-hour trend sit beside each coin.'],
-      ["Where calls come from", 'Two written rules: enough graded wallets on one side with the 4-hour trend in agreement, or a new 4-hour trend pulling back to its 62% retracement. Only calls posted to the Trade Desk channel are official; everything else is a tracked idea.'],
-      ["How we score", 'Every posted call is scored on 5-minute candles: a win if price reaches +2R (twice the entry-to-stop risk) before the stop, a loss if the stop comes first, marked to market after 7 days, with 0.12% costs. A posted target can sit beyond +2R; the score still uses +2R. Nothing counts as proven before 30 resolved calls.']
-    ];
-    return `<section class="dk-how" aria-label="How this works"><div class="dk-h"><h2>How this works</h2><a class="ttl-link" href="learn.html">Method ›</a></div>
-      <div class="dk-how-grid">${B.map(([h, p]) => `<div class="ttl-card"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("")}</div></section>`;
+    return `<a class="ttl-card dk-howrow" href="learn.html"><span>How we pick calls</span><span class="chev" aria-hidden="true">›</span></a>`;
   }
 
   let DATA = null;
@@ -178,14 +168,15 @@
     const dn = note(open, featured, act, coins, fresh);
     const at = (calls && calls.at) || (g && g.at);
     const kick = $("homeKicker"); if (kick) kick.textContent = "Desk note" + (at ? " · " + hm(at) + " UK" : "");
-    const h1 = $("homeHeadline"); if (h1) h1.textContent = dn.h;
+    const h1 = $("homeHeadline");
+    if (h1) { const m = /^(\d+ open calls?\.) (.+)$/.exec(dn.h); h1.innerHTML = m ? esc(m[1]) + ' <span class="dk-hl2">' + esc(m[2]) + "</span>" : esc(dn.h); }
     const lede = $("homeLede"); if (lede) lede.textContent = dn.s;
     const main = $("homeLiveCall");
     if (main) {
       const others = featured ? open.filter((c) => c !== featured) : open;
       const showFeatured = featured && act && act.kind === "enter";
       main.innerHTML = (showFeatured ? callCard(featured, fresh) + counterPanel(featured) : "")
-        + (open.length && !showFeatured ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Open channel calls · ${open.length}</h2><a class="ttl-link" href="calls.html">All calls ›</a></div><ul>${open.map((c) => openRow(c, fresh)).join("")}</ul><p class="dk-foot">Shown until the desk scorer resolves them: +2R, the stop or 7 days.</p></section>` + counterPanel(open[0])
+        + (open.length && !showFeatured ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Open channel calls · ${open.length}</h2><a class="ttl-link" href="calls.html">All calls ›</a></div><ul>${open.map((c) => openRow(c, fresh)).join("")}</ul><p class="dk-foot">${fresh ? "Right column: live price." : "No live prices in the last two minutes."} Shown until the desk scorer resolves them: +2R, the stop or 7 days.</p></section>` + counterPanel(open[0])
           : (showFeatured && others.length ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Also open · ${others.length}</h2></div><ul>${others.map((c) => openRow(c, fresh)).join("")}</ul></section>` : ""))
         + (!open.length ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>No open channel calls</h2><a class="ttl-link" href="calls.html">Calls ›</a></div><p>Nothing to do right now. Logged ideas that were not posted are on the Calls page as tracked ideas.</p></section>` : "");
     }

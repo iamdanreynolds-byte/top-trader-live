@@ -36,16 +36,20 @@
       <nav class="ttl-nav" aria-label="Primary">${links("top")}</nav>
       <div class="ttl-meta">
         <span id="chip" class="chip wait" hidden aria-hidden="true"><span class="dot"></span><span id="chipText">LOADING</span></span>
+        <button type="button" id="healthChip" class="ttl-hchip" aria-expanded="false" aria-controls="ttlHealth" title="Data and price status"><span class="dot"></span><span id="healthChipText">Checking</span></button>
         <span class="ttl-clock"><span id="clock" class="mono">--:--:--</span><span class="lbl">UK</span></span>
       </div>
     </div>
-    <div class="ttl-health" id="ttlHealth">Checking feeds…</div>
+    <div class="ttl-health" id="ttlHealth" hidden>Checking feeds…</div>
     <div class="ttl-status"><span id="status">Starting up…</span><span id="updated" class="mono"></span></div>`;
     const bot = document.createElement("nav");
     bot.className = "ttl-bottom";
     bot.setAttribute("aria-label", "Primary");
     bot.innerHTML = links("bottom");
     document.body.prepend(header);
+    /* Mobile batch 1: the status line sits behind the header chip; tap to read it. */
+    const hc = header.querySelector("#healthChip"), hs = header.querySelector("#ttlHealth");
+    if (hc && hs) hc.addEventListener("click", () => { const open = hs.hidden; hs.hidden = !open; hc.setAttribute("aria-expanded", String(open)); });
     document.body.appendChild(bot);
     const skip = document.createElement("a");
     skip.href = "#main"; skip.className = "skip"; skip.textContent = "Skip to content";
@@ -243,6 +247,17 @@
     const fail = staleFetch ? " A refresh did not come through, so the times below are from the last successful read." : "";
     el.innerHTML = `<span class="${ageMin != null && ageMin > 40 ? "stale" : ""}">${dataBit}</span> · <span class="${qa != null && qa >= 120000 ? "stale" : ""}">${priceBit}</span>${liqLine}.${fail}`;
     el.title = deskBit + ". " + pollBit + ".";
+    /* Mobile batch 1: one short, neutral label in the header. Grey unless data and prices are both live. */
+    const chipEl = document.getElementById("healthChip"), chipTx = document.getElementById("healthChipText");
+    if (chipEl && chipTx) {
+      const dataStale = ageMin == null || ageMin > 40;
+      const priceLive = qa != null && qa < 120000;
+      const h = deskAt ? hoursOld(deskAt, now) : null;
+      const ageShort = ageMin == null ? "time unknown" : ageMin < 120 ? ageMin + " min old" : h < 24 ? Math.round(h) + "h old" : Math.round(h / 24) + "d old";
+      chipTx.textContent = dataStale ? "Data " + ageShort : priceLive ? "Live" : (T && T.quoteFailed && T.quoteFailed() ? "No live prices" : "Prices loading");
+      chipEl.classList.toggle("live", !dataStale && priceLive);
+      chipEl.setAttribute("aria-label", "Status: " + dataBit + ", " + priceBit + ". Tap for details.");
+    }
   }
 
 

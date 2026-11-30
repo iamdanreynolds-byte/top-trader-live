@@ -34,10 +34,12 @@
   const fmtPx = (p) => {
     p = num(p);
     if (p == null) return "—";
-    if (Math.abs(p) >= 1000) return Math.round(p).toLocaleString("en-GB");
-    if (Math.abs(p) >= 100) return p.toFixed(2);
-    if (Math.abs(p) >= 1) return p.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
-    return p.toPrecision(4).replace(/0+$/, "").replace(/\.$/, "");
+    /* Mobile batch 1 (30 Nov 2026): about 4 significant figures. Whole numbers from 1,000 up. */
+    const a = Math.abs(p);
+    if (a >= 1000) return Math.round(p).toLocaleString("en-GB");
+    const d = a >= 100 ? 1 : a >= 10 ? 2 : a >= 1 ? 3 : null;
+    const t = d != null ? p.toFixed(d) : p.toPrecision(4);
+    return t.includes(".") ? t.replace(/0+$/, "").replace(/\.$/, "") : t;
   };
   const R = (n, d = 1) => {
     n = Number(n);

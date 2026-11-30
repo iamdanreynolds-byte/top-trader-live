@@ -15,7 +15,8 @@
   const dayK = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" });
   const tK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
   const wdK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short" });
-  const px = (x) => { if (x == null) return "–"; const a = Math.abs(x); return a >= 1000 ? Number(x).toLocaleString("en-GB", { maximumFractionDigits: 0 }) : a >= 10 ? x.toFixed(2) : a >= 1 ? x.toFixed(3) : Number(x.toPrecision(4)).toString(); };
+  /* Mobile batch 1: one price format across the site (about 4 significant figures, core.js fmtPx). */
+  const px = (x) => (x == null ? "–" : window.TTL && window.TTL.fmtPx ? window.TTL.fmtPx(x) : String(Number(Number(x).toPrecision(4))));
   let D = null, mids = {};
   async function getJSON(name) {
     if (window.TTLShell && window.TTLShell.getData) return window.TTLShell.getData(name, { fresh: true });
@@ -45,7 +46,7 @@
     if (act && act.kind === "enter") return { k: act.label, cls: "ok", r: nowR, act };
     if (act && act.kind === "skipped") return { k: act.label, cls: "mut", r: nowR, act };
     if (act && act.kind === "open") return { k: act.label, cls: "open", r: nowR, act };
-    if (act && act.kind === "pending") return { k: "Open · price updating", cls: "open", r: nowR, act };
+    if (act && act.kind === "pending") return { k: "Open", cls: "open", r: nowR, act }; /* batch 1: price status is page-level */
     if (act && act.kind === "not_called") return { k: "Not called", cls: "mut", r: nowR, act };
     if (act && act.kind === "tracked") return { k: "Tracked idea", cls: "mut", r: nowR, act };
     return { k: "Open", cls: "open", r: nowR, act };
@@ -130,7 +131,7 @@
       bits.push((official ? "Sent to the channel " : "Logged ") + (age && age !== "now" ? age + " ago" : "just now") + " (" + dayTime(sent) + " UK)");
     }
     if (c.entry != null) bits.push("Original entry " + px(c.entry));
-    if (c.status === "open") bits.push(mid != null ? "Current price " + px(mid) : "No price quote in the last two minutes");
+    if (c.status === "open" && mid != null) bits.push("Current price " + px(mid));
     if (c.stop != null) bits.push("Invalidation " + px(c.stop));
     return `<p class="ttl-call-meta">${esc(bits.join(". ") + ".")}</p>`;
   }
@@ -147,7 +148,7 @@
     const act = window.TTL ? window.TTL.actionStatus(c, mid, { live: mid != null }) : (s.act || null);
     const r = s.r == null ? "—" : `${s.r > 0 ? "+" : s.r < 0 ? "−" : ""}${Math.abs(s.r).toFixed(1)}R`;
     const ap = c.tier === "A+" || c.aPlus;
-    const soWhat = (act && act.soWhat) || "";
+    const soWhat = (act && act.kind !== "pending" && act.soWhat) || ""; /* batch 1: no per-card "no quote" note */
     const off = !!(act && act.official);
     const badges = [
       ap ? `<span class="st st-testing" data-term="A+" data-tip="${esc(c.aPlusWhy || "Several independent checks lined up. Position size stays at the usual risk.")}">A+</span>` : "",
@@ -168,10 +169,10 @@
       <div class="levels">
         <div><span class="k">Entry</span><span class="v num">${px(c.entry)}</span></div>
         <div><span class="k">Stop</span><span class="v num">${px(c.stop)}</span></div>
-        <div><span class="k">Target</span><span class="v num">${px(c.target)}</span>${c.r2px != null ? `<span class="muted xs">scored at +2R ${px(c.r2px)}</span>` : (c.target2 != null ? `<span class="muted xs">then ${px(c.target2)}</span>` : "")}</div>
+        <div><span class="k">Target</span><span class="v num">${px(c.target)}</span>${c.target2 != null ? `<span class="muted xs">then ${px(c.target2)}</span>` : ""}</div>
         <div><span class="k">Reward to risk</span><span class="v num">${esc(rrTxt(c))}</span></div>
         ${resolved ? `<div><span class="k">Result</span><span class="v num ${c.R > 0 ? "pos" : c.R < 0 ? "neg" : ""}">${c.R != null ? (c.R > 0 ? "+" : c.R < 0 ? "−" : "") + Math.abs(c.R).toFixed(2) + "R" : "—"}</span></div>`
-          : `<div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) + " · " + r : "No quote"}</span></div>`}
+          : `<div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) + " · " + r : "—"}</span></div>`}
       </div>
       <div class="status"><span class="st ${stCls}">${esc(s.k)}</span></div>
       ${callFacts(c, act, mid)}
@@ -297,8 +298,8 @@
       || ((c.type === "ote" || c.ote) && c.status === "open")));
     const dataDay = dayK.format(new Date(D.at)), stale = ageMin > STALE_MIN || dataDay !== today;
     const act = list.filter((c) => bucketOf(c) === "act");
-    const openB = list.filter((c) => bucketOf(c) === "open");
-    const pending = list.filter((c) => bucketOf(c) === "pending");
+    /* batch 1: open calls with and without a live price share one bucket; the price status is the line at the top. */
+    const openB = list.filter((c) => bucketOf(c) === "open" || bucketOf(c) === "pending");
     const skip = list.filter((c) => bucketOf(c) === "skip");
     const notCalled = list.filter((c) => bucketOf(c) === "not_called");
     const tracked = list.filter((c) => bucketOf(c) === "tracked");
@@ -307,11 +308,10 @@
     const warn = stale ? `<div class="ct-flag">The calls file is ${ageMin >= 90 ? Math.round(ageMin / 60) + " hours" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and comes from a previous day" : ""}. Newer calls may be missing.</div>` : "";
     const offOpen = list.filter((c) => isOff(c) && c.status === "open").length;
     const qa = window.TTL && window.TTL.quoteAge ? window.TTL.quoteAge() : null;
-    const head = `<div class="ttl-fresh">${esc(asof)}. ${offOpen} open channel call${offOpen===1?"":"s"}, ${act.length} marked enter now. ${qa != null && qa < 120e3 ? "Prices live." : "Prices stale: no quote in the last two minutes, so nothing is marked enter now."}</div>`;
+    const head = `<div class="ttl-fresh">${esc(asof)}. ${offOpen} open channel call${offOpen===1?"":"s"}, ${act.length} marked enter now. ${qa != null && qa < 120e3 ? "Prices live." : "No live prices in the last two minutes, so nothing is marked enter now."}</div>`;
     el.innerHTML = `${head}${warn}
       ${bucketBlock("bucketAct", "Enter now", "No channel call is inside its two-hour window and still close to its entry. Nothing to do right now.", act)}
       ${openB.length ? bucketBlock("bucketOpen", "Open", "No official calls are still close to the fill after the two-hour window.", openB) : ""}
-      ${pending.length ? bucketBlock("bucketPending", "Price updating", "No quote in the last two minutes. Entry, stop and target are shown.", pending) : ""}
       ${bucketBlock("bucketSkip", "Skipped", "No official calls were skipped today. A skip means price had already moved away from the fill.", skip)}
       ${notCalled.length ? bucketBlock("bucketNotCalled", "Not called", "No candidates were left unsent today.", notCalled) : ""}
       ${tracked.length ? bucketBlock("bucketTracked", "Tracked ideas", "No tracked ideas today. These were not posted to the Trade Desk channel.", tracked) : ""}

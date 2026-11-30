@@ -318,7 +318,7 @@
 #chip[hidden]{display:none!important}
 .st-official{display:inline-block;font:600 12px/1 var(--mono);letter-spacing:.04em;padding:4px 8px;border-radius:6px;border:1px solid var(--line2);color:var(--hi);background:var(--panel3)}
 .ct-subh{font:600 16px/1.3 var(--sans);color:var(--hi);margin:24px 0 8px}
-.ttl-health .stale{color:var(--short)}
+.ttl-health .stale{color:var(--text)} /* mobile batch 1: orange means short only */
 .st-up{background:var(--long-dim);color:var(--long)}
 /* round 4: Record tables stack into cards on phones; cumulative R chart */
 .only-stack{display:none}
@@ -345,3 +345,12 @@
   .ct-stack .hide-m{display:flex}
   .tbl-wrap:has(> .ct-stack){overflow:visible}
 }
+
+/* Mobile batch 1 (30 Nov 2026): header status chip replaces the always-on health strip */
+.ttl-health[hidden]{display:none}
+.ttl-hchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--muted);font:500 12px/1 var(--sans);cursor:pointer;white-space:nowrap;position:relative}
+.ttl-hchip::after{content:"";position:absolute;inset:-6px -2px}
+.ttl-hchip .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex-shrink:0}
+.ttl-hchip.live{color:var(--text)} .ttl-hchip.live .dot{background:var(--long)}
+.ttl-hchip:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+@media(max-width:380px){.ttl-clock .lbl{display:none}}
