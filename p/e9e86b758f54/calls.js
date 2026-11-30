@@ -143,49 +143,79 @@
     const a = c.rr != null ? Number(c.rr).toFixed(1) : null;
     return a ? a + " to 1" : "—";
   }
-  function card(c) {
+  /* Mobile batch 2 (30 Nov 2026): each call is one compact trading row. Coin and side, then entry, target and stop in
+     tabular numerals. The whole row is a <details> summary: tap it for the rationale, invalidation and history.
+     Enter now (yellow) still only ever comes from actionStatus, which gives it to Trade Desk channel calls only. */
+  const OPEN_IDS = new Set();
+  let TAB = (function () { try { return sessionStorage.getItem("ttl.ct.tab") || "open"; } catch { return "open"; } })();
+  function shortState(c, s, act) {
+    const k = (act && act.kind) || "";
+    if (c.status && c.status !== "open") {
+      const raw = String(c.status).toLowerCase();
+      return { t: ({ hit: "2R reached", target: "2R reached", stopped: "Stopped", stop: "Stopped", expired: "Timed out", void: "Not filled" })[raw] || raw, cls: raw === "hit" || raw === "target" ? "st-up" : raw === "stopped" || raw === "stop" ? "st-skipped" : "st-muted" };
+    }
+    if (k === "enter") return { t: "Enter now", cls: "st-enter" };
+    if (k === "skipped") return { t: "Skipped", cls: "st-muted" };
+    if (k === "not_called") return { t: "Not called", cls: "st-muted" };
+    if (k === "tracked") return { t: "Tracked", cls: "st-muted" };
+    return { t: "Open", cls: "st-wait" };
+  }
+  const sgnR = (v, d) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d) + "R";
+  function row(c) {
     const s = live(c), mid = fresh() ? midOf(c) : null;
     const act = window.TTL ? window.TTL.actionStatus(c, mid, { live: mid != null }) : (s.act || null);
-    const r = s.r == null ? "—" : `${s.r > 0 ? "+" : s.r < 0 ? "−" : ""}${Math.abs(s.r).toFixed(1)}R`;
     const ap = c.tier === "A+" || c.aPlus;
-    const soWhat = (act && act.kind !== "pending" && act.soWhat) || ""; /* batch 1: no per-card "no quote" note */
     const off = !!(act && act.official);
+    const resolved = c.status && c.status !== "open";
+    const st = shortState(c, s, act);
+    const soWhat = (act && act.kind !== "pending" && act.soWhat) || "";
     const badges = [
       ap ? `<span class="st st-testing" data-term="A+" data-tip="${esc(c.aPlusWhy || "Several independent checks lined up. Position size stays at the usual risk.")}">A+</span>` : "",
       c.weekend ? `<span class="st st-muted" data-term="Weekend" data-tip="The desk rule flags new Saturday or Sunday entries. The flag is informational.">Weekend</span>` : "",
       c.paper ? `<span class="st st-muted" data-tip="The setup is being logged on paper only.">Paper</span>` : ""
     ].join("");
     const coin = esc((c.coin || "").replace(/^xyz:/, ""));
-    const xyz = c.coin && c.coin.includes(":") ? '<span class="muted xs"> xyz</span>' : "";
-    const resolved = c.status && c.status !== "open";
-    const stCls = resolved ? (c.status === "hit" ? "st-up" : c.status === "stopped" ? "st-skipped" : "st-muted")
-      : (act && act.kind === "enter") ? "st-enter" : s.cls === "mut" ? "st-muted" : "st-wait";
+    const xyz = c.coin && c.coin.includes(":") ? '<span class="ct-xyz">xyz</span>' : "";
+    const side = String(c.side || "").toUpperCase();
+    const lastCell = resolved
+      ? `<div class="ct-c ct-now"><span class="k">Result</span><span class="v ${c.R > 0 ? "pos" : c.R < 0 ? "neg" : ""}">${c.R != null ? sgnR(Number(c.R), 2) : "—"}</span></div>`
+      : `<div class="ct-c ct-now"><span class="k">Now</span><span class="v">${mid != null ? px(mid) : "—"}</span></div>`;
+    const rNow = !resolved && s.r != null && mid != null ? `<span class="ct-r ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${sgnR(s.r, 1)}</span>` : "";
+    const when = esc(dayTime(off && act.sentAt ? act.sentAt : c.t)) + " UK";
+    const id = esc(c.id || (c.coin + "|" + c.side + "|" + c.t));
     const essay = `<div class="ct-meta">${btLine(c)}</div><div class="ct-meta">${liveLine(c)}</div><div class="ct-meta ct-wallets">${walletLine(c)}</div>${macroLine(c) ? `<div class="ct-meta ct-macro">${macroLine(c)}</div>` : ""}`;
-    return `<article class="ttl-card ttl-call-card${ap ? " is-aplus" : ""}">
-      <div class="top">
-        <div class="symrow"><span class="sym">${coin}${xyz}</span><span class="st st-${(c.side || "").toLowerCase()}">${esc(c.side)}</span>${badges}</div>
-        <div class="when">${off ? '<span class="st st-official">Channel call</span> ' : ""}${esc(dayTime(off && act.sentAt ? act.sentAt : c.t))} UK</div>
+    return `<details class="ct-row${st.cls === "st-enter" ? " is-enter" : ""}${ap ? " is-aplus" : ""}" data-id="${id}"${OPEN_IDS.has(c.id || (c.coin + "|" + c.side + "|" + c.t)) ? " open" : ""}>
+      <summary aria-label="${coin} ${esc(side.toLowerCase())}, ${esc(st.t)}. Tap for details.">
+        <div class="ct-id"><span class="sym">${coin}</span>${xyz}<span class="st st-${esc(side.toLowerCase())}">${esc(side === "LONG" ? "Long" : side === "SHORT" ? "Short" : side)}</span>${badges}</div>
+        <div class="ct-c"><span class="k">Entry</span><span class="v">${px(c.entry)}</span></div>
+        <div class="ct-c"><span class="k">Target</span><span class="v">${px(c.target)}</span></div>
+        <div class="ct-c"><span class="k">Stop</span><span class="v">${px(c.stop)}</span></div>
+        ${lastCell}
+        <div class="ct-state">${rNow}<span class="st ${st.cls}">${esc(st.t)}</span></div>
+        <div class="ct-when">${off ? "Channel call" : "Logged idea"} · ${when} · ${esc(rrTxt(c))}<span class="ct-chev" aria-hidden="true">›</span></div>
+      </summary>
+      <div class="ct-body">
+        <p class="ct-status-line">${esc(s.k)}</p>
+        ${soWhat ? `<p class="ttl-note">${esc(soWhat)}</p>` : ""}
+        <dl class="ct-dl">
+          <div><dt>Invalidation</dt><dd>${c.stop != null ? "Stop at " + px(c.stop) + " (−1R)" : "—"}</dd></div>
+          <div><dt>Target</dt><dd>${px(c.target)}${c.target2 != null ? ", then " + px(c.target2) : ""}</dd></div>
+          <div><dt>Reward to risk</dt><dd>${esc(rrTxt(c))}</dd></div>
+          ${!resolved && mid != null ? `<div><dt>Now / R</dt><dd>${px(mid)} · ${s.r == null ? "—" : sgnR(s.r, 1)}</dd></div>` : ""}
+        </dl>
+        <h4 class="ct-bh">History</h4>
+        ${callFacts(c, act, mid)}
+        <h4 class="ct-bh">Why this call</h4>
+        ${essay}
       </div>
-      <div class="levels">
-        <div><span class="k">Entry</span><span class="v num">${px(c.entry)}</span></div>
-        <div><span class="k">Stop</span><span class="v num">${px(c.stop)}</span></div>
-        <div><span class="k">Target</span><span class="v num">${px(c.target)}</span>${c.target2 != null ? `<span class="muted xs">then ${px(c.target2)}</span>` : ""}</div>
-        <div><span class="k">Reward to risk</span><span class="v num">${esc(rrTxt(c))}</span></div>
-        ${resolved ? `<div><span class="k">Result</span><span class="v num ${c.R > 0 ? "pos" : c.R < 0 ? "neg" : ""}">${c.R != null ? (c.R > 0 ? "+" : c.R < 0 ? "−" : "") + Math.abs(c.R).toFixed(2) + "R" : "—"}</span></div>`
-          : `<div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) + " · " + r : "—"}</span></div>`}
-      </div>
-      <div class="status"><span class="st ${stCls}">${esc(s.k)}</span></div>
-      ${callFacts(c, act, mid)}
-      ${soWhat ? `<p class="ttl-note">${esc(soWhat)}</p>` : ""}
-      <details class="ttl-more"><summary>Why this call: wallets, backtest, macro</summary>${essay}</details>
-    </article>`;
+    </details>`;
   }
-  function bucketBlock(id, title, note, items) {
-    const body = items.length
-      ? `<div class="ttl-call-grid">${items.map(card).join("")}</div>`
-      : `<div class="ttl-empty"><h3>${esc(title)}</h3><p>${esc(note)}</p></div>`;
-    return `<section class="ttl-bucket" id="${id}"><div class="ttl-h"><h2>${esc(title)} · ${items.length}</h2></div>${body}</section>`;
+  function group(id, title, note, items, opts) {
+    if (!items.length && !(opts && opts.always)) return "";
+    const body = items.length ? `${COLHEAD}<div class="ct-list">${items.map(row).join("")}</div>` : `<p class="ct-emptyline">${esc(note)}</p>`;
+    return `<section class="ttl-bucket ct-group" id="${id}"><div class="ttl-h"><h2>${esc(title)} · ${items.length}</h2></div>${body}</section>`;
   }
+  const COLHEAD = `<div class="ct-colhead" aria-hidden="true"><span>Call</span><span>Entry</span><span>Target</span><span>Stop</span><span>Now / result</span><span>Status</span><span></span></div>`;
 
   let REC = null;
   function recBits(x) {
@@ -285,6 +315,16 @@
       <div class="tbl-wrap"><table class="t ct-t ct-rec-t ct-stack"><thead><tr><th></th><th>Bucket</th><th class="r">Resolved</th><th class="r">Win (95%)</th><th class="r">Avg R net (95%)</th><th>Verdict</th></tr></thead><tbody><tr><td class="muted ct-rowhead" data-label="">All<span class="only-stack">: live calls</span></td><td class="hide-stack">live calls</td>${calCell(L.all)}</tr>${rows}</tbody></table></div>
       <p class="ct-foot">Win = net R above 0 after fees and slippage. Stop = −1R; same-candle tie counts as a stop. Timing, macro and crowding only count when they were frozen at the trigger. ${esc(rr)} ${esc(C.multipleTesting || "")}</p></div>`;
   }
+  function bindRows(el) {
+    if (el.dataset.ctBound) return; el.dataset.ctBound = "1";
+    el.addEventListener("toggle", (e) => { const d = e.target; if (!d.classList || !d.classList.contains("ct-row")) return; const id = d.getAttribute("data-id"); if (d.open) OPEN_IDS.add(id); else OPEN_IDS.delete(id); }, true);
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ct-tab]"); if (!b) return;
+      TAB = b.getAttribute("data-ct-tab"); try { sessionStorage.setItem("ttl.ct.tab", TAB); } catch { /* private mode */ }
+      el.querySelectorAll("[data-ct-tab]").forEach((x) => { const on = x === b; x.setAttribute("aria-selected", String(on)); x.classList.toggle("is-on", on); });
+      el.querySelectorAll(".ct-pane").forEach((p) => { p.hidden = p.getAttribute("data-pane") !== TAB; });
+    });
+  }
   function render() {
     const el = $("callsToday");
     if (!el) { const rec0 = $("callRecordMount"); if (rec0) rec0.innerHTML = (recordPanel() || "") + (calibrationPanel() || "") || `<div class="ttl-empty"><h3>Record unavailable</h3><p>The record file could not be reached.</p></div>`; return; }
@@ -309,14 +349,20 @@
     const offOpen = list.filter((c) => isOff(c) && c.status === "open").length;
     const qa = window.TTL && window.TTL.quoteAge ? window.TTL.quoteAge() : null;
     const head = `<div class="ttl-fresh">${esc(asof)}. ${offOpen} open channel call${offOpen===1?"":"s"}, ${act.length} marked enter now. ${qa != null && qa < 120e3 ? "Prices live." : "No live prices in the last two minutes, so nothing is marked enter now."}</div>`;
+    const openAll = act.concat(openB, skip), ideas = notCalled.concat(tracked);
+    if (!["open", "ideas", "resolved"].includes(TAB)) TAB = "open";
+    const tabBtn = (k, label, n) => `<button type="button" data-ct-tab="${k}" role="tab" aria-selected="${TAB === k}"${TAB === k ? ' class="is-on"' : ""}>${label} <span class="ct-n2">${n}</span></button>`;
+    const pane = (k, html) => `<div class="ct-pane" data-pane="${k}"${TAB === k ? "" : " hidden"}>${html}</div>`;
     el.innerHTML = `${head}${warn}
-      ${bucketBlock("bucketAct", "Enter now", "No channel call is inside its two-hour window and still close to its entry. Nothing to do right now.", act)}
-      ${openB.length ? bucketBlock("bucketOpen", "Open", "No official calls are still close to the fill after the two-hour window.", openB) : ""}
-      ${bucketBlock("bucketSkip", "Skipped", "No official calls were skipped today. A skip means price had already moved away from the fill.", skip)}
-      ${notCalled.length ? bucketBlock("bucketNotCalled", "Not called", "No candidates were left unsent today.", notCalled) : ""}
-      ${tracked.length ? bucketBlock("bucketTracked", "Tracked ideas", "No tracked ideas today. These were not posted to the Trade Desk channel.", tracked) : ""}
-      ${bucketBlock("bucketResolved", "Resolved", "Nothing has resolved in the last 48 hours.", resolved)}
-      <p class="ct-foot">Enter now is reserved for Trade Desk channel calls sent less than two hours ago, with price no more than 0.3R against the entry or 0.5R in its favour, on a quote under two minutes old. The stop is the invalidation (−1R). Each card shows its own reward to risk; the desk scores every call at +2R or the stop.</p>`;
+      <div class="ct-tabs" role="tablist" aria-label="Call status">${tabBtn("open", "Open", openAll.length)}${tabBtn("ideas", "Ideas", ideas.length)}${tabBtn("resolved", "Resolved", resolved.length)}</div>
+      ${pane("open", (act.length ? group("bucketAct", "Enter now", "", act) : `<p class="ct-emptyline ct-noact">No channel call is inside its two-hour window and still close to its entry. Nothing to do right now.</p>`)
+        + group("bucketOpen", "Open", "No official calls are still close to the fill after the two-hour window.", openB)
+        + group("bucketSkip", "Skipped", "No official calls were skipped today. A skip means price had already moved away from the fill.", skip, { always: true }))}
+      ${pane("ideas", (ideas.length ? group("bucketNotCalled", "Not called", "", notCalled) + group("bucketTracked", "Tracked ideas", "", tracked)
+        : `<p class="ct-emptyline">No tracked ideas today. These were not posted to the Trade Desk channel.</p>`))}
+      ${pane("resolved", group("bucketResolved", "Resolved", "Nothing has resolved in the last 48 hours.", resolved, { always: true }))}
+      <p class="ct-foot">Enter now is reserved for Trade Desk channel calls sent less than two hours ago, with price no more than 0.3R against the entry or 0.5R in its favour, on a quote under two minutes old. The stop is the invalidation (−1R). Each row shows its own reward to risk; the desk scores every call at +2R or the stop.</p>`;
+    bindRows(el);
     const rec = $("callRecordMount");
     if (rec) rec.innerHTML = (recordPanel() || "") + (calibrationPanel() || "") || `<div class="ttl-empty"><h3>No record yet</h3><p>The call record will appear here once calls have been scored.</p></div>`;
   }
