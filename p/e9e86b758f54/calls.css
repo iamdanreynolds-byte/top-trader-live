@@ -1,6 +1,6 @@
 /* ===== Calls today (separate module: calls.js / calls.json). Remove = delete these 2 files + the 3 tags in index.html ===== */
 #callsToday{margin:0 0 var(--s2)}
-.ct-card{border:1px solid var(--acc);border-left-width:4px;background:linear-gradient(180deg,rgba(255,214,10,.07),rgba(255,214,10,.015) 60%),var(--panel);box-shadow:0 0 0 1px rgba(255,214,10,.12),0 0 18px rgba(255,214,10,.08);padding:var(--s1) var(--s2) var(--s2)}
+.ct-card{border:1px solid var(--line);border-left-width:1px;background:var(--panel);box-shadow:none;padding:24px}
 .ct-card.ct-warn{color:var(--short);border-color:var(--short)}
 .ct-h{display:flex;align-items:baseline;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s1)}
 .ct-h h2{margin:0;font-size:var(--f16);color:var(--acc);letter-spacing:.5px;text-transform:uppercase}
@@ -43,7 +43,7 @@
 .ct-aplus{color:#07090C;background:var(--acc);border-color:var(--acc);border-style:solid}
 .ct-t tr.ct-aplus-row td{background:rgba(255,214,10,.08)}
 .ct-t tr.ct-aplus-row.ct-main td{box-shadow:inset 3px 0 0 var(--acc)}
-.ct-card.ct-record{margin-top:var(--s2);border-color:var(--line2);border-left-width:1px;background:var(--panel);box-shadow:none}
+.ct-card.ct-record{margin-top:var(--s2);border:1px solid var(--line);background:var(--panel);box-shadow:none;padding:24px}
 .ct-card.ct-record h2{color:var(--hi)}
 .ct-rec-tot{margin:0 0 var(--s1);font:600 var(--f13) var(--mono);color:var(--text)}
 .ct-rec-tier{color:var(--sub);font:500 var(--f11) var(--mono);margin:0 0 4px}

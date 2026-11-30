@@ -74,7 +74,7 @@
   }
 
   /* ---------- 2. scorecard chart ---------- */
-  const SCOL = { majority: GOLD, trend4h: CY, edge: "#B58CFF", copy: "#7FD1AE", aplus: IVORY, replay: GOLD };
+  const SCOL = { majority: "#E6EDF3", trend4h: "#8B9AAB", edge: "#6A7684", copy: "#AEB6BF", aplus: "#C5CDD6", replay: "#6A7684" };
   function lineChart(el, series, w) {
     const all = series.flatMap((s) => s.pts);
     if (!all.length) return `<div class="ag-ph">No resolved calls yet.</div>`;
@@ -93,8 +93,8 @@
       const pts = [[se.pts[0][0], 0], ...se.pts]; let d = `M${X(pts[0][0]).toFixed(1)} ${Y(0).toFixed(1)}`;
       for (let i = 1; i < pts.length; i++) d += ` H${X(pts[i][0]).toFixed(1)} V${Y(pts[i][1]).toFixed(1)}`;
       d += ` H${X(t1).toFixed(1)}`;
-      s += `<path d="${d}" fill="none" stroke="${se.col}" stroke-width="${se.replay ? 1.5 : 2.2}" ${se.replay ? 'stroke-dasharray="4 4" opacity=".55"' : ""}/>`;
-      const last = se.pts[se.pts.length - 1]; s += `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${se.col}"><title>${esc(se.label)}: ${R(last[1], 1)} after ${se.pts.length}</title></circle>`;
+      s += `<path d="${d}" fill="none" stroke="${se.col}" stroke-width="1.2" ${se.replay ? 'stroke-dasharray="4 4" opacity=".7"' : ""}/>`;
+      const last = se.pts[se.pts.length - 1]; const endCol = last[1] > 0 ? UP : last[1] < 0 ? BUR : se.col; s += `<circle cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="2.5" fill="${endCol}"><title>${esc(se.label)}: ${R(last[1], 1)} after ${se.pts.length}</title></circle>`;
     }
     return `<svg class="ag-chart" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}">${s}</svg>`;
   }
@@ -104,48 +104,98 @@
     const live = ser.filter((s) => !s.replay), rep = ser.find((s) => s.replay);
     const leg = live.map((s) => `<span class="${s.n ? "" : "muted"}"><i style="background:${s.col}"></i>${esc(s.label)} · ${s.n ? `${R(s.totR, 1)} (${s.n})` : "none resolved yet"}</span>`).join("");
     const repTxt = rep && rep.n ? ` For scale: the 90-day replay of the majority rule made ${R(rep.totR, 1)} over ${rep.n} calls (not drawn).` : "";
-    return box("agScore", "Desk scorecard", "cumulative net R per call type · live calls", `<div class="ag-leg">${leg}</div><div id="agScoreChart">${lineChart(null, live, w)}</div>`, "Net R per resolved call (2R-or-stop, 7-day timeout, after 0.12% costs); open calls are not counted. Samples under 30 calls are not proof." + repTxt);
+    return `<div class="ag-box" id="agScore">
+      <div class="ag-style-head">
+        <p class="ag-eye">Desk record · live calls</p>
+        <h3>Cumulative net R</h3>
+        <p class="ag-subline">Each series is net of a flat 0.12% cost, with a +2R target, a −1R stop and a seven-day timeout. Open calls are not counted.</p>
+      </div>
+      <div class="ag-chart-frame">${lineChart(null, live, w)}</div>
+      <div class="ag-leg">${leg}</div>
+      <p class="ag-foot">Samples under 30 resolved calls are not a basis for promotion or a cut.${esc(repTxt)}</p>
+    </div>`;
   }
 
-  /* ---------- 3. style map ---------- */
-  const STC = { scalper: CY, swing: GOLD, position: IVORY, mixed: GREY };
+  /* ---------- 3. style map (grouped table, Apollo rhythm) ---------- */
+  const STYLE_ORDER = [
+    { key: "position", eye: "Position", hold: "Median hold longer than seven days" },
+    { key: "swing", eye: "Swing", hold: "Median hold of one to seven days" },
+    { key: "mixed", eye: "Mixed", hold: "A book that sits in more than one holding habit" },
+    { key: "scalper", eye: "Scalper", hold: "Median hold under 24 hours" },
+    { key: "daily-flow", eye: "Daily flow", hold: "Intraday to daily flow" }
+  ];
+  function styleName(raw) {
+    const s = String(raw || "");
+    if (!s || /^whale_?0x/i.test(s) || /^0x[0-9a-f]/i.test(s)) {
+      const short = s.replace(/^whale_/, "").slice(0, 6);
+      return short ? "Wallet " + short : "Wallet";
+    }
+    return s;
+  }
+  function holdLabel(h) {
+    h = Number(h);
+    if (!Number.isFinite(h)) return "—";
+    if (h >= 48) return (h / 24).toFixed(1).replace(/\.0$/, "") + "d";
+    return h.toFixed(1).replace(/\.0$/, "") + "h";
+  }
   function styleMap(w) {
     const st = G.styles || {};
-    if (!st.ready || !(st.pts || []).length) return box("agStyle", "Whale style map", "hold time vs win rate", `<div class="ag-ph">${st.ready ? "No profiles to plot yet." : (esc(st.note || "Whale profiling in progress.") )}</div>`);
-    const P = st.pts, H = 260, pl = 34, pr = 12, pt = 12, pb = 26;
-    const lx0 = Math.log10(0.5), lx1 = Math.log10(3000);
-    const X = (h) => pl + (Math.log10(Math.max(0.5, Math.min(3000, h))) - lx0) / (lx1 - lx0) * (w - pl - pr), Y = (v) => pt + (100 - v) / 100 * (H - pt - pb);
-    const mx = Math.max(...P.map((p) => Math.abs(p.pnl)), 1), rad = (p) => 4 + 16 * Math.sqrt(Math.abs(p.pnl) / mx);
-    let s = "";
-    for (const v of [25, 50, 75, 100]) s += `<line x1="${pl}" x2="${w - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 50 ? "#3a4250" : LINE}"/><text x="${pl - 4}" y="${Y(v) + 3}" text-anchor="end">${v}%</text>`;
-    for (const [h, l] of [[1, "1h"], [24, "1d"], [168, "1w"], [720, "1mo"]]) s += `<line x1="${X(h)}" x2="${X(h)}" y1="${pt}" y2="${H - pb}" stroke="${LINE}" stroke-dasharray="2 3"/><text x="${X(h)}" y="${H - 8}" text-anchor="middle">${l}</text>`;
-    /* Region names live in the legend (scalper / swing / position) so they do not collide with bubbles. */
-    const niceName = (w) => {
-      const raw = String(w || "");
-      if (/^whale_?0x/i.test(raw) || /^0x[0-9a-f]/i.test(raw)) return "";
-      return raw;
-    };
-    const sorted = [...P].sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
-    const placed = [];
-    for (const p of sorted) {
-      const c = STC[p.style] || GREY, x = X(p.holdH), y = Y(p.win), r = rad(p);
-      const addr = String(p.w || "");
-      const isAddr = /^whale_?0x/i.test(addr) || /^0x[0-9a-f]/i.test(addr);
-      const label = niceName(p.w);
-      const tip = (label || (isAddr ? "Wallet " + addr.replace(/^whale_/, "").slice(0, 8) : addr)) + (p.tier ? " (" + p.tier + ")" : "") + " · hover for the short address · " + (p.styleRaw || p.style || "") + " · median hold " + (p.holdH >= 48 ? (p.holdH / 24).toFixed(1) + "d" : p.holdH.toFixed(1) + "h") + " · win " + p.win + "% · 90d PnL " + usd(p.pnl) + (isAddr ? " · " + addr.replace(/^whale_/, "") : "");
-      let lab = "";
-      if (label) {
-        const lx = x + r + 3, ly = y + 3;
-        const hit = placed.some((q) => Math.abs(q.x - lx) < 46 && Math.abs(q.y - ly) < 11);
-        if (!hit) {
-          placed.push({ x: lx, y: ly });
-          lab = `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" class="lbl">${esc(label)}</text>`;
-        }
-      }
-      s += `<g style="cursor:pointer"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${p.pnl >= 0 ? c : "none"}" fill-opacity=".28" stroke="${c}" stroke-width="1.5"/>${lab}<title>${esc(tip)}</title></g>`;
+    const generated = st.generated || "";
+    if (!st.ready || !(st.pts || []).length) {
+      return `<div class="ag-box ag-style-box" id="agStyle">
+        <div class="ag-style-head">
+          <p class="ag-eye">Graded wallets</p>
+          <h3>How they typically hold</h3>
+          <p class="ag-subline">Profiles appear here once a 90-day sample of public fills is ready.</p>
+        </div>
+        <div class="ag-ph">${st.ready ? "No profiles to show yet." : esc(st.note || "Wallet profiling is still running.")}</div>
+      </div>`;
     }
-    const leg = Object.entries(STC).map(([k, c]) => `<span><i class="dot" style="background:${c}"></i>${k}${k === "scalper" ? " (<24h)" : k === "swing" ? " (1–7d)" : k === "position" ? " (>7d)" : ""}</span>`).join("") + `<span><i class="dot" style="border:1.5px solid ${GREY};background:none"></i>hollow = 90d loss</span>`;
-    return box("agStyle", "Whale style map", `${P.length} graded wallets · profiled ${esc(st.generated || "")} UK`, `<div class="ag-leg">${leg}</div><svg class="ag-chart" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}">${s}</svg>`, esc(st.note || ""));
+    const P = st.pts;
+    const groups = {};
+    for (const row of P) {
+      const k = String(row.style || row.styleRaw || "mixed").toLowerCase();
+      (groups[k] || (groups[k] = [])).push(row);
+    }
+    const used = STYLE_ORDER.filter((g) => (groups[g.key] || []).length);
+    for (const k of Object.keys(groups)) if (!used.some((g) => g.key === k)) used.push({ key: k, eye: k, hold: "" });
+    let body = "";
+    let n = 0;
+    for (const gdef of used) {
+      n += 1;
+      const rows = (groups[gdef.key] || []).slice().sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl));
+      const tr = rows.map((p) => {
+        const cls = p.pnl > 0 ? "pos" : p.pnl < 0 ? "neg" : "";
+        const tip = styleName(p.w) + (p.tier ? " · " + p.tier : "") + " · median hold " + holdLabel(p.holdH) + " · win " + p.win + "% · 90-day PnL " + usd(p.pnl) + (p.closes != null ? " · " + p.closes + " closes" : "");
+        return `<tr title="${esc(tip)}">
+          <td class="name">${esc(styleName(p.w))}${p.tier ? `<span class="tier">${esc(p.tier)}</span>` : ""}</td>
+          <td class="num">${esc(holdLabel(p.holdH))}</td>
+          <td class="num">${esc(String(p.win)) + "%"}</td>
+          <td class="num ${cls}">${esc(usd(p.pnl))}</td>
+          <td class="num hide-m">${p.closes != null ? esc(String(p.closes)) : "—"}</td>
+        </tr>`;
+      }).join("");
+      body += `<section class="ag-style-group">
+        <p class="ag-eye">${String(n).padStart(2, "0")} · ${esc(gdef.eye)} · ${rows.length} wallet${rows.length === 1 ? "" : "s"}${gdef.hold ? " · " + esc(gdef.hold) : ""}</p>
+        <div class="tbl-wrap"><table class="ag-style-t">
+          <thead><tr><th>Wallet</th><th class="num">Hold</th><th class="num">Win rate</th><th class="num">90-day PnL</th><th class="num hide-m">Closes</th></tr></thead>
+          <tbody>${tr}</tbody>
+        </table></div>
+      </section>`;
+    }
+    const pair = `<div class="ag-pair">
+      <div><p class="ag-eye">What this shows</p><p>Each wallet is grouped by the median hold time of its closed trades over up to 90 days of public Hyperliquid fills. Win rate and 90-day PnL describe that sample, including books that lost money in the period.</p></div>
+      <div><p class="ag-eye">How to read it</p><p>Use the groups to see whether a book typically scales in and out within a day, swings for a few days, or holds for weeks. The figures are a recent sample of closed trades, and they do not say what to copy or how large to trade.</p></div>
+    </div>`;
+    const asof = generated ? "Profiled " + esc(generated) + " UK" : "";
+    return `<div class="ag-box ag-style-box" id="agStyle">
+      <div class="ag-style-head">
+        <p class="ag-eye">Graded wallets · ${P.length} books${asof ? " · " + asof : ""}</p>
+        <h3>How they typically hold</h3>
+        <p class="ag-subline">Grouped by typical hold time. Win rate and 90-day PnL sit beside each name so the recent sample is easy to scan.</p>
+      </div>
+      ${body}${pair}
+    </div>`;
   }
 
   /* ---------- 4. rules vs R ---------- */

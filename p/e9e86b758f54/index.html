@@ -10,21 +10,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="theme.css?v=6">
+  <link rel="stylesheet" href="theme.css?v=7">
   <link rel="stylesheet" href="styles.css?v=10">
   <link rel="stylesheet" href="ux.css?v=1">
-  <link rel="stylesheet" href="board.css?v=4">
+  <link rel="stylesheet" href="board.css?v=5">
 </head>
 <body>
 <main id="main" class="ttl-app ttl-page">
   <header class="ttl-page-head enter">
-    <p class="ttl-kicker" id="homeKicker"><span class="dot"></span><span class="lead">Smart money now</span></p>
+    <p class="ttl-kicker" id="homeKicker"></p>
+    <p class="ttl-intro">We follow a graded book of on-chain traders and publish official Trade Desk channel calls, each with an entry, stop and target, and a public record of how those calls resolve.</p>
     <h1 id="homeHeadline">Loading the latest wallet read…</h1>
-    <p class="ttl-lede" id="homeLede">What the graded wallets are doing, and whether any desk call is still near a fill.</p>
+    <p class="ttl-lede" id="homeLede">The headline will show how that book is positioned, and whether any official call is still close to its fill.</p>
   </header>
   <section class="ttl-cmd" id="homeBoard" aria-label="Command board">
     <div class="hero-row">
-      <article class="ttl-card ttl-card-accent ttl-call-hero" id="homeLiveCall"><span class="sk" style="width:40%;height:18px"></span></article>
+      <article class="ttl-card ttl-call-hero" id="homeLiveCall"><span class="sk" style="width:40%;height:18px"></span></article>
       <article class="ttl-card" id="homeRegime"><span class="sk" style="width:30%;height:14px"></span></article>
     </div>
     <div class="lower">
@@ -35,12 +36,12 @@
   </section>
   <footer class="ttl-foot">
     <span>NFA · not financial advice. Public Hyperliquid data, read in your browser. Times are UK.</span>
-    <span>Desk and Grok $200 bot only.</span>
+    <span>Desk data only on this page. The public experiment book sits under Systems, in Experiments.</span>
   </footer>
 </main>
   <script src="data-sources.js?v=3"></script>
-  <script src="shell.js?v=6"></script>
-  <script src="core.js?v=4"></script>
-  <script src="home.js?v=6"></script>
+  <script src="shell.js?v=7"></script>
+  <script src="core.js?v=5"></script>
+  <script src="home.js?v=7"></script>
 </body>
 </html>

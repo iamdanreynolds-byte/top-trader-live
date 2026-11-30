@@ -10,24 +10,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=6">
+<link rel="stylesheet" href="theme.css?v=7">
   <link rel="stylesheet" href="styles.css?v=10">
   <link rel="stylesheet" href="heatmap.css?v=2">
   <link rel="stylesheet" href="edge.css?v=3">
   <link rel="stylesheet" href="copy.css?v=4">
-  <link rel="stylesheet" href="calls.css?v=8">
+  <link rel="stylesheet" href="calls.css?v=9">
   <link rel="stylesheet" href="layout.css?v=2">
-  <link rel="stylesheet" href="glance.css?v=3">
+  <link rel="stylesheet" href="glance.css?v=4">
   <link rel="stylesheet" href="ux.css?v=1">
-  <link rel="stylesheet" href="board.css?v=4">
+  <link rel="stylesheet" href="board.css?v=5">
 </head>
 
 <body>
 <main id="main" class="ttl-app ttl-page">
   <header class="ttl-page-head enter">
-    <p class="ttl-kicker" id="systemsKicker"><span class="dot"></span><span class="lead">System status</span></p>
-    <h1 id="systemsHeadline">Does the desk actually pay?</h1>
-    <p class="ttl-lede" id="systemsLede">Live scorecards, rules versus R, the edge engine, backtests, and the public Grok $200 bot. Samples under 30 resolved calls are not proof. Desk and bot only.</p>
+    <p class="ttl-kicker" id="systemsKicker">System status</p>
+    <h1 id="systemsHeadline">How the live book is scoring so far</h1>
+    <p class="ttl-lede" id="systemsLede">Live scorecards, rules versus R, the edge engine and backtests. A lane is only labelled proven after 30 independent resolved calls and a 95% confidence interval of average net R that sits above zero. The public experiment book is kept under Experiments.</p>
   </header>
 
   <div id="movedNote" class="movednote" hidden></div>
@@ -38,7 +38,7 @@
       <button type="button" data-panel="panelScore">Scorecard</button>
       <button type="button" data-panel="panelRules">Rules vs R</button>
       <button type="button" data-panel="panelEdge">Edge</button>
-      <button type="button" data-panel="panelBot">Grok bot</button>
+      <button type="button" data-panel="panelBot">Experiments</button>
       <button type="button" data-panel="panelHealth">Health</button>
     </div>
 
@@ -88,6 +88,12 @@
     </div>
 
     <div class="ttl-panel" id="panelBot" style="margin-top:18px">
+      <header class="ttl-page-head" style="margin:0 0 20px">
+        <p class="ttl-kicker">Experiments</p>
+        <h2 style="margin:0 0 8px;font:600 24px/1.2 var(--sans);letter-spacing:-.03em;color:var(--hi)">Public experiment book</h2>
+        <p class="ttl-lede">A small public account traded by a fixed 4-hour system, shown here as an experiment rather than as part of the desk record. This page can only read it. It cannot place orders.</p>
+      </header>
+
       <div id="botKpis" class="kpis"><p class="loading">Loading the bot's account…</p></div>
       <div class="ttl-grid-2 bot-grid">
         <div>
@@ -137,17 +143,17 @@
   </div>
   <footer class="ttl-foot">
     <span>NFA · not financial advice. Public Hyperliquid data, read in your browser. Times are UK.</span>
-    <span>Desk and Grok $200 bot only.</span>
+    <span>Desk record on this page. The public experiment book is under Experiments.</span>
   </footer>
 </main>
   <script src="data-sources.js?v=3"></script>
-  <script src="shell.js?v=6"></script>
-  <script src="core.js?v=4"></script>
-  <script src="systems-board.js?v=3"></script>
-  <script src="app.js?v=19"></script>
-  <script src="glance.js?v=4"></script>
+  <script src="shell.js?v=7"></script>
+  <script src="core.js?v=5"></script>
+  <script src="systems-board.js?v=4"></script>
+  <script src="app.js?v=20"></script>
+  <script src="glance.js?v=5"></script>
   <script src="edge.js?v=4"></script>
   <script src="copy.js?v=5"></script>
-  <script src="heatmap.js?v=3"></script>
+  <script src="heatmap.js?v=4"></script>
 </body>
 </html>

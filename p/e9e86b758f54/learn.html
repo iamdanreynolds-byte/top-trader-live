@@ -10,24 +10,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=6">
+<link rel="stylesheet" href="theme.css?v=7">
   <link rel="stylesheet" href="styles.css?v=10">
   <link rel="stylesheet" href="heatmap.css?v=2">
   <link rel="stylesheet" href="edge.css?v=3">
   <link rel="stylesheet" href="copy.css?v=4">
-  <link rel="stylesheet" href="calls.css?v=8">
+  <link rel="stylesheet" href="calls.css?v=9">
   <link rel="stylesheet" href="layout.css?v=2">
-  <link rel="stylesheet" href="glance.css?v=3">
+  <link rel="stylesheet" href="glance.css?v=4">
   <link rel="stylesheet" href="ux.css?v=1">
-  <link rel="stylesheet" href="board.css?v=4">
+  <link rel="stylesheet" href="board.css?v=5">
 </head>
 
 <body>
 <main id="main" class="ttl-app ttl-page">
   <header class="ttl-page-head enter">
-    <p class="ttl-kicker"><span class="dot"></span>Learn</p>
-    <h1>How to read the desk, in plain English.</h1>
-    <p class="ttl-lede">Terms first, then this week's lessons. Nothing here is advice. Numbers come straight from public data.</p>
+    <p class="ttl-kicker">Learn</p>
+    <h1>How to read the desk</h1>
+    <p class="ttl-lede">Terms first, then this week's lessons. Nothing here is advice. The numbers come from public Hyperliquid data and the desk's own scored record.</p>
   </header>
 
   <section class="ttl-sec enter enter-2">
@@ -41,23 +41,23 @@
       <details open><summary>Lean</summary><p>Which side most of the graded traders holding a coin are on, counted as weighted votes across every venue. CORE traders vote 2, REVIEW 1, DEMOTED 0.5. Nobody is removed: a weaker grade just votes less.</p></details>
       <details><summary>Agreement</summary><p>Share of that weight on the leading side. A call needs 65%+ from at least 3 wallets; 80%+ is flagged as crowded (squeeze risk).</p></details>
       <details><summary>CORE / REVIEW / DEMOTED</summary><p>The grade of each trader from our weekly re-check of their record (profit, drawdown, consistency). UNVERIFIED = self-reported by an exchange and not yet backed by 28 days of our own history.</p></details>
-      <details><summary>4-hour trend</summary><p>EMA 9 above EMA 20 with price above the 200 EMA = up (mirror = down). The call only fires when trend and lean agree.</p></details>
-      <details><summary>OI read</summary><p>Open interest vs price over 4 hours: OI up + price up = new longs, OI up + down = new shorts, OI down + up = shorts covering, OI down + down = longs closing.</p></details>
+      <details><summary>4-hour trend</summary><p>The 4-hour stack is treated as up when the 9-period EMA is above the 20-period EMA and price is above the 200-period EMA, and down when those conditions are mirrored. A majority call is only logged when this trend agrees with the lean.</p></details>
+      <details><summary>OI read</summary><p>A common heuristic on futures over a 4-hour window: a rise in open interest with a rise in price is often read as new longs, a rise in open interest with a fall in price as new shorts, a fall in open interest with a rise in price as shorts covering, and a fall in both as longs closing. These are rules of thumb. Open interest and price together cannot prove which participants opened or closed.</p></details>
       <details><summary>R</summary><p>Multiples of the risk to the stop. Stop = −1R, target = +2R. Net R on the scorecard is after a flat 0.12% cost and only counts resolved calls (hit target, hit stop, or 7-day timeout).</p></details>
-      <details><summary>Entry status</summary><p>Enter now near X = price is still near the fill (within the chase gate: no more than half the stop distance in favour, and no more than a full stop against). Skipped: price ran from entry = not actionable — do not rest a limit and wait.</p></details>
+      <details><summary>Entry status</summary><p>Enter now is reserved for an official Trade Desk channel call, still close to the fill against the original entry-to-stop risk (no more than half that risk in favour, and no more than a full stop against), sent less than about two hours ago, and only when a live price is available. After that window an official call stays Open if price has not run, or Skipped if it has. Ideas that were not sent to the channel are listed as tracked ideas or as not called.</p></details>
       <details><summary>Order flow</summary><p>Taker buys minus sells (CVD). Momentum = aggression + price moving. Absorption = heavy aggression, price stuck. Exhaustion = a big move with aggression fading.</p></details>
-      <details><summary>A+</summary><p>A confluence flag: several independent checks line up. It is not a reason to size up. Risk stays at the usual rule.</p></details>
-      <details><summary>Grok $200 bot</summary><p>A small public account traded by a fixed 4-hour system, with a hard cap of two open trades and a reduce-only stop. This site can only read it. It cannot place orders.</p></details>
+      <details><summary>A+</summary><p>A confluence flag, used when several independent checks line up. Position size stays at the usual risk.</p></details>
+      <details><summary>Public experiment book</summary><p>A small public account traded by a fixed 4-hour system, with a hard cap of two open trades and a reduce-only stop. It is kept under Systems, in Experiments. This site can only read it. It cannot place orders.</p></details>
     </div>
   </section>
   <footer class="ttl-foot">
     <span>NFA · not financial advice. Public Hyperliquid data, read in your browser. Times are UK.</span>
-    <span>Desk and Grok $200 bot only.</span>
+    <span>Desk terms and public data only.</span>
   </footer>
 </main>
   <script src="data-sources.js?v=3"></script>
-  <script src="shell.js?v=6"></script>
-  <script src="core.js?v=4"></script>
-  <script src="glance.js?v=4"></script>
+  <script src="shell.js?v=7"></script>
+  <script src="core.js?v=5"></script>
+  <script src="glance.js?v=5"></script>
 </body>
 </html>
