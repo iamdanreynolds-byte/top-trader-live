@@ -2,7 +2,8 @@
    Reads calls.json (box: live_site_notes/calls_today.py, snapshot schedule) from the free data host, then the bundled copy.
    Each call shows the rule's cached backtest (n, win, avg R, verdict), the live running record, and graded wallets on that side (grade + 30d PnL).
    The three old gates (weekend / PAPER / trend) are flags, not blocks: every logged call is a call.
-   Live price check against HL mids so an open call that has already run to target/stop is flagged "at last price".
+   Round 3 (30 Nov 2026): status comes from the desk scorer only (calls.json, first passage on 5m candles); the last price never resolves a call.
+   Every open Trade Desk channel call shows until resolved, whatever day it was sent. Enter now needs a quote under two minutes old.
    Shows coin, side, entry (fill), stop, target, status and R of the call only. Never his sizes, $ PnL, leverage, liquidation prices or addresses.
    No-limit rule (29 Nov 2026): if price is still near the fill (chase gate) the status is "Enter now near X"; otherwise "Skipped: price ran from entry". Never "wait for zone".
    Fails closed: unreachable/stale data shows a warning, never old calls as current. Remove = delete calls.js, calls.css and the 3 tags in index.html. */
@@ -22,10 +23,10 @@
     return null;
   }
   async function getMids() {
-    const post = async (body) => { try { const r = await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return r.ok ? await r.json() : null; } catch { return null; } };
-    const [m, x] = await Promise.all([post({ type: "allMids" }), post({ type: "allMids", dex: "xyz" })]);
-    if (m || x) mids = { ...mids, ...(m || {}), ...(x || {}) };
+    if (window.TTL && window.TTL.fetchMids) { await window.TTL.fetchMids(mids); return; }
+    mids = {};
   }
+  const fresh = () => !!(window.TTL && window.TTL.quoteFresh && window.TTL.quoteFresh());
   function midOf(c) {
     if (window.TTL) return window.TTL.midOf(c, mids);
     const keys = [c.coin, String(c.coin || "").replace(/^xyz:/, "")];
@@ -33,12 +34,13 @@
     return null;
   }
   function live(c) {
-    if (c.status !== "open") return { k: c.status === "hit" ? "HIT TARGET" : c.status === "stopped" ? "STOPPED" : "EXPIRED", cls: c.status === "hit" ? "ok" : c.status === "stopped" ? "bad" : "mut", r: c.R };
-    const m = midOf(c);
-    const d = c.side === "LONG" ? 1 : -1, risk = Math.abs((c.entry || m || 0) - (c.stop || 0)) || 1;
-    const nowR = m != null ? d * (m - c.entry) / risk : null;
-    if (m != null && c.target != null && d * (m - c.target) >= 0) return { k: "HIT TARGET (at last price)", cls: "ok", r: nowR };
-    if (m != null && c.stop != null && d * (c.stop - m) >= 0) return { k: "STOPPED (at last price)", cls: "bad", r: nowR };
+    if (c.status !== "open") {
+      const a = window.TTL ? window.TTL.actionStatus(c, null, {}) : null;
+      return { k: a ? a.label : String(c.status), cls: c.status === "hit" ? "ok" : c.status === "stopped" ? "bad" : "mut", r: c.R, act: a };
+    }
+    const m = fresh() ? midOf(c) : null;
+    const d = c.side === "LONG" ? 1 : -1, risk = Math.abs((c.entry || 0) - (c.stop || 0));
+    const nowR = m != null && risk ? d * (m - c.entry) / risk : null;
     const act = window.TTL ? window.TTL.actionStatus(c, m, { live: m != null }) : null;
     if (act && act.kind === "enter") return { k: act.label, cls: "ok", r: nowR, act };
     if (act && act.kind === "skipped") return { k: act.label, cls: "mut", r: nowR, act };
@@ -101,7 +103,7 @@
   function bucketOf(c) {
     const s = live(c);
     const k = (s.act && s.act.kind) || "";
-    if (/HIT TARGET|STOPPED|EXPIRED/i.test(s.k) || (c.status && c.status !== "open")) return "resolved";
+    if (c.status && c.status !== "open") return "resolved";
     if (k === "enter") return "act";
     if (k === "open") return "open";
     if (k === "pending") return "pending";
@@ -120,23 +122,33 @@
     });
   }
   function callFacts(c, act, mid) {
-    const sent = (act && act.sentAt) || c.sentAt || c.t;
+    const official = !!(act && act.official);
+    const sent = official ? ((act && act.sentAt) || c.sentAt || c.t) : c.t;
     const bits = [];
     if (sent) {
       const age = window.TTL && window.TTL.ago ? window.TTL.ago(sent) : "";
-      bits.push("Sent " + (age && age !== "now" ? age + " ago" : "just now") + " (" + tK.format(new Date(sent)) + " UK)");
+      bits.push((official ? "Sent to the channel " : "Logged ") + (age && age !== "now" ? age + " ago" : "just now") + " (" + dayTime(sent) + " UK)");
     }
     if (c.entry != null) bits.push("Original entry " + px(c.entry));
-    bits.push("Current price " + (mid != null ? px(mid) : "waiting on a live quote"));
+    if (c.status === "open") bits.push(mid != null ? "Current price " + px(mid) : "No price quote in the last two minutes");
     if (c.stop != null) bits.push("Invalidation " + px(c.stop));
     return `<p class="ttl-call-meta">${esc(bits.join(". ") + ".")}</p>`;
   }
+  function dayTime(ms) {
+    const d = new Date(ms);
+    return dayK.format(d) === dayK.format(new Date()) ? tK.format(d) : wdK.format(d) + " " + tK.format(d);
+  }
+  function rrTxt(c) {
+    const a = c.rr != null ? Number(c.rr).toFixed(1) : null;
+    return a ? a + " to 1" : "—";
+  }
   function card(c) {
-    const s = live(c), mid = midOf(c);
+    const s = live(c), mid = fresh() ? midOf(c) : null;
     const act = window.TTL ? window.TTL.actionStatus(c, mid, { live: mid != null }) : (s.act || null);
     const r = s.r == null ? "—" : `${s.r > 0 ? "+" : s.r < 0 ? "−" : ""}${Math.abs(s.r).toFixed(1)}R`;
     const ap = c.tier === "A+" || c.aPlus;
-    const soWhat = (act && act.soWhat) || (c.status !== "open" ? ("Resolved: " + s.k.toLowerCase() + ".") : "");
+    const soWhat = (act && act.soWhat) || "";
+    const off = !!(act && act.official);
     const badges = [
       ap ? `<span class="st st-testing" data-term="A+" data-tip="${esc(c.aPlusWhy || "Several independent checks lined up. Position size stays at the usual risk.")}">A+</span>` : "",
       c.weekend ? `<span class="st st-muted" data-term="Weekend" data-tip="The desk rule flags new Saturday or Sunday entries. The flag is informational.">Weekend</span>` : "",
@@ -149,18 +161,19 @@
     return `<article class="ttl-card ttl-call-card${ap ? " is-aplus" : ""}">
       <div class="top">
         <div class="symrow"><span class="sym">${coin}${xyz}</span><span class="st st-${(c.side || "").toLowerCase()}">${esc(c.side)}</span>${badges}</div>
-        <div class="when">${esc(tK.format(new Date(c.t)))} UK</div>
+        <div class="when">${off ? '<span class="st st-official">Channel call</span> ' : ""}${esc(dayTime(off && act.sentAt ? act.sentAt : c.t))} UK</div>
       </div>
       <div class="levels">
         <div><span class="k">Entry</span><span class="v num">${px(c.entry)}</span></div>
         <div><span class="k">Stop</span><span class="v num">${px(c.stop)}</span></div>
-        <div><span class="k">Target</span><span class="v num">${px(c.target)}</span></div>
-        <div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) : "—"} · ${r}</span></div>
+        <div><span class="k">Target</span><span class="v num">${px(c.target)}${c.target2 != null ? ` <span class="muted xs">then ${px(c.target2)}</span>` : ""}</span></div>
+        <div><span class="k">Reward to risk</span><span class="v num">${esc(rrTxt(c))}</span></div>
+        <div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) + " · " + r : "No quote"}</span></div>
       </div>
       <div class="status"><span class="st ${stCls}">${esc(s.k)}</span></div>
       ${callFacts(c, act, mid)}
       ${soWhat ? `<p class="ttl-note">${esc(soWhat)}</p>` : ""}
-      <details class="ttl-more"><summary>Thesis, wallets and backtest</summary>${essay}</details>
+      <details class="ttl-more"><summary>Why this call: wallets, backtest, macro</summary>${essay}</details>
     </article>`;
   }
   function bucketBlock(id, title, note, items) {
@@ -181,18 +194,26 @@
   function recordPanel() {
     const R = REC;
     if (!R || !R.totals) return "";
-    const t = R.totals;
-    const sR = (v) => v == null ? "—" : (v > 0 ? "+" : "") + Number(v).toFixed(1);
-    const weeks = (R.weeks || []).slice().reverse().map((w) => {
-      const tiers = Object.entries(w.byTier || {}).map(([k, v]) => `${esc(k)} ${v.n}`).join(", ");
-      return `<tr><td>${esc(w.label || w.week)}</td><td class="r">${w.n||0}</td><td class="r">${w.closed||0}</td><td class="r">${w.closed?esc(String(w.win))+"%":"—"}</td><td class="r ${w.totalR>0?"pos":w.totalR<0?"neg":""}">${w.closed?sR(w.totalR):"—"}</td><td class="hide-m">${esc(tiers)}</td></tr>`;
+    const t = R.totals, B = R.bench || {};
+    const sR = (v, d = 2) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Number(v)).toFixed(d);
+    const weeks = (R.weeks || []).slice().reverse().map((w) =>
+      `<tr><td>${esc(w.week)}</td><td class="r">${w.n||0}</td><td class="r">${w.closed||0}</td><td class="r">${w.closed && w.win != null ? esc(String(w.win))+"%":"—"}</td><td class="r ${w.totalR>0?"pos":w.totalR<0?"neg":""}">${w.closed?sR(w.totalR):"—"}</td></tr>`).join("");
+    const calls = (R.calls || []).slice().reverse().map((x) => {
+      const st = { hit: "2R reached", stopped: "Stopped", expired: "Timed out", void: "Not filled", open: "Open" }[x.status] || x.status;
+      return `<tr><td>${esc(dayTime(x.sentAt))}</td><td><b>${esc(x.coin)}</b> <span class="st st-${esc(String(x.side).toLowerCase())}">${esc(x.side)}</span></td><td>${esc(st)}</td><td class="r ${x.R>0?"pos":x.R<0?"neg":""}">${x.R != null ? sR(x.R) + "R" : "—"}</td></tr>`;
     }).join("");
-    const tierL = Object.entries(R.byTier || {}).map(([k, v]) => `<div class="ct-rec-tier"><b>${esc(k)}</b> ${esc(recBits(v))}</div>`).join("");
+    const bRow = (b, name) => !b ? "" : `<tr><td>${esc(name || b.label)}</td><td class="r">${b.closed != null ? b.closed : b.n}</td><td class="r">${b.avgR != null ? sR(b.avgR) : "—"}</td><td class="r">${b.pf != null ? Number(b.pf).toFixed(2) : "—"}</td><td class="r">${b.maxDD != null ? sR(b.maxDD, 1) + "R" : "—"}</td><td class="r">${b.maxLossStreak != null ? b.maxLossStreak : "—"}</td><td class="r hide-m">${b.rolling10 != null ? sR(b.rolling10) : "—"}</td></tr>`;
+    const bench = `<div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th>Benchmark</th><th class="r">Resolved</th><th class="r">Avg R</th><th class="r">Profit factor</th><th class="r">Worst drawdown</th><th class="r">Losing streak</th><th class="r hide-m">Last 10 avg</th></tr></thead><tbody>
+      ${bRow(B.posted, "Posted channel calls")}${bRow(B.ideas, "All logged ideas (live)")}${bRow(B.baseline, "4-hour trend flips (backtest, " + ((B.baseline && B.baseline.asOf) || "") + ")")}</tbody></table></div>`;
     const at = R.at ? tK.format(new Date(R.at)) + " UK" : "";
-    return `<div class="ct-card ct-record" id="callRecord"><div class="ct-h"><h2>Call record</h2><span class="ct-sub">R only · by week and tier${at ? " · updated " + esc(at) : ""}</span></div>
-      <p class="ct-rec-tot">${esc(recBits(t))}</p>${tierL}
-      ${(R.weeks||[]).length ? `<div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th>Week (UK)</th><th class="r">Calls</th><th class="r">Closed</th><th class="r">Win</th><th class="r">Total R</th><th class="hide-m">Tiers</th></tr></thead><tbody>${weeks}</tbody></table></div>` : ""}
-      <p class="ct-foot">Every official channel call is scored the same way, with a target of +2R and a stop of −1R. The figures are in R only. A+ is a confluence flag; position size stays at the usual risk.</p></div>`;
+    const line = `${t.n} posted call${t.n===1?"":"s"} · ${t.closed} resolved · ${t.open} open${t.closed ? ` · ${t.win}% win · ${sR(t.totalR)}R total` : ""}`;
+    return `<div class="ct-card ct-record" id="callRecord"><div class="ct-h"><h2>Channel record</h2><span class="ct-sub">Posted calls only · R after costs${at ? " · updated " + esc(at) : ""}</span></div>
+      <p class="ct-rec-tot">${esc(line)}</p>
+      ${t.closed < 30 ? `<p class="ttl-note">${30 - t.closed} more resolved calls before this record says anything. Small samples swing hard both ways.</p>` : ""}
+      ${calls ? `<div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th>Sent (UK)</th><th>Call</th><th>Result</th><th class="r">R</th></tr></thead><tbody>${calls}</tbody></table></div>` : ""}
+      ${(R.weeks||[]).length ? `<div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th>Week (UK)</th><th class="r">Calls</th><th class="r">Resolved</th><th class="r">Win</th><th class="r">Total R</th></tr></thead><tbody>${weeks}</tbody></table></div>` : ""}
+      <h3 class="ct-subh">Against a benchmark</h3>${bench}
+      <p class="ct-foot">${esc(R.note || "")} The benchmark is the plain 4-hour trend flip with the same scoring: if the calls cannot beat it after costs, they are not adding anything.</p></div>`;
   }
 
   let CAL = null;
@@ -226,11 +247,16 @@
       <p class="ct-foot">Win = net R above 0 after fees and slippage. Stop = −1R; same-candle tie counts as a stop. Timing, macro and crowding only count when they were frozen at the trigger. ${esc(rr)} ${esc(C.multipleTesting || "")}</p></div>`;
   }
   function render() {
-    const el = $("callsToday"); if (!el) return;
+    const el = $("callsToday");
+    if (!el) { const rec0 = $("callRecordMount"); if (rec0) rec0.innerHTML = (recordPanel() || "") + (calibrationPanel() || "") || `<div class="ttl-empty"><h3>Record unavailable</h3><p>The record file could not be reached.</p></div>`; return; }
     const now = Date.now(), today = dayK.format(new Date(now));
     if (!D) { el.innerHTML = `<div class="ttl-empty"><h3>Calls today unavailable</h3><p>The calls file could not be reached. Check the Record tab for the last scored book. This is not the same as a quiet day with no calls.</p></div>`; return; }
     const ageMin = (now - D.at) / 60e3;
-    const list = sortCalls((D.calls || []).filter((c) => dayK.format(new Date(c.t)) === today || ((c.type === "ote" || c.ote) && c.status === "open")));
+    const isOff = (c) => !!(window.TTL && window.TTL.isOfficial ? window.TTL.isOfficial(c) : c.official);
+    const recent = (c) => c.resolvedAt && now - c.resolvedAt < 48 * 3600e3;
+    const list = sortCalls((D.calls || []).filter((c) => dayK.format(new Date(c.t)) === today
+      || (isOff(c) && (c.status === "open" || recent(c)))
+      || ((c.type === "ote" || c.ote) && c.status === "open")));
     const dataDay = dayK.format(new Date(D.at)), stale = ageMin > STALE_MIN || dataDay !== today;
     const act = list.filter((c) => bucketOf(c) === "act");
     const openB = list.filter((c) => bucketOf(c) === "open");
@@ -241,21 +267,23 @@
     const resolved = list.filter((c) => bucketOf(c) === "resolved");
     const asof = D.at ? `As of ${tK.format(new Date(D.at))} UK` : "";
     const warn = stale ? `<div class="ct-flag">The calls file is ${ageMin >= 90 ? Math.round(ageMin / 60) + " hours" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and comes from a previous day" : ""}. Newer calls may be missing.</div>` : "";
-    const head = `<div class="ttl-fresh">${esc(asof)}. ${list.length} call${list.length===1?"":"s"} in today's log, ${act.length} marked enter now.</div>`;
+    const offOpen = list.filter((c) => isOff(c) && c.status === "open").length;
+    const qa = window.TTL && window.TTL.quoteAge ? window.TTL.quoteAge() : null;
+    const head = `<div class="ttl-fresh">${esc(asof)}. ${offOpen} open channel call${offOpen===1?"":"s"}, ${act.length} marked enter now. ${qa != null && qa < 120e3 ? "Prices live." : "Prices stale: no quote in the last two minutes, so nothing is marked enter now."}</div>`;
     el.innerHTML = `${head}${warn}
-      ${bucketBlock("bucketAct", "Enter now", "There is no official Trade Desk call that is still close to its fill and inside the two-hour window.", act)}
+      ${bucketBlock("bucketAct", "Enter now", "No channel call is inside its two-hour window and still close to its entry. Nothing to do right now.", act)}
       ${openB.length ? bucketBlock("bucketOpen", "Open", "No official calls are still close to the fill after the two-hour window.", openB) : ""}
-      ${pending.length ? bucketBlock("bucketPending", "Price updating", "A live price has not arrived yet. Entry, stop and target are already shown.", pending) : ""}
+      ${pending.length ? bucketBlock("bucketPending", "Price updating", "No quote in the last two minutes. Entry, stop and target are shown.", pending) : ""}
       ${bucketBlock("bucketSkip", "Skipped", "No official calls were skipped today. A skip means price had already moved away from the fill.", skip)}
       ${notCalled.length ? bucketBlock("bucketNotCalled", "Not called", "No candidates were left unsent today.", notCalled) : ""}
       ${tracked.length ? bucketBlock("bucketTracked", "Tracked ideas", "No tracked ideas today. These were not posted to the Trade Desk channel.", tracked) : ""}
-      ${bucketBlock("bucketResolved", "Resolved today", "No official or tracked calls have resolved yet today.", resolved)}
-      <p class="ct-foot">Enter now is reserved for official Trade Desk channel calls, still close to the fill, and sent less than about two hours ago. The stop is the invalidation (−1R) and the target is +2R. Place the reduce-only stop first.</p>`;
+      ${bucketBlock("bucketResolved", "Resolved", "Nothing has resolved in the last 48 hours.", resolved)}
+      <p class="ct-foot">Enter now is reserved for Trade Desk channel calls sent less than two hours ago, with price no more than 0.3R against the entry or 0.5R in its favour, on a quote under two minutes old. The stop is the invalidation (−1R). Each card shows its own reward to risk; the desk scores every call at +2R or the stop.</p>`;
     const rec = $("callRecordMount");
     if (rec) rec.innerHTML = (recordPanel() || "") + (calibrationPanel() || "") || `<div class="ttl-empty"><h3>No record yet</h3><p>The call record will appear here once calls have been scored.</p></div>`;
   }
   async function load() { if (window.TTL && window.TTL.loadOfficial) await window.TTL.loadOfficial(); const [d, r, c] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json")]); if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
   async function tick() { await getMids(); render(); }
-  function start() { if (!$("callsToday")) return; load().then(tick); setInterval(load, 120e3); setInterval(tick, 60e3); }
+  function start() { if (!$("callsToday") && !$("callRecordMount")) return; load().then(tick); setInterval(load, 120e3); setInterval(tick, 60e3); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

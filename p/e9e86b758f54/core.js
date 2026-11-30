@@ -5,7 +5,9 @@
    rest-and-wait limit / "wait for zone". */
 (() => {
   const MAX_FAV = 0.5;
-  const MAX_ADV = 1.0;
+  const MAX_ADV = 0.3;   /* round 3 (A7): skip once price is 0.3R against the entry */
+  const QUOTE_MAX_MS = 120 * 1000; /* round 3 (A5): Enter now needs a quote under two minutes old */
+  let midsAt = 0;
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -81,16 +83,22 @@
             body: JSON.stringify(body)
           });
           if (r.status === 429) { await new Promise((res) => setTimeout(res, 1500 * (i + 1))); continue; }
-          if (!r.ok) return;
+          if (!r.ok) return false;
           const o = await r.json();
-          if (o && typeof o === "object") for (const k of Object.keys(o)) mids[k] = o[k];
-          return;
+          if (o && typeof o === "object") { for (const k of Object.keys(o)) mids[k] = o[k]; return true; }
+          return false;
         } catch { await new Promise((res) => setTimeout(res, 800)); }
       }
+      return false;
     };
-    await Promise.all([post({ type: "allMids" }), post({ type: "allMids", dex: "xyz" })]);
+    const ok = await Promise.all([post({ type: "allMids" }), post({ type: "allMids", dex: "xyz" })]);
+    if (ok[0]) midsAt = Date.now();
+    else if (!midsAt || Date.now() - midsAt > QUOTE_MAX_MS) { for (const k of Object.keys(mids)) delete mids[k]; midsAt = 0; }
     return mids;
   }
+  function markQuote() { midsAt = Date.now(); }
+  function quoteAge() { return midsAt ? Date.now() - midsAt : null; }
+  function quoteFresh() { return !!midsAt && Date.now() - midsAt < QUOTE_MAX_MS; }
 
   const ENTER_MAX_MS = 2 * 3600 * 1000;
   const officialIndex = { byId: new Map(), notCalled: new Map(), ready: false, failed: false, at: null };
@@ -176,7 +184,8 @@
     const entry = num(c && (c.entry != null ? c.entry : c.fill_px));
     const stop = num(c && c.stop);
     const target = num(c && c.target);
-    const live = !!(opts && opts.live) && mid != null && num(mid) != null;
+    const fresh = (opts && opts.quoteAt != null) ? (((opts.now) || Date.now()) - opts.quoteAt < QUOTE_MAX_MS) : quoteFresh();
+    const live = !!(opts && opts.live) && fresh && mid != null && num(mid) != null;
     const px = live ? num(mid) : null;
     const closed = c && !isOpenCall(c);
     const official = isOfficial(c);
@@ -187,14 +196,17 @@
       chip: "UPDATING", cls: "wait", official: official,
       sentAt: sentAt,
       label: "Price updating",
-      soWhat: "Entry, stop and target are already shown. A live price has not arrived yet, so this is not marked as an entry."
+      soWhat: "Entry, stop and target are shown. There is no price quote from the last two minutes, so this is not marked as an entry."
     };
     if (closed) {
-      const st = String(c.status || "closed").replace(/_/g, " ");
+      const raw = String(c.status || "closed").toLowerCase();
+      const MAP = { hit: "2R reached", target: "2R reached", stopped: "Stopped", stop: "Stopped", expired: "Timed out after 7 days", void: "Not filled" };
+      const st = MAP[raw] || raw.replace(/_/g, " ");
+      const rTxt = (c.R != null && isFinite(Number(c.R))) ? " · " + (Number(c.R) >= 0 ? "+" : "") + Number(c.R).toFixed(2) + "R" : "";
       return Object.assign(base, {
-        kind: "closed", chip: st.toUpperCase(), cls: "muted",
-        label: st.charAt(0).toUpperCase() + st.slice(1),
-        soWhat: "This call has already resolved.",
+        kind: "closed", chip: st.toUpperCase(), cls: raw === "hit" || raw === "target" ? "up" : (raw === "stopped" || raw === "stop" ? "down" : "muted"),
+        label: st.charAt(0).toUpperCase() + st.slice(1) + rTxt,
+        soWhat: "Resolved by the desk scorer on 5-minute candles" + (c.resolvedAt ? " at " + uk.format(new Date(c.resolvedAt)) + " UK" : "") + ".",
         actionable: false
       });
     }
@@ -228,8 +240,8 @@
     if (ran) {
       return Object.assign(base, {
         kind: "skipped", chip: "SKIPPED", cls: "skipped",
-        label: "Skipped: price ran from entry",
-        soWhat: "Price has already moved away from the fill, so this is no longer an entry."
+        label: favR > 0 ? "Skipped: price ran from entry" : "Skipped: price moved against the entry",
+        soWhat: favR > 0 ? "Price is more than 0.5R past the entry in our favour. The reward left no longer pays for the risk." : "Price is more than 0.3R against the entry. The call stays open on the desk, but a new entry here takes on more risk than the call was built for."
       });
     }
     if (sentAt && ((opts && opts.now) || Date.now()) - sentAt > ENTER_MAX_MS) {
@@ -357,7 +369,7 @@
   window.TTL = {
     MAX_FAV, MAX_ADV, esc, uk, ukLong, coinName, usd, num, fmtPx, R, clsR, ago, hoursOld,
     shortPct, scrub, midOf, fetchMids, isOpenCall, isOfficial, isNotCalled,
-    officialSentAt, loadOfficial, actionStatus, pickFeatured, ENTER_MAX_MS,
+    officialSentAt, loadOfficial, actionStatus, pickFeatured, ENTER_MAX_MS, QUOTE_MAX_MS, quoteAge, quoteFresh, markQuote,
     systemLanes, countsFromLanes, laneMeaning
   };
 })();
