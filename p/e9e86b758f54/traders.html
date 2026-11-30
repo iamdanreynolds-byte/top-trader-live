@@ -9,17 +9,19 @@
   <title>Traders · Top Trader Live</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=r3a">
-  <link rel="stylesheet" href="styles.css?v=r3a">
-  <link rel="stylesheet" href="heatmap.css?v=r3a">
-  <link rel="stylesheet" href="edge.css?v=r3a">
-  <link rel="stylesheet" href="copy.css?v=r3a">
-  <link rel="stylesheet" href="calls.css?v=r3a">
-  <link rel="stylesheet" href="layout.css?v=r3a">
-  <link rel="stylesheet" href="glance.css?v=r3a">
-  <link rel="stylesheet" href="ux.css?v=r3a">
-  <link rel="stylesheet" href="board.css?v=r3c">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+  <script src="data-sources.js?v=r4a"></script>
+<link rel="stylesheet" href="theme.css?v=r4a">
+  <link rel="stylesheet" href="styles.css?v=r4a">
+  <link rel="stylesheet" href="heatmap.css?v=r4a">
+  <link rel="stylesheet" href="edge.css?v=r4a">
+  <link rel="stylesheet" href="copy.css?v=r4a">
+  <link rel="stylesheet" href="calls.css?v=r4a">
+  <link rel="stylesheet" href="layout.css?v=r4a">
+  <link rel="stylesheet" href="glance.css?v=r4a">
+  <link rel="stylesheet" href="ux.css?v=r4a">
+  <link rel="stylesheet" href="board.css?v=r4a">
 </head>
 
 <body>
@@ -27,7 +29,7 @@
   <header class="ttl-page-head enter">
     <p class="ttl-kicker" id="tradersKicker">Graded wallets</p>
     <h1 id="tradersHeadline">Who holds what, and how they typically trade</h1>
-    <p class="ttl-lede" id="tradersLede">CORE, REVIEW and DEMOTED come from a weekly re-check of each trader's public record. Positions come from the desk snapshot, read about every 20 minutes; prices update live in your browser. The style board groups wallets by typical hold time, with win rate and 90-day PnL beside each name.</p>
+    <p class="ttl-lede" id="tradersLede">CORE, REVIEW and DEMOTED come from each trader's own account record: all-time, 30-day and 90-day profit and 90-day win rate. Positions come from the desk's wallet read, usually 15 to 30 minutes old; prices update live in your browser.</p>
   </header>
 
   <div class="ttl-sec enter enter-2" data-seg-scope>
@@ -40,7 +42,8 @@
     </div>
 
     <div class="ttl-panel is-on" id="panelMap" style="margin-top:18px">
-      <div id="mapMount"><p class="loading">Loading positioning and liquidation levels…</p></div>
+      <section data-glance="compass" aria-label="Positioning compass"></section>
+      <div id="mapMount" style="margin-top:16px"><p class="loading">Loading positioning and liquidation levels…</p></div>
       <div id="flowMount" style="margin-top:16px"></div>
     </div>
 
@@ -85,11 +88,10 @@
     <span>Graded-wallet positioning, from public books only.</span>
   </footer>
 </main>
-  <script src="data-sources.js?v=r3a"></script>
-  <script src="shell.js?v=r3c"></script>
-  <script src="core.js?v=r3c"></script>
-  <script src="app.js?v=r3a"></script>
-  <script src="glance.js?v=r3a"></script>
-  <script src="map.js?v=r3a"></script>
+  <script src="shell.js?v=r4a"></script>
+  <script src="core.js?v=r4a"></script>
+  <script src="app.js?v=r4a"></script>
+  <script src="glance.js?v=r4a"></script>
+  <script src="map.js?v=r4a"></script>
 </body>
 </html>

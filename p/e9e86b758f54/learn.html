@@ -9,18 +9,20 @@
   <title>Method · Top Trader Live</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=r3a">
-  <link rel="stylesheet" href="styles.css?v=r3a">
-  <link rel="stylesheet" href="heatmap.css?v=r3a">
-  <link rel="stylesheet" href="edge.css?v=r3a">
-  <link rel="stylesheet" href="copy.css?v=r3a">
-  <link rel="stylesheet" href="calls.css?v=r3a">
-  <link rel="stylesheet" href="layout.css?v=r3a">
-  <link rel="stylesheet" href="glance.css?v=r3a">
-  <link rel="stylesheet" href="ux.css?v=r3a">
-  <link rel="stylesheet" href="board.css?v=r3c">
-  <link rel="stylesheet" href="desk.css?v=r3a">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+  <script src="data-sources.js?v=r4a"></script>
+<link rel="stylesheet" href="theme.css?v=r4a">
+  <link rel="stylesheet" href="styles.css?v=r4a">
+  <link rel="stylesheet" href="heatmap.css?v=r4a">
+  <link rel="stylesheet" href="edge.css?v=r4a">
+  <link rel="stylesheet" href="copy.css?v=r4a">
+  <link rel="stylesheet" href="calls.css?v=r4a">
+  <link rel="stylesheet" href="layout.css?v=r4a">
+  <link rel="stylesheet" href="glance.css?v=r4a">
+  <link rel="stylesheet" href="ux.css?v=r4a">
+  <link rel="stylesheet" href="board.css?v=r4a">
+  <link rel="stylesheet" href="desk.css?v=r4a">
 </head>
 
 <body>
@@ -33,10 +35,10 @@
 
   <section class="ttl-sec enter enter-2 dk">
     <div class="dk-how-grid">
-      <div class="ttl-card"><h3>Who we follow</h3><p>A graded book of on-chain traders on Hyperliquid and Lighter. Each wallet is re-graded every week on its last 30 days: profit, drawdown and consistency. Core wallets count double, Review once, Demoted half. Nobody is removed for one bad week; a weaker grade just counts for less.</p></div>
-      <div class="ttl-card"><h3>What we watch</h3><p>Their open positions, read about every 20 minutes, with funding, open interest and the 4-hour trend on each coin. We do not watch news, chat or indicator stacks.</p></div>
-      <div class="ttl-card"><h3>Where calls come from</h3><p>Two written rules. Enough graded wallets on one side with the 4-hour trend in agreement; or a new 4-hour trend pulling back to its 62% retracement. The desk posts the calls it takes to the Trade Desk channel. Only those are official. Everything else is a tracked idea.</p></div>
-      <div class="ttl-card"><h3>How we score</h3><p>Every posted call is scored on 5-minute candles: +2R or the stop, whichever comes first (the stop wins a tie), a 7-day timeout and 0.12% costs. The record sits beside a plain 4-hour trend benchmark. Nothing is called proven before 30 resolved calls.</p></div>
+      <div class="ttl-card"><h3>Who we follow</h3><p>A graded book of public traders, mostly on Hyperliquid, with a few on Lighter and one exchange lead trader. Each is graded on its own account record: all-time, 30-day and 90-day profit, plus win rate over its last 90 days of closed trades. Core wallets count double, Review once, Demoted half, so a losing wallet counts for less rather than being dropped.</p></div>
+      <div class="ttl-card"><h3>What we watch</h3><p>Their open positions, re-read on a rolling schedule: a new read starts 15 minutes after the last one finishes, so it is usually 15 to 30 minutes old. Funding, open interest and the 4-hour trend sit beside each coin. We do not watch news, chat or indicator stacks.</p></div>
+      <div class="ttl-card"><h3>Where calls come from</h3><p>Two written rules: enough graded wallets on one side with the 4-hour trend in agreement, or a new 4-hour trend pulling back to its 62% retracement. Only calls posted to the Trade Desk channel are official; everything else is a tracked idea.</p></div>
+      <div class="ttl-card"><h3>How we score</h3><p>Every posted call is scored on 5-minute candles: a win if price reaches +2R (twice the entry-to-stop risk) before the stop, a loss if the stop comes first, marked to market after 7 days, with 0.12% costs. A posted target can sit beyond +2R; the score still uses +2R. Nothing counts as proven before 30 resolved calls. The record sits beside a plain 4-hour trend benchmark.</p></div>
     </div>
   </section>
 
@@ -55,7 +57,7 @@
     <div class="ttl-glossary">
       <details open><summary>Lean</summary><p>Which side most of the graded traders holding a coin are on, counted as weighted votes across every venue. CORE traders vote 2, REVIEW 1, DEMOTED 0.5. Nobody is removed: a weaker grade just votes less.</p></details>
       <details><summary>Agreement</summary><p>Share of that weight on the leading side. A call needs 65%+ from at least 3 wallets; 80%+ is flagged as crowded (squeeze risk).</p></details>
-      <details><summary>CORE / REVIEW / DEMOTED</summary><p>The grade of each trader from our weekly re-check of their record (profit, drawdown, consistency). UNVERIFIED = self-reported by an exchange and not yet backed by 28 days of our own history.</p></details>
+      <details><summary>CORE / REVIEW / DEMOTED</summary><p>The grade of each trader from their own account record: all-time, 30-day and 90-day profit, plus win rate over the last 90 days of closed trades. Core needs all three windows in profit and a solid sample; a wallet losing all-time, or over both 30 and 90 days, is Demoted. An exchange lead trader is capped at Review. UNVERIFIED = self-reported by an exchange and not yet backed by 28 days of our own history.</p></details>
       <details><summary>4-hour trend</summary><p>The 4-hour stack is treated as up when the 9-period EMA is above the 20-period EMA and price is above the 200-period EMA, and down when those conditions are mirrored. A majority call is only logged when this trend agrees with the lean.</p></details>
       <details><summary>OI read</summary><p>A common heuristic on futures over a 4-hour window: a rise in open interest with a rise in price is often read as new longs, a rise in open interest with a fall in price as new shorts, a fall in open interest with a rise in price as shorts covering, and a fall in both as longs closing. These are rules of thumb. Open interest and price together cannot prove which participants opened or closed.</p></details>
       <details><summary>R</summary><p>Multiples of the risk to the stop. The stop is −1R. Each call shows its own reward to risk; the desk scores every call at +2R or the stop. Net R is after a flat 0.12% cost and only counts resolved calls (2R reached, stopped, or 7-day timeout).</p></details>
@@ -70,9 +72,8 @@
     <span>Desk terms and public data only.</span>
   </footer>
 </main>
-  <script src="data-sources.js?v=r3a"></script>
-  <script src="shell.js?v=r3c"></script>
-  <script src="core.js?v=r3c"></script>
-  <script src="glance.js?v=r3a"></script>
+  <script src="shell.js?v=r4a"></script>
+  <script src="core.js?v=r4a"></script>
+  <script src="glance.js?v=r4a"></script>
 </body>
 </html>

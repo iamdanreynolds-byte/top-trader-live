@@ -108,6 +108,7 @@
   }
   async function load() {
     try {
+      if (window.TTLData) { E = await window.TTLData.get("edge.json"); if (!E) throw new Error("unreachable"); errText = ""; render(); return; }
       let r = null; // v5: free data host first (window.TTL_DATA from data-sources.js), bundled copy last
       for (const b of [...(window.TTL_DATA || []), BASE]) { try { r = await fetch(b + "edge.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) break; } catch { r = null; } }
       if (!r || !r.ok) throw new Error(r ? "HTTP " + r.status : "unreachable");

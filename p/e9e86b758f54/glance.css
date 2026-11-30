@@ -102,3 +102,11 @@
 #atGlance h3{text-transform:none}
 .ttl-link.quiet{color:var(--muted) !important;font-weight:500}
 .ct-badge.warn{background:var(--panel3);color:var(--muted);border:1px solid var(--line)}
+/* round 4: style scatter */
+.ag-scatter{margin:0 0 24px}
+.ag-scatter figcaption{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font:400 12px/1.4 var(--sans);color:var(--muted);margin-bottom:8px}
+.ag-scatter .lg .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;margin-right:6px}
+.ag-scatter svg text{font:400 12px var(--mono);fill:var(--muted)}
+.ag-scatter svg{height:auto;display:block}
+.ag-scatter .sc-m{display:none}
+@media (max-width:600px){.ag-scatter .sc-d{display:none}.ag-scatter .sc-m{display:block}}

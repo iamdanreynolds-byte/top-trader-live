@@ -168,7 +168,7 @@
       <div class="levels">
         <div><span class="k">Entry</span><span class="v num">${px(c.entry)}</span></div>
         <div><span class="k">Stop</span><span class="v num">${px(c.stop)}</span></div>
-        <div><span class="k">Target</span><span class="v num">${px(c.target)}${c.target2 != null ? ` <span class="muted xs">then ${px(c.target2)}</span>` : ""}</span></div>
+        <div><span class="k">Target</span><span class="v num">${px(c.target)}</span>${c.r2px != null ? `<span class="muted xs">scored at +2R ${px(c.r2px)}</span>` : (c.target2 != null ? `<span class="muted xs">then ${px(c.target2)}</span>` : "")}</div>
         <div><span class="k">Reward to risk</span><span class="v num">${esc(rrTxt(c))}</span></div>
         ${resolved ? `<div><span class="k">Result</span><span class="v num ${c.R > 0 ? "pos" : c.R < 0 ? "neg" : ""}">${c.R != null ? (c.R > 0 ? "+" : c.R < 0 ? "−" : "") + Math.abs(c.R).toFixed(2) + "R" : "—"}</span></div>`
           : `<div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) + " · " + r : "No quote"}</span></div>`}
@@ -194,27 +194,56 @@
     const tr = x.totalR != null && x.closed ? ` · total ${x.totalR > 0 ? "+" : ""}${Number(x.totalR).toFixed(1)}R` : "";
     return `${x.n} call${x.n===1?"":"s"} · ${x.closed||0} closed / ${x.open||0} open · ${wr}${ar ? ", " + ar : ""}${tr}`;
   }
+  /* Round 4: cumulative net R, posted calls against every logged idea. Step lines, zero line, no smoothing. */
+  function rCurve(B) {
+    const P = (B.posted && B.posted.curve) || [], I = (B.ideas && B.ideas.curve) || [];
+    if (!P.length && !I.length) return "";
+    const W = 640, H = 200, pl = 40, pr = 72, pt = 12, pb = 24;
+    const all = P.concat(I);
+    const t0 = Math.min(...all.map((x) => x[0])), t1 = Math.max(Date.now(), ...all.map((x) => x[0]));
+    let y0 = Math.min(0, ...all.map((x) => x[1])), y1 = Math.max(0, ...all.map((x) => x[1]));
+    const pad = Math.max(0.5, (y1 - y0) * 0.12); y0 -= pad; y1 += pad;
+    const X = (t) => pl + (t - t0) / ((t1 - t0) || 1) * (W - pl - pr), Y = (v) => pt + (y1 - v) / (y1 - y0) * (H - pt - pb);
+    let g = "";
+    const step = (y1 - y0) > 16 ? 5 : (y1 - y0) > 6 ? 2 : 1;
+    for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 ? "#2A3340" : "#1E252E"}"/><text x="${pl - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}R</text>`;
+    const dK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
+    for (let i = 0; i <= 3; i++) { const t = t0 + (t1 - t0) * i / 3; g += `<text x="${X(t).toFixed(1)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === 3 ? "end" : "middle"}">${dK.format(new Date(t))}</text>`; }
+    const line = (pts, col, w, lab) => {
+      if (!pts.length) return "";
+      let d = `M${X(pts[0][0]).toFixed(1)} ${Y(0).toFixed(1)}`;
+      for (const [t, v] of pts) d += ` H${X(t).toFixed(1)} V${Y(v).toFixed(1)}`;
+      const last = pts[pts.length - 1];
+      d += ` H${X(t1).toFixed(1)}`;
+      const end = last[1] > 0 ? "#00FF9C" : last[1] < 0 ? "#FF6A00" : col;
+      return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${X(t1).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${end}"/><text x="${(X(t1) + 6).toFixed(1)}" y="${(Y(last[1]) + 4).toFixed(1)}" class="lab" fill="${col}">${lab} ${last[1] > 0 ? "+" : last[1] < 0 ? "−" : ""}${Math.abs(last[1]).toFixed(1)}R</text>`;
+    };
+    const svg = `<svg class="rc-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative net R: posted channel calls ${P.length ? (P[P.length - 1][1]).toFixed(1) : 0}R after ${P.length}, all logged ideas ${I.length ? (I[I.length - 1][1]).toFixed(1) : 0}R after ${I.length}">${g}${line(I, "#8B9AAB", 1.5, "Ideas")}${line(P, "#E6EDF3", 2, "Posted")}</svg>`;
+    return `<figure class="rc"><figcaption><span class="k">Cumulative R after costs</span><span class="lg"><i style="background:#E6EDF3"></i>Posted channel calls (${P.length})</span><span class="lg"><i style="background:#8B9AAB"></i>All logged ideas, posted or not (${I.length})</span></figcaption>${svg}
+      <p class="ct-foot">One step per resolved call, in the order they resolved. ${P.length < 30 ? "The posted line has " + P.length + " resolved call" + (P.length === 1 ? "" : "s") + ", far too few to read as an edge." : ""} The ideas line is the whole logged book, including ideas we chose not to post.</p></figure>`;
+  }
   function recordPanel() {
     const R = REC;
     if (!R || !R.totals) return "";
     const t = R.totals, B = R.bench || {};
     const sR = (v, d = 2) => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Number(v)).toFixed(d);
     const weeks = (R.weeks || []).slice().reverse().map((w) =>
-      `<tr><td>${esc(w.week)}</td><td class="r">${w.n||0}</td><td class="r">${w.closed||0}</td><td class="r">${w.closed && w.win != null ? esc(String(w.win))+"%":"—"}</td><td class="r ${w.totalR>0?"pos":w.totalR<0?"neg":""}">${w.closed?sR(w.totalR):"—"}</td></tr>`).join("");
+      `<tr><td data-label="Week">${esc(w.week)}</td><td class="r" data-label="Calls">${w.n||0}</td><td class="r" data-label="Resolved">${w.closed||0}</td><td class="r" data-label="Win">${w.closed && w.win != null ? esc(String(w.win))+"%":"—"}</td><td class="r ${w.totalR>0?"pos":w.totalR<0?"neg":""}" data-label="Total R">${w.closed?sR(w.totalR):"—"}</td></tr>`).join("");
     const calls = (R.calls || []).slice().reverse().map((x) => {
       const st = { hit: "2R reached", stopped: "Stopped", expired: "Timed out", void: "Not filled", open: "Open" }[x.status] || x.status;
-      return `<tr><td>${esc(dayTime(x.sentAt))}</td><td><b>${esc(x.coin)}</b> <span class="st st-${esc(String(x.side).toLowerCase())}">${esc(x.side)}</span></td><td>${esc(st)}</td><td class="r ${x.R>0?"pos":x.R<0?"neg":""}">${x.R != null ? sR(x.R) + "R" : "—"}</td></tr>`;
+      return `<tr><td data-label="Sent (UK)">${esc(dayTime(x.sentAt))}</td><td data-label="Call"><b>${esc(x.coin)}</b> <span class="st st-${esc(String(x.side).toLowerCase())}">${esc(x.side)}</span></td><td data-label="Result">${esc(st)}</td><td class="r ${x.R>0?"pos":x.R<0?"neg":""}" data-label="R">${x.R != null ? sR(x.R) + "R" : "—"}</td></tr>`;
     }).join("");
-    const bRow = (b, name) => !b ? "" : `<tr><td>${esc(name || b.label)}</td><td class="r">${b.closed != null ? b.closed : b.n}</td><td class="r">${b.avgR != null ? sR(b.avgR) : "—"}</td><td class="r">${b.pf != null ? Number(b.pf).toFixed(2) : "—"}</td><td class="r">${b.maxDD != null ? sR(b.maxDD, 1) + "R" : "—"}</td><td class="r">${b.maxLossStreak != null ? b.maxLossStreak : "—"}</td><td class="r hide-m">${b.rolling10 != null ? sR(b.rolling10) : "—"}</td></tr>`;
-    const bench = `<div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th>Benchmark</th><th class="r">Resolved</th><th class="r">Avg R</th><th class="r">Profit factor</th><th class="r">Worst drawdown</th><th class="r">Losing streak</th><th class="r hide-m">Last 10 avg</th></tr></thead><tbody>
+    const bRow = (b, name) => !b ? "" : `<tr><td data-label="Benchmark" class="ct-rowhead">${esc(name || b.label)}</td><td class="r" data-label="Resolved">${b.closed != null ? b.closed : b.n}</td><td class="r" data-label="Avg R">${b.avgR != null ? sR(b.avgR) : "—"}</td><td class="r" data-label="Profit factor">${b.pf != null ? Number(b.pf).toFixed(2) : "—"}</td><td class="r" data-label="Worst drawdown">${b.maxDD != null ? sR(b.maxDD, 1) + "R" : "—"}</td><td class="r" data-label="Losing streak">${b.maxLossStreak != null ? b.maxLossStreak : "—"}</td><td class="r" data-label="Last 10 avg">${b.rolling10 != null ? sR(b.rolling10) : "—"}</td></tr>`;
+    const bench = `<div class="tbl-wrap"><table class="t ct-t ct-rec-t ct-stack"><thead><tr><th>Benchmark</th><th class="r">Resolved</th><th class="r">Avg R</th><th class="r">Profit factor</th><th class="r">Worst drawdown</th><th class="r">Losing streak</th><th class="r hide-m">Last 10 avg</th></tr></thead><tbody>
       ${bRow(B.posted, "Posted channel calls")}${bRow(B.ideas, "All logged ideas (live)")}${bRow(B.baseline, "4-hour trend flips (backtest, " + ((B.baseline && B.baseline.asOf) || "") + ")")}</tbody></table></div>`;
     const at = R.at ? tK.format(new Date(R.at)) + " UK" : "";
     const line = `${t.n} posted call${t.n===1?"":"s"} · ${t.closed} resolved · ${t.open} open${t.closed ? ` · ${t.win}% win · ${sR(t.totalR)}R total` : ""}`;
     return `<div class="ct-card ct-record" id="callRecord"><div class="ct-h"><h2>Channel record</h2><span class="ct-sub">Posted calls only · R after costs${at ? " · updated " + esc(at) : ""}</span></div>
       <p class="ct-rec-tot">${esc(line)}</p>
+      ${rCurve(B)}
       ${t.closed < 30 ? `<p class="ttl-note">${30 - t.closed} more resolved calls before this record says anything. Small samples swing hard both ways.</p>` : ""}
-      ${calls ? `<div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th>Sent (UK)</th><th>Call</th><th>Result</th><th class="r">R</th></tr></thead><tbody>${calls}</tbody></table></div>` : ""}
-      ${(R.weeks||[]).length ? `<div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th>Week (UK)</th><th class="r">Calls</th><th class="r">Resolved</th><th class="r">Win</th><th class="r">Total R</th></tr></thead><tbody>${weeks}</tbody></table></div>` : ""}
+      ${calls ? `<div class="tbl-wrap"><table class="t ct-t ct-rec-t ct-stack"><thead><tr><th>Sent (UK)</th><th>Call</th><th>Result</th><th class="r">R</th></tr></thead><tbody>${calls}</tbody></table></div>` : ""}
+      ${(R.weeks||[]).length ? `<div class="tbl-wrap"><table class="t ct-t ct-rec-t ct-stack"><thead><tr><th>Week (UK)</th><th class="r">Calls</th><th class="r">Resolved</th><th class="r">Win</th><th class="r">Total R</th></tr></thead><tbody>${weeks}</tbody></table></div>` : ""}
       <h3 class="ct-subh">Against a benchmark</h3>${bench}
       <p class="ct-foot">${esc(R.note || "")} The benchmark is the plain 4-hour trend flip with the same scoring: if the calls cannot beat it after costs, they are not adding anything.</p></div>`;
   }
@@ -228,7 +257,7 @@
     const v = b.verdict || "NO DATA";
     const cls = v === "PROVEN" ? "ok" : v === "PROVEN NEGATIVE" ? "bad" : "warn";
     const need = v === "NOT PROVEN" ? ` · need ${b.need} more` : "";
-    return `<td class="r">${b.n}${b.open ? `<span class="muted xs"> +${b.open} open</span>` : ""}</td><td class="r">${wr}</td><td class="r mono ${b.avgRnet > 0 ? "pos" : b.avgRnet < 0 ? "neg" : ""}">${f(b.avgRnet)}${ci}</td><td><span class="ct-badge ${cls}">${esc(v)}</span><span class="muted xs">${esc(need)}</span></td>`;
+    return `<td class="r" data-label="Resolved">${b.n}${b.open ? `<span class="muted xs"> +${b.open} open</span>` : ""}</td><td class="r" data-label="Win (95%)">${wr}</td><td class="r mono ${b.avgRnet > 0 ? "pos" : b.avgRnet < 0 ? "neg" : ""}" data-label="Avg R net (95%)">${f(b.avgRnet)}${ci}</td><td data-label="Verdict"><span class="ct-badge ${cls}">${esc(v)}</span><span class="muted xs">${esc(need)}</span></td>`;
   }
   function calibrationPanel() {
     const C = CAL;
@@ -240,13 +269,13 @@
       const map = { "TIMING GOOD": "Near the fill (at fire)", "WAIT FOR PULLBACK": "Left the fill (at fire)", "CHASE": "Ran from the fill (at fire)", "CHASING": "Ran from the fill (at fire)" };
       return map[v] || v;
     };
-    const rows = dims.map(([k, lab]) => Object.entries(L[k] || {}).map(([v, b]) => `<tr><td class="muted">${esc(lab)}</td><td>${esc(bucketName(k, v))}</td>${calCell(b)}</tr>`).join("")).join("");
+    const rows = dims.map(([k, lab]) => Object.entries(L[k] || {}).map(([v, b]) => `<tr><td class="muted ct-rowhead" data-label="">${esc(lab)}<span class="only-stack">: ${esc(bucketName(k, v))}</span></td><td class="hide-stack">${esc(bucketName(k, v))}</td>${calCell(b)}</tr>`).join("")).join("");
     const rr = Rp.all && Rp.all.n ? `Historical check of the 90-day wallet-agreement rule, shown for context and not counted as live proof: ${Rp.all.n} resolved, ${Rp.all.win}% win, ${Rp.all.avgRnet > 0 ? "+" : ""}${Number(Rp.all.avgRnet).toFixed(2)} avg R net.` : "";
     const proven = (C.proven || []).length ? `<p class="ct-rec-tot">Proven buckets: ${C.proven.map(esc).join(", ")}</p>` : `<p class="ct-rec-tot">No bucket is proven yet. A bucket needs ${C.minN || 30} resolved live calls, ${C.minN || 30} independent signals, and an average R (after costs) whose 95% range sits above zero.</p>`;
     const at = C.at ? tK.format(new Date(C.at)) + " UK" : "";
     return `<div class="ct-card ct-record" id="callCalibration"><div class="ct-h"><h2>Calibration</h2><span class="ct-sub">R only · scored on free candles · 1R, 2R, stop or 7-day timeout${at ? " · updated " + esc(at) : ""}</span></div>
       ${proven}
-      <div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th></th><th>Bucket</th><th class="r">Resolved</th><th class="r">Win (95%)</th><th class="r">Avg R net (95%)</th><th>Verdict</th></tr></thead><tbody><tr><td class="muted">All</td><td>live calls</td>${calCell(L.all)}</tr>${rows}</tbody></table></div>
+      <div class="tbl-wrap"><table class="t ct-t ct-rec-t ct-stack"><thead><tr><th></th><th>Bucket</th><th class="r">Resolved</th><th class="r">Win (95%)</th><th class="r">Avg R net (95%)</th><th>Verdict</th></tr></thead><tbody><tr><td class="muted ct-rowhead" data-label="">All<span class="only-stack">: live calls</span></td><td class="hide-stack">live calls</td>${calCell(L.all)}</tr>${rows}</tbody></table></div>
       <p class="ct-foot">Win = net R above 0 after fees and slippage. Stop = −1R; same-candle tie counts as a stop. Timing, macro and crowding only count when they were frozen at the trigger. ${esc(rr)} ${esc(C.multipleTesting || "")}</p></div>`;
   }
   function render() {
@@ -287,6 +316,6 @@
   }
   async function load() { if (window.TTL && window.TTL.loadOfficial) await window.TTL.loadOfficial(); const [d, r, c] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json")]); if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
   async function tick() { await getMids(); render(); }
-  function start() { if (!$("callsToday") && !$("callRecordMount")) return; load().then(tick); setInterval(load, 120e3); setInterval(tick, 60e3); }
+  function start() { if (!$("callsToday") && !$("callRecordMount")) return; let dt = null; document.addEventListener("ttl:data", (e) => { if (/^(calls|record|calibration|official)\.json$/.test(e.detail && e.detail.name)) { clearTimeout(dt); dt = setTimeout(load, 150); } }); load().then(tick); setInterval(load, 120e3); setInterval(tick, 60e3); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

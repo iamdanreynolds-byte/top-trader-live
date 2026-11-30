@@ -5,7 +5,7 @@
   "use strict";
   const BASE = new URL("./", location.href).pathname;
   const DATA = (window.TTL_DATA && window.TTL_DATA.length ? window.TTL_DATA : []).concat([BASE]);
-  const GOLD = "#E6EDF3", UP = "#00FF9C", BUR = "#FF6A00", BUR2 = "#FF8A3A", CY = "#8B9AAB", IVORY = "#E9E4D4", GREY = "#8B9AAB", LINE = "#1E252E";
+  const GOLD = "#E6EDF3", UP = "#00FF9C", BUR = "#FF6A00", BUR2 = "#FF8A3A", CY = "#8B9AAB", IVORY = "#E6EDF3", GREY = "#8B9AAB", LINE = "#1E252E";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const uk = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -17,6 +17,7 @@
   let G = null;
 
   async function getData(name) {
+    if (window.TTLData) return window.TTLData.get(name);
     for (const base of DATA) {
       try {
         const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
@@ -44,18 +45,18 @@
     const W = 160, H = 96, cx = 80, cy = 84, r = 66;
     const pt = (v, rr) => { const a = Math.PI * (1 - (v + 1) / 2); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
     const arc = (v0, v1, col, w) => { const [x0, y0] = pt(v0, r), [x1, y1] = pt(v1, r); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`; };
-    let s = arc(-1, -0.02, "rgba(139,30,63,.35)", 10) + arc(0.02, 1, "rgba(212,175,55,.28)", 10);
+    let s = arc(-1, -0.02, "rgba(255,106,0,.16)", 10) + arc(0.02, 1, "rgba(0,255,156,.12)", 10);
     const v = c.size;
-    if (v != null) s += v < 0 ? arc(v, 0, BUR2, 10) : arc(0, v, UP, 10);
+    if (v != null) s += v < 0 ? arc(v, 0, BUR, 10) : arc(0, v, UP, 10);
     for (const t of [-1, -0.5, 0, 0.5, 1]) { const [a, b] = pt(t, r - 9), [x, y] = pt(t, r + 7); s += `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${t === 0 ? "#3a4250" : LINE}" stroke-width="1"/>`; }
     if (c.count != null) { const [a, b] = pt(c.count, r - 13), [x, y] = pt(c.count, r + 9); s += `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${CY}" stroke-width="2.5"><title>count lean ${(c.count * 100).toFixed(0)}</title></line>`; }
     if (v != null) { const [x, y] = pt(v, r - 18); s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${IVORY}" stroke-width="2" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4" fill="${IVORY}"/>`; }
-    s += `<text x="8" y="94" font-size="9" fill="${BUR2}" font-family="var(--mono)">SHORT</text><text x="152" y="94" font-size="9" fill="${UP}" text-anchor="end" font-family="var(--mono)">LONG</text>`;
+    s += `<text x="4" y="95" font-size="12" fill="${BUR}" font-family="IBM Plex Mono,monospace">S</text><text x="156" y="95" font-size="12" fill="${UP}" text-anchor="end" font-family="IBM Plex Mono,monospace">L</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(coinName(c.coin))} lean gauge">${s}</svg>`;
   }
   function compass() {
     const C = (G.compass || {}).coins || [];
-    if (!C.length) return box("agCompass", "Smart money compass", "", `<div class="ag-ph">No graded positions read yet.</div>`);
+    if (!C.length) return box("agCompass", "Positioning compass", "", `<div class="ag-ph">No graded positions read yet.</div>`);
     const cards = C.map((c) => {
       const v = c.size, side = v == null ? "N" : v > 0.02 ? "L" : v < -0.02 ? "S" : "N";
       const pct = v == null ? "–" : Math.round(((1 + Math.abs(v)) / 2) * 100) + "% " + (side === "L" ? "LONG" : side === "S" ? "SHORT" : "FLAT");
@@ -68,9 +69,9 @@
       }
       return `<div class="ag-g"><div class="c">${esc(coinName(c.coin))}<small>${c.major ? "major" : "most active"}</small></div>${gauge(c)}
         <div class="v ${side}">${pct}</div><div class="s">by size · ${usd(tot)} held</div>
-        <div class="s"><span style="color:${CY}">┃</span> votes ${c.nl}L / ${c.ns}S wallets</div>${sh}</div>`;
+        <div class="s"><span style="color:${CY}">┃</span> ${c.nl} long / ${c.ns} short wallets${c.topShare != null ? " · largest " + c.topShare + "%" : ""}</div>${sh}</div>`;
     }).join("");
-    return box("agCompass", "Smart money compass", "graded wallets · needle = size-weighted lean · cyan tick = weighted vote count", `<div class="ag-compass">${cards}</div>`, esc((G.compass || {}).note || ""));
+    return box("agCompass", "Positioning compass", "graded wallets · needle = share of open notional · grey tick = grade-weighted vote", `<div class="ag-compass">${cards}</div>`, "Positioning, not a signal: it shows where the graded book sits, and one large wallet can move a needle on its own (largest single share shown on Desk).");
   }
 
   /* ---------- 2. scorecard chart ---------- */
@@ -152,6 +153,7 @@
       </div>`;
     }
     const P = st.pts;
+    const scatter = styleScatter(P);
     const groups = {};
     for (const row of P) {
       const k = String(row.style || row.styleRaw || "mixed").toLowerCase();
@@ -194,8 +196,32 @@
         <h3>How they typically hold</h3>
         <p class="ag-subline">Grouped by typical hold time. Win rate and 90-day PnL sit beside each name so the recent sample is easy to scan.</p>
       </div>
-      ${body}${pair}
+      ${scatter}${body}${pair}
     </div>`;
+  }
+  /* Round 4: hold time against win rate, restored from the first site. Filled green = 90-day profit, hollow orange = 90-day loss,
+     bubble area = size of the 90-day result. A description of a recent sample, not a ranking or a signal. */
+  function scatterSvg(P, w, H, cls) {
+    const pl = 40, pr = 12, pt = 12, pb = 28;
+    const lx0 = Math.log10(0.5), lx1 = Math.log10(3000);
+    const X = (h) => pl + (Math.log10(Math.max(0.5, Math.min(3000, h || 0.5))) - lx0) / (lx1 - lx0) * (w - pl - pr);
+    const Y = (v) => pt + (100 - v) / 100 * (H - pt - pb);
+    const mx = Math.max(...P.map((p) => Math.abs(p.pnl || 0)), 1), rad = (p) => 4 + 12 * Math.sqrt(Math.abs(p.pnl || 0) / mx);
+    let s = "";
+    for (const v of [25, 50, 75, 100]) s += `<line x1="${pl}" x2="${w - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 50 ? "#2A3340" : LINE}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`;
+    for (const [h, l] of [[1, "1h"], [24, "1d"], [168, "1w"], [720, "1mo"]]) s += `<line x1="${X(h)}" x2="${X(h)}" y1="${pt}" y2="${H - pb}" stroke="${LINE}" stroke-dasharray="2 4"/><text x="${X(h)}" y="${H - 8}" text-anchor="middle">${l}</text>`;
+    for (const p of [...P].sort((a, b) => Math.abs(b.pnl || 0) - Math.abs(a.pnl || 0))) {
+      const win = p.pnl > 0, x = X(p.holdH), y = Y(p.win), r = rad(p);
+      const tip = styleName(p.w) + (p.tier ? " (" + p.tier + ")" : "") + " · median hold " + holdLabel(p.holdH) + " · win " + p.win + "% · 90-day result " + usd(p.pnl);
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${win ? UP : "none"}" fill-opacity="${win ? ".22" : "0"}" stroke="${win ? UP : BUR}" stroke-width="1.5"><title>${esc(tip)}</title></circle>`;
+    }
+    return `<svg class="ag-chart ${cls}" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" style="max-width:100%;height:auto" role="img" aria-label="Scatter of ${P.length} graded wallets by median hold time and win rate">${s}</svg>`;
+  }
+  function styleScatter(P) {
+    return `<figure class="ag-scatter"><figcaption><span class="ag-eye">Hold time against win rate · ${P.length} wallets</span>
+      <span class="lg"><i class="dot" style="background:rgba(0,255,156,.4);border:1.5px solid ${UP}"></i>90-day profit</span><span class="lg"><i class="dot" style="border:1.5px solid ${BUR}"></i>90-day loss</span><span class="lg">bubble size = size of the 90-day result</span></figcaption>
+      ${scatterSvg(P, 880, 260, "sc-d")}${scatterSvg(P, 300, 280, "sc-m")}
+      <p class="ag-subline">Win rate alone says little: some of the largest 90-day results here come from win rates under 30%. This describes a recent sample; it is not a ranking or a list to copy.</p></figure>`;
   }
 
   /* ---------- 4. rules vs R ---------- */
@@ -271,6 +297,6 @@
   function render() { mounts().forEach(renderInto); }
   async function load() { const g = await getData("glance.json"); if (g && g.v) { G = g; render(); const chip=$("chip"), ct=$("chipText"); if (chip && ct && chip.classList.contains("wait")) { chip.className="chip live"; ct.textContent="LIVE"; } const st=$("status"); if (st && st.textContent==="Starting up…") st.textContent="Public desk and bot data"; } else if (!G) { mounts().forEach((el) => { el.innerHTML = ""; }); } }
   let rt = null; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 250); });
-  function start() { if (!mounts().length) return; load(); setInterval(load, 5 * 60_000); }
+  function start() { if (!mounts().length) return; document.addEventListener("ttl:data", (e) => { if (e.detail && e.detail.name === "glance.json") load(); }); load(); setInterval(load, 5 * 60_000); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

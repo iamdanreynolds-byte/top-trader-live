@@ -76,7 +76,8 @@
   }
   async function load() {
     let r = null, d = null;
-    for (const b of [...(window.TTL_DATA || []), BASE]) { try { r = await fetch(b + "copy.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { d = await r.json(); break; } } catch { r = null; } }
+    if (window.TTLData) d = await window.TTLData.get("copy.json");
+    else for (const b of [...(window.TTL_DATA || []), BASE]) { try { r = await fetch(b + "copy.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { d = await r.json(); break; } } catch { r = null; } }
     const el = $("copyTop");
     if (!d) { if (el) el.innerHTML = `<div class="cp-stale">⚠️ Copy panels unavailable (copy.json not reachable). No copy calls until it loads.</div>`; return; }
     try { render(d); } catch (e) { if (el) el.innerHTML = `<div class="cp-stale">⚠️ Copy panels failed to render: ${esc(e.message)}</div>`; }
@@ -84,15 +85,19 @@
   async function staleCheck() {
     const b = $("staleBanner"); if (!b) return;
     let l = null;
-    for (const base of [...(window.TTL_DATA || []), BASE]) { try { const r = await fetch(base + "live.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { l = await r.json(); break; } } catch { /* next */ } }
+    if (window.TTLData) l = await window.TTLData.get("live.json");
+    else for (const base of [...(window.TTL_DATA || []), BASE]) { try { const r = await fetch(base + "live.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) { l = await r.json(); break; } } catch { /* next */ } }
+    /* Round 4: speak only when the data really is behind. The wallet read normally lands every 15 to 30 minutes
+       (a new build starts 15 minutes after the last one finishes), so it is flagged only past 45 minutes. */
     const now = Date.now(), msgs = [];
-    if (!l) msgs.push("can't reach the live data file");
+    const mins = (m) => m >= 90 ? Math.round(m / 60) + " hours" : Math.round(m) + " minutes";
+    if (!l) msgs.push("The desk data file could not be reached, so this queue may be out of date.");
     else {
       const la = (now - l.at) / 60e3, sa = l.snapAt ? (now - l.snapAt) / 60e3 : null;
-      if (la > 30) msgs.push(`live book/alerts are ${Math.round(la)} min old`);
-      if (sa != null && sa > 30) msgs.push(`wallet snapshot is ${Math.round(sa)} min old`);
+      if (la > 30) msgs.push(`The desk data is ${mins(la)} old, so this queue may be out of date.`);
+      else if (sa != null && sa > 45) msgs.push(`The last wallet read is ${mins(sa)} old (it is normally under 30), so positions here may have moved.`);
     }
-    if (msgs.length) { b.hidden = false; b.innerHTML = `⚠️ Stale data: ${esc(msgs.join(" · "))}. Don't act on calls or copy cards until this clears (box refreshes every 5–15 min).`; }
+    if (msgs.length) { b.hidden = false; b.textContent = msgs.join(" ") + " Channel calls and their status are not affected."; }
     else { b.hidden = true; b.textContent = ""; }
   }
   function start() { staleCheck(); setInterval(staleCheck, 60e3); if (!$("copyTop") && !$("copyTrack")) return; load(); setInterval(load, 5 * 60e3); }

@@ -9,17 +9,19 @@
   <title>Calls · Top Trader Live</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="theme.css?v=r3a">
-  <link rel="stylesheet" href="styles.css?v=r3a">
-  <link rel="stylesheet" href="heatmap.css?v=r3a">
-  <link rel="stylesheet" href="edge.css?v=r3a">
-  <link rel="stylesheet" href="copy.css?v=r3a">
-  <link rel="stylesheet" href="calls.css?v=r3a">
-  <link rel="stylesheet" href="layout.css?v=r3a">
-  <link rel="stylesheet" href="glance.css?v=r3a">
-  <link rel="stylesheet" href="ux.css?v=r3a">
-  <link rel="stylesheet" href="board.css?v=r3c">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+  <script src="data-sources.js?v=r4a"></script>
+<link rel="stylesheet" href="theme.css?v=r4a">
+  <link rel="stylesheet" href="styles.css?v=r4a">
+  <link rel="stylesheet" href="heatmap.css?v=r4a">
+  <link rel="stylesheet" href="edge.css?v=r4a">
+  <link rel="stylesheet" href="copy.css?v=r4a">
+  <link rel="stylesheet" href="calls.css?v=r4a">
+  <link rel="stylesheet" href="layout.css?v=r4a">
+  <link rel="stylesheet" href="glance.css?v=r4a">
+  <link rel="stylesheet" href="ux.css?v=r4a">
+  <link rel="stylesheet" href="board.css?v=r4a">
 </head>
 
 <body>
@@ -38,11 +40,11 @@
           </div>
     <div class="ttl-panel is-on" id="panelCallsToday" style="margin-top:18px">
       <div id="filters" class="filters"></div>
-      <div id="staleBanner" class="cp-stale" hidden></div>
       <div id="callsToday"><p class="loading">Loading calls…</p></div>
     </div>
     <div class="ttl-panel" id="panelQueue" style="margin-top:18px">
       <div class="sec-h" id="sec-calls"><h2>New calls &amp; copy queue</h2></div>
+      <div id="staleBanner" class="cp-stale" role="status" hidden></div>
       <div id="copyTop"><p class="loading">Loading copy queue…</p></div>
     </div>
     <div class="ttl-panel" id="panelAlerts" style="margin-top:18px">
@@ -56,11 +58,10 @@
     <span>Official means posted to the Trade Desk channel. The record is under Record.</span>
   </footer>
 </main>
-  <script src="data-sources.js?v=r3a"></script>
-  <script src="shell.js?v=r3c"></script>
-  <script src="core.js?v=r3c"></script>
-  <script src="app.js?v=r3a"></script>
-  <script src="copy.js?v=r3a"></script>
-  <script src="calls.js?v=r3c"></script>
+  <script src="shell.js?v=r4a"></script>
+  <script src="core.js?v=r4a"></script>
+  <script src="app.js?v=r4a"></script>
+  <script src="copy.js?v=r4a"></script>
+  <script src="calls.js?v=r4a"></script>
 </body>
 </html>

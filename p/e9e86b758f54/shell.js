@@ -180,17 +180,17 @@
   const CACHE_TTL = 60 * 1000;
   const cache = new Map();
   async function getData(name, opts) {
-    const fresh = !!(opts && opts.fresh);
+    if (window.TTLData) {
+      const o = await window.TTLData.get(name);
+      const m = window.TTLData.meta(name);
+      if (o != null) cache.set(name, { data: o, cachedAt: (m && m.cachedAt) || Date.now(), sourceAt: o && o.at, host: m && m.host, stale: false });
+      return o;
+    }
     const hit = cache.get(name);
-    if (!fresh && hit && (Date.now() - hit.cachedAt) < CACHE_TTL) return hit.data;
     for (const b of HOSTS) {
       try {
         const r = await fetch(b + name + "?t=" + Date.now(), { cache: "no-store" });
-        if (r.ok) {
-          const o = await r.json();
-          cache.set(name, { data: o, cachedAt: Date.now(), sourceAt: o && o.at, host: b, stale: false });
-          return o;
-        }
+        if (r.ok) { const o = await r.json(); cache.set(name, { data: o, cachedAt: Date.now(), sourceAt: o && o.at, host: b, stale: false }); return o; }
       } catch { /* next */ }
     }
     if (hit) { hit.stale = true; return hit.data; }

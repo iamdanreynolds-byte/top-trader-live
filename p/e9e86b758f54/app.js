@@ -48,6 +48,7 @@
   // v5: live data lives outside the static deploy. Sources tried in order; the bundled copy is the last resort.
   const DATA = (window.TTL_DATA && window.TTL_DATA.length ? window.TTL_DATA : []).concat([BASE]);
   async function getData(name) {
+    if (window.TTLData) { const o = await window.TTLData.get(name); const m = window.TTLData.meta(name); S.dataSrc[name] = o ? ((m && m.host) || "data host") : "unreachable"; return o; }
     for (const base of DATA) {
       try {
         const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
@@ -252,8 +253,8 @@
   function renderCall() {
     const ae = document.activeElement; if (ae && ae.closest && ae.closest("#calcBox") && S.call && !S.call.none) { calcUpdate(anchored(S.call)); return; }
     const el = $("callCard"); if (!el) return; const c = anchored(S.call);
-    if (!c) { el.innerHTML = `<div class="eyebrow"><span>Live call</span></div>${lastErr && !S.at ? `<p class="error">Couldn't reach Hyperliquid (${esc(lastErr)}). Retrying every minute.</p>` : `<p class="loading">Reading the graded wallets and the 4-hour charts… ${loadedCount()}/${WALLETS.length} wallets</p>`}`; return; }
-    const eyebrow = `<div class="eyebrow"><span>Live call · NFA</span><span>${c.anchoredAt && c.anchoredAt !== c.at ? `Levels fixed ${ukDay.format(new Date(c.anchoredAt))} ${ukT(c.anchoredAt)} UK · rechecked ${ukT(c.at)}` : `Set ${ukT(c.at)} UK · rechecked every 30 min`}</span></div>`;
+    if (!c) { el.innerHTML = `<div class="eyebrow"><span>Model idea · not a channel call</span></div>${lastErr && !S.at ? `<p class="error">Couldn't reach Hyperliquid (${esc(lastErr)}). Retrying every minute.</p>` : `<p class="loading">Reading the graded wallets and the 4-hour charts… ${loadedCount()}/${WALLETS.length} wallets</p>`}`; return; }
+    const eyebrow = `<div class="eyebrow"><span>Model idea · not a channel call · NFA</span><span>${c.anchoredAt && c.anchoredAt !== c.at ? `Levels fixed ${ukDay.format(new Date(c.anchoredAt))} ${ukT(c.anchoredAt)} UK · rechecked ${ukT(c.at)}` : `Set ${ukT(c.at)} UK · rechecked every 30 min`}</span></div>`;
     if (c.none) {
       el.innerHTML = `${eyebrow}<div class="call-head"><span class="coin">NO TRADE</span><span class="side FLAT">WAIT</span></div>
         <p class="why">The wallets and the 4-hour trend don't agree strongly on any big coin right now. Waiting is a position.</p>${(() => { const ev = macroText(nextEvent()); return ev ? `<p class="nfa">Next macro event: ${esc(ev.label)} (${ev.when}).</p>` : ""; })()}<p class="nfa">Not financial advice.</p>`;
@@ -642,13 +643,13 @@
   function renderEdge() {
     const el = $("edge"); if (!el) return; const c = S.call; const ev = macroText(nextEvent());
     const evHtml = ev && ev.soon ? `<span class="flag">⚠ ${esc(ev.label)} (${ev.when})</span>` : "";
-    if (!c) { el.innerHTML = `<div class="edge-cell main"><span class="k">Today's edge</span><div class="edge-trade muted">Loading…</div></div>`; return; }
+    if (!c) { el.innerHTML = `<div class="edge-cell main"><span class="k">Model idea · not a channel call</span><div class="edge-trade muted">Loading…</div></div>`; return; }
     const brows = bookRows() || [];
     const bookSum = () => { const ag = brows.filter((r) => r.agree === "against"), ns = brows.filter((r) => !r.stop);
       return `${ag.length ? `<span class="neg">${ag.length} against the wallets</span> (${ag.map((r) => esc(coinName(r.coin))).join(", ")})` : `<span class="pos">none against the wallets</span>`}${ns.length ? ` · <span class="neg">${ns.length} without a stop</span>` : ""}`; };
     if (c.none) {
       const n = nearestCandidate();
-      el.innerHTML = `<div class="edge-cell main"><span class="k">Today's edge</span><div class="edge-trade">NO TRADE</div><div class="d">Waiting is a position</div><div class="d">${proofLine()}</div></div>
+      el.innerHTML = `<div class="edge-cell main"><span class="k">Model idea · not a channel call</span><div class="edge-trade">NO TRADE</div><div class="d">Waiting is a position</div><div class="d">${proofLine()}</div></div>
         <div class="edge-cell"><span class="k">Why</span><p>No big coin has 65%+ wallet agreement with a matching 4-hour trend.${n ? ` Closest: <b>${n.coin} ${n.l.side.toLowerCase()}</b>, ${Math.round(n.l.share * 100)}% agree, trend ${n.ind.trend === "FLAT" ? "flat" : n.ind.trend === "LONG" ? "up" : "down"}.` : ""}</p></div>
         <div class="edge-cell"><span class="k">What changes it</span><p>A 4-hour trend that lines up with the wallet lean.${evHtml ? "<br>" + evHtml : ""}</p></div>
         <div class="edge-cell"><span class="k">Remember</span><p>Always use a stop. Size it so one loss is a small, known amount.</p></div>`;
@@ -662,7 +663,7 @@
     const crowdFund = fr && ((c.side === "LONG" && fr.hlNow > 30) || (c.side === "SHORT" && fr.hlNow < -30));
     const lq = liqNearest(c.coin); const mark = Number(S.mids[c.coin]) || c.mark;
     const lqTxt = lq && (c.side === "SHORT" ? lq.up : lq.dn) ? (() => { const r = c.side === "SHORT" ? lq.up : lq.dn; return `Nearest tracked ${c.side === "SHORT" ? "short" : "long"} liquidations ${r[0] > 0 ? "+" : ""}${r[0]}% (${usd(r[2])}) at ~${px(mark * (1 + r[0] / 100))}`; })() : "";
-    el.innerHTML = `<div class="edge-cell main"><span class="k">Today's edge</span><div class="edge-trade"><span>${esc(c.coin)}</span> <span class="side ${c.side}">${c.side}</span></div><div class="d mono">entry ${px(ac.entry != null ? ac.entry : (ac.zoneLo + ac.zoneHi) / 2)}</div>${(() => { const st = entryStatus(ac); return st ? `<div class="estat-mini ${st.cls}">${st.k}</div>` : ""; })()}<div class="d">${proofLine()}</div></div>
+    el.innerHTML = `<div class="edge-cell main"><span class="k">Model idea · not a channel call</span><div class="edge-trade"><span>${esc(c.coin)}</span> <span class="side ${c.side}">${c.side}</span></div><div class="d mono">entry ${px(ac.entry != null ? ac.entry : (ac.zoneLo + ac.zoneHi) / 2)}</div>${(() => { const st = entryStatus(ac); return st ? `<div class="estat-mini ${st.cls}">${st.k}</div>` : ""; })()}<div class="d">${proofLine()}</div></div>
       <div class="edge-cell"><span class="k">Why</span><p><b>${agree}%</b> wallet agreement (${n}/${c.l.n}) · 4-hour trend <b class="${c.side === "LONG" ? "pos" : "neg"}">${c.side === "LONG" ? "up" : "down"}</b>${flow ? " · " + flow : ""}${fund ? " · " + fund : ""}${flowOk ? ` <span class="pos">✓ flow confirms</span>` : flowBad ? ` <span class="neg">⚠ flow disagrees</span>` : ""}${crowdFund ? ` <span class="acc">⚠ funding crowded</span>` : ""}${fl ? ` · flow: <span class="${FR[fl.read] || "muted"}">${fl.read.toLowerCase()}</span>` : ""}</p></div>
       <div class="edge-cell"><span class="k">What kills it</span><p>4-hour close ${c.side === "LONG" ? "below" : "above"} <b class="mono">${px(ac.stop)}</b>, or agreement under 65%.${lqTxt ? `<br><span class="muted">${lqTxt}</span>` : ""}${evHtml ? "<br>" + evHtml : ""}</p></div>
       <div class="edge-cell"><span class="k">Remember</span><p>Always use a stop. Size it so one loss is a small, known amount.</p></div>`;
@@ -1104,6 +1105,7 @@
     refresh(); setTimeout(refreshCtx, 4000);
     setInterval(refresh, REFRESH_MS); setInterval(refreshCtx, 5 * 60_000); fetchLive(); setInterval(fetchLive, 2 * 60_000);
     setInterval(async () => { if (await loadSnapshot()) maybeCall(false); render(); }, 5 * 60_000);
+    document.addEventListener("ttl:data", async (e) => { const n = e.detail && e.detail.name; if (n === "snapshot.json") { if (await loadSnapshot()) maybeCall(false); render(); } else if (n === "live.json") fetchLive(); });
     setInterval(() => { maybeCall(true); render(); }, CALL_MS);
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
   }

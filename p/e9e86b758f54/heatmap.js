@@ -69,6 +69,7 @@
   }
   async function load() {
     try {
+      if (window.TTLData) { H = await window.TTLData.get("heatmap.json"); if (!H) throw new Error("unreachable"); err = ""; render(); return; }
       let r = null;
       for (const b of [...(window.TTL_DATA || []), BASE]) { try { r = await fetch(b + "heatmap.json?t=" + Date.now(), { cache: "no-store" }); if (r.ok) break; } catch { r = null; } }
       if (!r || !r.ok) throw new Error(r ? "HTTP " + r.status : "unreachable");

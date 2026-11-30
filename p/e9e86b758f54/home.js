@@ -77,6 +77,7 @@
       <div class="dk-lv"><div><span class="k">Entry</span><span class="v">${esc(fmtPx(c.entry))}</span></div><div><span class="k">Stop</span><span class="v">${esc(fmtPx(c.stop))}</span></div><div><span class="k">Target</span><span class="v">${esc(fmtPx(c.target))}</span></div></div>
       ${pathHtml(act)}
       <div class="dk-lv"><div><span class="k">Now</span><span class="v">${mid != null ? esc(fmtPx(mid)) : "No fresh quote"}</span></div><div><span class="k">Risk to stop</span><span class="v">${esc(riskPct)}</span></div><div><span class="k">Reward : risk</span><span class="v">${c.rr != null ? esc(Number(c.rr).toFixed(1)) + " : 1" : "—"}</span></div></div>
+      ${c.r2px != null ? `<p class="dk-meta">Scored at +2R (${esc(fmtPx(c.r2px))}) or the stop, whichever comes first.</p>` : ""}
       <p class="dk-meta">Sent to the channel ${esc(ukF(act.sentAt || c.sentAt || c.t))} UK. ${esc(act.soWhat || "")}</p>
     </article>`;
   }
@@ -117,6 +118,15 @@
       <p>${esc(body)} ${t.closed < 30 ? esc("We need 30 resolved calls before the record says anything.") : ""} <a class="ttl-link" href="systems.html">Full record ›</a></p></section>`;
   }
 
+  /* Round 4: daily trail of the long-short lean (graded wallets, size-weighted), restored as a sparkline. */
+  function trail(c) {
+    const t = (c.trail || []).filter((v) => v != null);
+    if (t.length < 2) return "";
+    const W = 64, H = 20, X = (i) => 2 + i * (W - 4) / (t.length - 1), Y = (v) => 2 + (1 - (Number(v) + 1) / 2) * (H - 4);
+    const d = t.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join(" ");
+    const last = t[t.length - 1], col = last < 0 ? "#FF6A00" : last > 0 ? "#00FF9C" : "#8B9AAB";
+    return `<svg class="dk-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(coinName(c.coin))} lean over the last ${t.length} days"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2A3340"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.5"/><circle cx="${X(t.length - 1)}" cy="${Y(last)}" r="2" fill="${col}"/></svg>`;
+  }
   function positioning(coins, at) {
     if (!coins || !coins.length) return `<section class="ttl-card dk-pos"><div class="dk-h"><h2>Positioning</h2></div><p>The latest graded-wallet read has not arrived yet.</p></section>`;
     const rows = coins.map((c) => {
@@ -127,20 +137,20 @@
       const sub = `${c.ns || 0} short · ${c.nl || 0} long${c.topShare != null ? ` · largest wallet ${c.topShare}%` : ""}`;
       return `<div class="dk-pos-row"><span class="n">${esc(coinName(c.coin))}</span>
         <span class="bar"><i class="${lead === "short" ? "down" : "up"}" style="width:${Math.max(2, pct)}%"></i></span>
-        <span class="p ${lead === "short" ? "down" : "up"}">${pct}% ${lead}</span><span class="sub">${esc(sub)}</span></div>`;
+        <span class="p ${lead === "short" ? "down" : "up"}">${pct}% ${lead}</span>${trail(c)}<span class="sub">${esc(sub)}</span></div>`;
     }).join("");
     return `<section class="ttl-card dk-pos"><div class="dk-h"><h2>Positioning</h2><span class="kicker-h">Graded wallets · share of open notional${at ? " · " + esc(hm(at)) + " UK" : ""}</span></div>
       <div class="dk-pos-list">${rows}</div>
-      <p class="dk-foot">When one wallet holds most of a coin's notional, the bar is one trader's view, not a crowd.</p></section>`;
+      <p class="dk-foot">The small line is the daily lean over the days stored so far (centre line = flat). When one wallet holds most of a coin's notional, the bar is one trader's view, not a crowd.</p></section>`;
   }
 
-  /* A13: permanent four-block explainer. Draft copy, Renny to confirm grading basis and polling interval. */
+  /* A13: permanent four-block explainer. Round 4: every sentence checked against the box code (wallet_board/regrade.py, fast_refresh.py, calls_today.py, calibration.py). */
   function howItWorks() {
     const B = [
-      ["Who we follow", "A graded book of on-chain traders on Hyperliquid and Lighter. Each wallet is re-graded every week on its last 30 days: profit, drawdown and consistency. Core wallets count double, Review once, Demoted half."],
-      ["What we watch", "Their open positions, read about every 20 minutes, with funding, open interest and the 4-hour trend on each coin."],
-      ["Where calls come from", "Two written rules: enough graded wallets on one side with the 4-hour trend in agreement, or a new 4-hour trend pulling back to its 62% retracement. Only calls posted to the Trade Desk channel are official."],
-      ["How we score", "Every posted call is scored on 5-minute candles: +2R or the stop, whichever comes first, with a 7-day timeout and 0.12% costs. Nothing counts as proven before 30 resolved calls."]
+      ["Who we follow", 'A graded book of public traders, mostly on Hyperliquid, with a few on Lighter and one exchange lead trader. Each is graded on its own account record: all-time, 30-day and 90-day profit, plus win rate over its last 90 days of closed trades. Core wallets count double, Review once, Demoted half, so a losing wallet counts for less rather than being dropped.'],
+      ["What we watch", 'Their open positions, re-read on a rolling schedule: a new read starts 15 minutes after the last one finishes, so it is usually 15 to 30 minutes old. Funding, open interest and the 4-hour trend sit beside each coin.'],
+      ["Where calls come from", 'Two written rules: enough graded wallets on one side with the 4-hour trend in agreement, or a new 4-hour trend pulling back to its 62% retracement. Only calls posted to the Trade Desk channel are official; everything else is a tracked idea.'],
+      ["How we score", 'Every posted call is scored on 5-minute candles: a win if price reaches +2R (twice the entry-to-stop risk) before the stop, a loss if the stop comes first, marked to market after 7 days, with 0.12% costs. A posted target can sit beyond +2R; the score still uses +2R. Nothing counts as proven before 30 resolved calls.']
     ];
     return `<section class="dk-how" aria-label="How this works"><div class="dk-h"><h2>How this works</h2><a class="ttl-link" href="learn.html">Method ›</a></div>
       <div class="dk-how-grid">${B.map(([h, p]) => `<div class="ttl-card"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join("")}</div></section>`;
@@ -187,6 +197,7 @@
 
   function start() {
     const go = () => render().catch(() => {});
+    let dt = null; document.addEventListener("ttl:data", (e) => { if (/^(glance|calls|record|official)\.json$/.test(e.detail && e.detail.name)) { clearTimeout(dt); dt = setTimeout(go, 150); } });
     if (window.TTLShell) go(); else document.addEventListener("DOMContentLoaded", () => setTimeout(go, 0));
     setInterval(go, 60 * 1000);
   }

@@ -150,6 +150,10 @@
   async function loadOfficial() {
     if (officialPromise) return officialPromise;
     officialPromise = (async () => {
+      if (window.TTLData) {
+        const d = await window.TTLData.get("official.json");
+        if (d && (Array.isArray(d.calls) || Array.isArray(d.notCalled))) { applyOfficial(d); officialIndex.ready = true; officialIndex.failed = false; return officialIndex; }
+      }
       const bases = [...(window.TTL_DATA || []), new URL("./", location.href).pathname];
       for (const b of bases) {
         try {
