@@ -17,6 +17,7 @@
   const px = (x) => { if (x == null) return "–"; const a = Math.abs(x); return a >= 1000 ? Number(x).toLocaleString("en-GB", { maximumFractionDigits: 0 }) : a >= 10 ? x.toFixed(2) : a >= 1 ? x.toFixed(3) : Number(x.toPrecision(4)).toString(); };
   let D = null, mids = {};
   async function getJSON(name) {
+    if (window.TTLShell && window.TTLShell.getData) return window.TTLShell.getData(name, { fresh: true });
     for (const b of [...(window.TTL_DATA || []), BASE]) { try { const r = await fetch(b + name + "?t=" + Date.now(), { cache: "no-store" }); if (r.ok) return await r.json(); } catch { /* next */ } }
     return null;
   }
@@ -38,11 +39,14 @@
     const nowR = m != null ? d * (m - c.entry) / risk : null;
     if (m != null && c.target != null && d * (m - c.target) >= 0) return { k: "HIT TARGET (at last price)", cls: "ok", r: nowR };
     if (m != null && c.stop != null && d * (c.stop - m) >= 0) return { k: "STOPPED (at last price)", cls: "bad", r: nowR };
-    const act = window.TTL ? window.TTL.actionStatus(c, m) : null;
-    if (act && act.kind === "enter") return { k: act.label, cls: "ok", r: nowR };
-    if (act && act.kind === "skipped") return { k: act.label, cls: "mut", r: nowR };
-    if (act && act.kind === "pending") return { k: "OPEN · price updating", cls: "open", r: nowR };
-    return { k: "OPEN", cls: "open", r: nowR };
+    const act = window.TTL ? window.TTL.actionStatus(c, m, { live: m != null }) : null;
+    if (act && act.kind === "enter") return { k: act.label, cls: "ok", r: nowR, act };
+    if (act && act.kind === "skipped") return { k: act.label, cls: "mut", r: nowR, act };
+    if (act && act.kind === "open") return { k: act.label, cls: "open", r: nowR, act };
+    if (act && act.kind === "pending") return { k: "Open · price updating", cls: "open", r: nowR, act };
+    if (act && act.kind === "not_called") return { k: "Not called", cls: "mut", r: nowR, act };
+    if (act && act.kind === "tracked") return { k: "Tracked idea", cls: "mut", r: nowR, act };
+    return { k: "Open", cls: "open", r: nowR, act };
   }
   function badgeCls(b) { b = (b || "").toUpperCase(); return b === "VALID" || b === "LIVE" ? "ok" : b === "INVALID" || b === "PAUSED" ? "bad" : "warn"; }
   function btLine(c) {
@@ -76,7 +80,7 @@
     return `Sentiment / macro${badge}${squeeze}<div class="ct-macbody">${esc(line)}</div>`;
   }
   function timingLive(c, mid) {
-    const act = window.TTL ? window.TTL.actionStatus(c, mid) : null;
+    const act = window.TTL ? window.TTL.actionStatus(c, mid, { live: mid != null }) : null;
     if (!act) return {};
     if (act.kind === "enter") return { verdict: act.label, why: act.soWhat, cls: "GOOD" };
     if (act.kind === "skipped") return { verdict: act.label, why: act.soWhat, cls: "SKIP" };
@@ -96,13 +100,17 @@
   }
   function bucketOf(c) {
     const s = live(c);
+    const k = (s.act && s.act.kind) || "";
     if (/HIT TARGET|STOPPED|EXPIRED/i.test(s.k) || (c.status && c.status !== "open")) return "resolved";
-    if (/^Enter now/i.test(s.k)) return "act";
-    if (/^Skipped/i.test(s.k)) return "skip";
-    return "pending";
+    if (k === "enter") return "act";
+    if (k === "open") return "open";
+    if (k === "pending") return "pending";
+    if (k === "skipped") return "skip";
+    if (k === "not_called") return "not_called";
+    return "tracked";
   }
   function sortCalls(list) {
-    const rank = { act: 0, pending: 1, skip: 2, resolved: 3 };
+    const rank = { act: 0, open: 1, pending: 2, skip: 3, not_called: 4, tracked: 5, resolved: 6 };
     return list.slice().sort((a, b) => {
       const da = rank[bucketOf(a)] - rank[bucketOf(b)];
       if (da) return da;
@@ -111,16 +119,28 @@
       return b.t - a.t;
     });
   }
+  function callFacts(c, act, mid) {
+    const sent = (act && act.sentAt) || c.sentAt || c.t;
+    const bits = [];
+    if (sent) {
+      const age = window.TTL && window.TTL.ago ? window.TTL.ago(sent) : "";
+      bits.push("Sent " + (age && age !== "now" ? age + " ago" : "just now") + " (" + tK.format(new Date(sent)) + " UK)");
+    }
+    if (c.entry != null) bits.push("Original entry " + px(c.entry));
+    bits.push("Current price " + (mid != null ? px(mid) : "waiting on a live quote"));
+    if (c.stop != null) bits.push("Invalidation " + px(c.stop));
+    return `<p class="ttl-call-meta">${esc(bits.join(". ") + ".")}</p>`;
+  }
   function card(c) {
     const s = live(c), mid = midOf(c);
-    const act = window.TTL ? window.TTL.actionStatus(c, mid) : null;
+    const act = window.TTL ? window.TTL.actionStatus(c, mid, { live: mid != null }) : (s.act || null);
     const r = s.r == null ? "—" : `${s.r > 0 ? "+" : s.r < 0 ? "−" : ""}${Math.abs(s.r).toFixed(1)}R`;
     const ap = c.tier === "A+" || c.aPlus;
     const soWhat = (act && act.soWhat) || (c.status !== "open" ? ("Resolved: " + s.k.toLowerCase() + ".") : "");
     const badges = [
-      ap ? `<span class="st st-testing" data-term="A+" data-tip="${esc(c.aPlusWhy || "Everything adds up. Size stays at the usual risk — not a reason to size up.")}">A+</span>` : "",
-      c.weekend ? `<span class="st st-muted" data-term="Weekend" data-tip="Flagged, not blocked: the desk rule is no new Saturday or Sunday entries.">Weekend</span>` : "",
-      c.paper ? `<span class="st st-muted" data-tip="Paper only — not a live desk call.">Paper</span>` : ""
+      ap ? `<span class="st st-testing" data-term="A+" data-tip="${esc(c.aPlusWhy || "Several independent checks lined up. Position size stays at the usual risk.")}">A+</span>` : "",
+      c.weekend ? `<span class="st st-muted" data-term="Weekend" data-tip="The desk rule flags new Saturday or Sunday entries. The flag is informational.">Weekend</span>` : "",
+      c.paper ? `<span class="st st-muted" data-tip="The setup is being logged on paper only.">Paper</span>` : ""
     ].join("");
     const coin = esc((c.coin || "").replace(/^xyz:/, ""));
     const xyz = c.coin && c.coin.includes(":") ? '<span class="muted xs"> xyz</span>' : "";
@@ -138,7 +158,8 @@
         <div><span class="k">Now / R</span><span class="v num ${s.r > 0 ? "pos" : s.r < 0 ? "neg" : ""}">${mid != null ? px(mid) : "—"} · ${r}</span></div>
       </div>
       <div class="status"><span class="st ${stCls}">${esc(s.k)}</span></div>
-      ${soWhat ? `<div class="ttl-sowhat"><span class="k">So what</span><span class="v">${esc(soWhat)}</span></div>` : ""}
+      ${callFacts(c, act, mid)}
+      ${soWhat ? `<p class="ttl-note">${esc(soWhat)}</p>` : ""}
       <details class="ttl-more"><summary>Thesis, wallets and backtest</summary>${essay}</details>
     </article>`;
   }
@@ -171,7 +192,7 @@
     return `<div class="ct-card ct-record" id="callRecord"><div class="ct-h"><h2>Call record</h2><span class="ct-sub">R only · by week and tier${at ? " · updated " + esc(at) : ""}</span></div>
       <p class="ct-rec-tot">${esc(recBits(t))}</p>${tierL}
       ${(R.weeks||[]).length ? `<div class="tbl-wrap"><table class="t ct-t ct-rec-t"><thead><tr><th>Week (UK)</th><th class="r">Calls</th><th class="r">Closed</th><th class="r">Win</th><th class="r">Total R</th><th class="hide-m">Tiers</th></tr></thead><tbody>${weeks}</tbody></table></div>` : ""}
-      <p class="ct-foot">Every call the desk logged, scored the same way (target 2R, stop −1R). R only: no sizes, pounds or addresses. A+ is a confluence flag, not a size-up.</p></div>`;
+      <p class="ct-foot">Every official channel call is scored the same way, with a target of +2R and a stop of −1R. The figures are in R only. A+ is a confluence flag; position size stays at the usual risk.</p></div>`;
   }
 
   let CAL = null;
@@ -196,7 +217,7 @@
       return map[v] || v;
     };
     const rows = dims.map(([k, lab]) => Object.entries(L[k] || {}).map(([v, b]) => `<tr><td class="muted">${esc(lab)}</td><td>${esc(bucketName(k, v))}</td>${calCell(b)}</tr>`).join("")).join("");
-    const rr = Rp.all && Rp.all.n ? `Historical check (90-day wallet-agreement rule, not counted as live proof): ${Rp.all.n} resolved, ${Rp.all.win}% win, ${Rp.all.avgRnet > 0 ? "+" : ""}${Number(Rp.all.avgRnet).toFixed(2)} avg R net.` : "";
+    const rr = Rp.all && Rp.all.n ? `Historical check of the 90-day wallet-agreement rule, shown for context and not counted as live proof: ${Rp.all.n} resolved, ${Rp.all.win}% win, ${Rp.all.avgRnet > 0 ? "+" : ""}${Number(Rp.all.avgRnet).toFixed(2)} avg R net.` : "";
     const proven = (C.proven || []).length ? `<p class="ct-rec-tot">Proven buckets: ${C.proven.map(esc).join(", ")}</p>` : `<p class="ct-rec-tot">No bucket is proven yet. A bucket needs ${C.minN || 30} resolved live calls, ${C.minN || 30} independent signals, and an average R (after costs) whose 95% range sits above zero.</p>`;
     const at = C.at ? tK.format(new Date(C.at)) + " UK" : "";
     return `<div class="ct-card ct-record" id="callCalibration"><div class="ct-h"><h2>Calibration</h2><span class="ct-sub">R only · scored on free candles · 1R, 2R, stop or 7-day timeout${at ? " · updated " + esc(at) : ""}</span></div>
@@ -207,27 +228,33 @@
   function render() {
     const el = $("callsToday"); if (!el) return;
     const now = Date.now(), today = dayK.format(new Date(now));
-    if (!D) { el.innerHTML = `<div class="ttl-empty"><h3>Calls today unavailable</h3><p>calls.json is not reachable. Check the Record tab; do not treat this as “no calls”.</p></div>`; return; }
+    if (!D) { el.innerHTML = `<div class="ttl-empty"><h3>Calls today unavailable</h3><p>The calls file could not be reached. Check the Record tab for the last scored book. This is not the same as a quiet day with no calls.</p></div>`; return; }
     const ageMin = (now - D.at) / 60e3;
     const list = sortCalls((D.calls || []).filter((c) => dayK.format(new Date(c.t)) === today || ((c.type === "ote" || c.ote) && c.status === "open")));
     const dataDay = dayK.format(new Date(D.at)), stale = ageMin > STALE_MIN || dataDay !== today;
     const act = list.filter((c) => bucketOf(c) === "act");
+    const openB = list.filter((c) => bucketOf(c) === "open");
     const pending = list.filter((c) => bucketOf(c) === "pending");
     const skip = list.filter((c) => bucketOf(c) === "skip");
+    const notCalled = list.filter((c) => bucketOf(c) === "not_called");
+    const tracked = list.filter((c) => bucketOf(c) === "tracked");
     const resolved = list.filter((c) => bucketOf(c) === "resolved");
     const asof = D.at ? `As of ${tK.format(new Date(D.at))} UK` : "";
-    const warn = stale ? `<div class="ct-flag">Data is ${ageMin >= 90 ? Math.round(ageMin / 60) + " hours" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and from a previous day" : ""}. Newer calls may be missing.</div>` : "";
-    const head = `<div class="ttl-fresh">${esc(asof)} · ${list.length} call${list.length===1?"":"s"} today · ${act.length} enter now</div>`;
+    const warn = stale ? `<div class="ct-flag">The calls file is ${ageMin >= 90 ? Math.round(ageMin / 60) + " hours" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and comes from a previous day" : ""}. Newer calls may be missing.</div>` : "";
+    const head = `<div class="ttl-fresh">${esc(asof)}. ${list.length} call${list.length===1?"":"s"} in today's log, ${act.length} marked enter now.</div>`;
     el.innerHTML = `${head}${warn}
-      ${bucketBlock("bucketAct", "Enter now", "No live entry right now. Price is not near a fill, or there is no open call.", act)}
-      ${pending.length ? bucketBlock("bucketPending", "Price updating", "Last price is still coming in. Entry, stop and target are already shown.", pending) : ""}
-      ${bucketBlock("bucketSkip", "Skipped", "No skipped calls today. A skip means price already ran from the fill — not a limit-and-wait.", skip)}
-      ${bucketBlock("bucketResolved", "Resolved today", "No resolved calls yet today.", resolved)}
-      <p class="ct-foot">A call is only actionable when price is still near the fill. Stop is −1R, target is +2R. A+ is a flag, not a size-up. Place the reduce-only stop first.</p>`;
+      ${bucketBlock("bucketAct", "Enter now", "There is no official Trade Desk call that is still close to its fill and inside the two-hour window.", act)}
+      ${openB.length ? bucketBlock("bucketOpen", "Open", "No official calls are still close to the fill after the two-hour window.", openB) : ""}
+      ${pending.length ? bucketBlock("bucketPending", "Price updating", "A live price has not arrived yet. Entry, stop and target are already shown.", pending) : ""}
+      ${bucketBlock("bucketSkip", "Skipped", "No official calls were skipped today. A skip means price had already moved away from the fill.", skip)}
+      ${notCalled.length ? bucketBlock("bucketNotCalled", "Not called", "No candidates were left unsent today.", notCalled) : ""}
+      ${tracked.length ? bucketBlock("bucketTracked", "Tracked ideas", "No tracked ideas today. These were not posted to the Trade Desk channel.", tracked) : ""}
+      ${bucketBlock("bucketResolved", "Resolved today", "No official or tracked calls have resolved yet today.", resolved)}
+      <p class="ct-foot">Enter now is reserved for official Trade Desk channel calls, still close to the fill, and sent less than about two hours ago. The stop is the invalidation (−1R) and the target is +2R. Place the reduce-only stop first.</p>`;
     const rec = $("callRecordMount");
     if (rec) rec.innerHTML = (recordPanel() || "") + (calibrationPanel() || "") || `<div class="ttl-empty"><h3>No record yet</h3><p>The call record will appear here once calls have been scored.</p></div>`;
   }
-  async function load() { const [d, r, c] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json")]); if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
+  async function load() { if (window.TTL && window.TTL.loadOfficial) await window.TTL.loadOfficial(); const [d, r, c] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json")]); if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
   async function tick() { await getMids(); render(); }
   function start() { if (!$("callsToday")) return; load().then(tick); setInterval(load, 120e3); setInterval(tick, 60e3); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

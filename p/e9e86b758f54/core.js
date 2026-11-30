@@ -1,7 +1,7 @@
 /* Shared public-site helpers. Desk and Grok $200 bot data only.
    Chase gate matches wallet_board/fresh_move_check.py (Renny, 29 Nov 2026):
-   market entry only while price is still near the fill (≤ 0.5× stop distance
-   in favour, ≤ 1.0× against). Otherwise the call is skipped — never a
+   market entry only while price is still near the fill (≤ 0.5× the original
+   entry-to-stop risk in favour, ≤ 1.0× against). Otherwise the call is skipped — never a
    rest-and-wait limit / "wait for zone". */
 (() => {
   const MAX_FAV = 0.5;
@@ -62,14 +62,12 @@
       .trim();
   }
 
+  /* Live mid only. Stored mark/px on the call is never used for actionability. */
   function midOf(c, mids) {
-    if (!c) return null;
-    if (mids) {
-      const keys = [c.coin, coinName(c.coin), String(c.coin || "").replace(/^xyz:/, "")];
-      for (const k of keys) { const v = num(mids[k]); if (v != null) return v; }
-    }
-    const t = c.timing || {};
-    return num(c.mark) || num(c.px) || num(t.mid) || null;
+    if (!c || !mids) return null;
+    const keys = [c.coin, coinName(c.coin), String(c.coin || "").replace(/^xyz:/, "")];
+    for (const k of keys) { const v = num(mids[k]); if (v != null) return v; }
+    return null;
   }
 
   async function fetchMids(into) {
@@ -94,80 +92,182 @@
     return mids;
   }
 
+  const ENTER_MAX_MS = 2 * 3600 * 1000;
+  const officialIndex = { byId: new Map(), notCalled: new Map(), ready: false, failed: false, at: null };
+  let officialPromise = null;
+
+  function callId(c) {
+    if (!c) return "";
+    if (c.id) return String(c.id);
+    return [c.coin, String(c.side || "").toUpperCase(), c.t].join("|");
+  }
+  function altIds(c) {
+    const id = callId(c);
+    const out = id ? [id] : [];
+    const coin = c && c.coin, side = String((c && c.side) || "").toUpperCase(), ts = c && c.t;
+    if (coin && side && ts) {
+      out.push([coin, side, ts].join("|"));
+      out.push([coinName(coin), side, ts].join("|"));
+      out.push(["OTE", coinName(coin), side, ts].join("|"));
+    }
+    return out;
+  }
+  function lookup(map, c) {
+    for (const id of altIds(c)) if (map.has(id)) return map.get(id);
+    return null;
+  }
+  function isOfficial(c) {
+    if (!c) return false;
+    if (c.official === true || c.channelSent === true) return true;
+    if (c.official === false) return false;
+    return !!lookup(officialIndex.byId, c);
+  }
+  function isNotCalled(c) {
+    if (!c || isOfficial(c)) return false;
+    if (c.notCalled === true) return true;
+    return !!lookup(officialIndex.notCalled, c);
+  }
+  function officialSentAt(c) {
+    const rec = lookup(officialIndex.byId, c);
+    return (rec && (rec.sentAt || rec.t)) || (c && (c.sentAt || c.t)) || null;
+  }
+  function applyOfficial(d) {
+    officialIndex.byId.clear();
+    officialIndex.notCalled.clear();
+    officialIndex.at = d && d.at;
+    for (const r of (d && d.calls) || []) if (r && r.id) officialIndex.byId.set(String(r.id), r);
+    for (const r of (d && d.notCalled) || []) if (r && r.id) officialIndex.notCalled.set(String(r.id), r);
+  }
+  async function loadOfficial() {
+    if (officialPromise) return officialPromise;
+    officialPromise = (async () => {
+      const bases = [...(window.TTL_DATA || []), new URL("./", location.href).pathname];
+      for (const b of bases) {
+        try {
+          const r = await fetch(b + "official.json?t=" + Date.now(), { cache: "no-store" });
+          if (!r.ok) continue;
+          const d = await r.json();
+          if (d && (Array.isArray(d.calls) || Array.isArray(d.notCalled))) {
+            applyOfficial(d);
+            officialIndex.ready = true;
+            officialIndex.failed = false;
+            return officialIndex;
+          }
+        } catch { /* next host */ }
+      }
+      officialIndex.ready = true;
+      officialIndex.failed = true;
+      return officialIndex;
+    })();
+    return officialPromise;
+  }
+
   function isOpenCall(c) {
     const st = String((c && c.status) || "open").toLowerCase();
     return st === "open" || st === "in_zone" || st === "warn";
   }
 
-  /* Public action status. Never returns wait-for-zone / rest-a-limit language. */
-  function actionStatus(c, mid) {
+  /* Public action status.
+     Enter now only for official Trade Desk channel calls, only with a live quote,
+     only while price is still near the fill against the original entry-to-stop risk,
+     and only within about two hours of the send. */
+  function actionStatus(c, mid, opts) {
     const side = String((c && c.side) || "").toUpperCase();
     const entry = num(c && (c.entry != null ? c.entry : c.fill_px));
     const stop = num(c && c.stop);
     const target = num(c && c.target);
-    const px = mid != null ? num(mid) : midOf(c, null);
+    const live = !!(opts && opts.live) && mid != null && num(mid) != null;
+    const px = live ? num(mid) : null;
     const closed = c && !isOpenCall(c);
+    const official = isOfficial(c);
+    const sentAt = officialSentAt(c);
     const base = {
       side, entry, stop, target, mid: px,
       favR: null, actionable: false, kind: "pending",
-      chip: "UPDATING", cls: "wait",
-      label: "Price updating…",
-      soWhat: "Entry, stop and target are already shown. Last price is still coming in."
+      chip: "UPDATING", cls: "wait", official: official,
+      sentAt: sentAt,
+      label: "Price updating",
+      soWhat: "Entry, stop and target are already shown. A live price has not arrived yet, so this is not marked as an entry."
     };
     if (closed) {
       const st = String(c.status || "closed").replace(/_/g, " ");
       return Object.assign(base, {
         kind: "closed", chip: st.toUpperCase(), cls: "muted",
         label: st.charAt(0).toUpperCase() + st.slice(1),
-        soWhat: "This call is no longer open.",
+        soWhat: "This call has already resolved.",
         actionable: false
       });
     }
-    if (px == null || entry == null || stop == null) return base;
-    const dist = Math.abs(px - stop);
-    if (!dist) {
+    if (!official) {
+      if (isNotCalled(c)) {
+        return Object.assign(base, {
+          kind: "not_called", chip: "NOT CALLED", cls: "muted",
+          label: "Not called",
+          soWhat: "This idea was not sent to the Trade Desk channel, so it is not an official entry."
+        });
+      }
+      return Object.assign(base, {
+        kind: "tracked", chip: "TRACKED IDEA", cls: "muted",
+        label: "Tracked idea",
+        soWhat: "This is a tracked idea. It was not posted to the Trade Desk channel."
+      });
+    }
+    if (!live || px == null || entry == null || stop == null) return base;
+    const risk = Math.abs(entry - stop);
+    if (!risk) {
       return Object.assign(base, {
         kind: "skipped", chip: "SKIPPED", cls: "skipped",
         label: "Skipped: price ran from entry",
-        soWhat: "No sensible distance to the stop, so this is not an entry."
+        soWhat: "The original stop sits on the fill, so there is no usable risk distance."
       });
     }
     const fav = side === "LONG" ? (px - entry) : (entry - px);
-    const favR = fav / dist;
+    const favR = fav / risk;
     base.favR = favR;
-    const ran = fav > MAX_FAV * dist || -fav > MAX_ADV * dist;
+    const ran = fav > MAX_FAV * risk || -fav > MAX_ADV * risk;
     if (ran) {
       return Object.assign(base, {
         kind: "skipped", chip: "SKIPPED", cls: "skipped",
         label: "Skipped: price ran from entry",
-        soWhat: "Price has already run from the fill. Not actionable — do not rest a limit and wait."
+        soWhat: "Price has already moved away from the fill, so this is no longer an entry."
+      });
+    }
+    if (sentAt && ((opts && opts.now) || Date.now()) - sentAt > ENTER_MAX_MS) {
+      return Object.assign(base, {
+        kind: "open", chip: "OPEN", cls: "wait",
+        label: "Open",
+        soWhat: "This official call is still close to the fill. More than two hours have passed since it was sent, so it is no longer marked enter now."
       });
     }
     return Object.assign(base, {
       kind: "enter", chip: "ENTER NOW", cls: "enter",
       label: "Enter now near " + fmtPx(px),
-      soWhat: "Price is still near the fill. Market entry, not a resting limit.",
+      soWhat: "Price remains close to the fill, so a market entry is still valid.",
       actionable: true
     });
   }
 
-  function pickFeatured(list, mids) {
-    const open = (list || []).filter(isOpenCall);
+  function pickFeatured(list, mids, live) {
+    const open = (list || []).filter((c) => isOpenCall(c) && isOfficial(c));
     if (!open.length) return null;
     const rank = (c) => {
-      const a = actionStatus(c, midOf(c, mids));
+      const a = actionStatus(c, midOf(c, mids), { live: !!live });
       let s = 0;
       if (a.kind === "enter") s += 100;
+      if (a.kind === "open") s += 70;
       if (a.kind === "pending") s += 40;
       if (c.major) s += 20;
       if (c.tier === "A+" || c.aPlus) s += 5;
       s += (Number(c.t) || 0) / 1e13;
       return s;
     };
-    const best = open.slice().sort((a, b) => rank(b) - rank(a))[0];
-    const a = actionStatus(best, midOf(best, mids));
-    if (a.kind === "skipped") return null;
-    return best;
+    const ranked = open.slice().sort((a, b) => rank(b) - rank(a));
+    for (const c of ranked) {
+      const a = actionStatus(c, midOf(c, mids), { live: !!live });
+      if (a.kind === "skipped" || a.kind === "closed" || a.kind === "tracked" || a.kind === "not_called") continue;
+      return c;
+    }
+    return null;
   }
 
   function laneMeaning(status, n, need, r) {
@@ -227,7 +327,7 @@
       fromBucket("copy", "Copy", copy.all, series.copy && series.copy.n, series.copy && series.copy.totR, null,
         "One closed trade is not a record. Keep labelled testing."),
       fromBucket("aplus", "A+ flag", null, aN, series.aplus && series.aplus.totR, aN ? "TESTING" : "UNTESTED",
-        "A+ is a confluence flag, not a size-up. Untested until calls resolve."),
+        "A+ is a confluence flag. Position size stays at the usual risk. The flag stays untested until those calls resolve."),
       {
         key: "grok", label: "Grok $200 bot",
         status: botN >= 30 ? "TESTING" : (botN > 0 || botOpen > 0 ? "TOO EARLY" : "UNTESTED"),
@@ -256,7 +356,8 @@
 
   window.TTL = {
     MAX_FAV, MAX_ADV, esc, uk, ukLong, coinName, usd, num, fmtPx, R, clsR, ago, hoursOld,
-    shortPct, scrub, midOf, fetchMids, isOpenCall, actionStatus, pickFeatured,
+    shortPct, scrub, midOf, fetchMids, isOpenCall, isOfficial, isNotCalled,
+    officialSentAt, loadOfficial, actionStatus, pickFeatured, ENTER_MAX_MS,
     systemLanes, countsFromLanes, laneMeaning
   };
 })();

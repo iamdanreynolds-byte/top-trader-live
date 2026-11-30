@@ -176,17 +176,26 @@
   /* ----- data helper used by home and others ----- */
   const BASE = new URL("./", location.href).pathname;
   const HOSTS = [...(window.TTL_DATA || []), BASE];
+  const CACHE_TTL = 60 * 1000;
   const cache = new Map();
-  async function getData(name) {
-    if (cache.has(name)) return cache.get(name);
+  async function getData(name, opts) {
+    const fresh = !!(opts && opts.fresh);
+    const hit = cache.get(name);
+    if (!fresh && hit && (Date.now() - hit.cachedAt) < CACHE_TTL) return hit.data;
     for (const b of HOSTS) {
       try {
-        const r = await fetch(b + name + "?t=" + Math.floor(Date.now() / 60000), { cache: "no-store" });
-        if (r.ok) { const o = await r.json(); cache.set(name, o); return o; }
+        const r = await fetch(b + name + "?t=" + Date.now(), { cache: "no-store" });
+        if (r.ok) {
+          const o = await r.json();
+          cache.set(name, { data: o, cachedAt: Date.now(), sourceAt: o && o.at, host: b, stale: false });
+          return o;
+        }
       } catch { /* next */ }
     }
+    if (hit) { hit.stale = true; return hit.data; }
     return null;
   }
+  function dataMeta(name) { return cache.get(name) || null; }
 
 
   function ukHM(t) {
@@ -197,41 +206,58 @@
   async function fillHealthStrip() {
     const el = document.getElementById("ttlHealth");
     if (!el) return;
-    const [live, glance, heat] = await Promise.all([getData("live.json"), getData("glance.json"), getData("heatmap.json")]);
+    const [live, glance, heat] = await Promise.all([getData("live.json", { fresh: true }), getData("glance.json", { fresh: true }), getData("heatmap.json", { fresh: true })]);
     const now = Date.now();
     const deskAt = (glance && glance.at) || (live && live.at);
     const pollAt = live && live.snapAt;
     const liqAt = heat && heat.at;
-    const deskBit = !deskAt ? "Desk data unavailable"
-      : hoursOld(deskAt, now) < 1 ? "Desk data live"
-      : "Desk data as of " + ukHM(deskAt) + " UK";
-    const pollBit = pollAt ? "wallet poll saved " + ukHM(pollAt) + " UK" : "wallet poll time unknown";
-    let liqBit = "liq levels unavailable", liqCls = "";
+    const srcTime = (at) => at ? ukHM(at) + " UK" : "time unknown";
+    const ageLabel = (at) => {
+      if (!at) return "";
+      const h = hoursOld(at, now);
+      if (h < 1) return " (less than an hour old)";
+      if (h < 24) return " (" + Math.round(h) + " hour" + (Math.round(h) === 1 ? "" : "s") + " old)";
+      return " (" + Math.round(h / 24) + " day" + (Math.round(h / 24) === 1 ? "" : "s") + " old)";
+    };
+    const deskBit = !deskAt ? "Desk snapshot unavailable"
+      : "Desk snapshot " + srcTime(deskAt) + ageLabel(deskAt);
+    const pollBit = pollAt ? "Wallet poll " + srcTime(pollAt) + ageLabel(pollAt) : "Wallet poll time unknown";
+    let liqBit = "Liquidation levels unavailable", liqCls = "";
     if (liqAt) {
       const h = hoursOld(liqAt, now);
-      if (h >= 3) { liqBit = "liq levels " + Math.round(h) + " hours old"; liqCls = "stale"; }
-      else liqBit = "liq levels " + ukHM(liqAt) + " UK";
+      liqBit = "Liquidation levels " + srcTime(liqAt) + ageLabel(liqAt);
+      if (h >= 3) liqCls = "stale";
     }
-    el.innerHTML = `${deskBit} · ${pollBit} · <span class="${liqCls}">${liqBit}</span>`;
+    const staleFetch = [live, glance, heat].some((x, i) => {
+      const key = ["live.json", "glance.json", "heatmap.json"][i];
+      const m = dataMeta(key);
+      return m && m.stale;
+    });
+    const fail = staleFetch ? " A refresh did not come through, so the times below are from the last successful read." : "";
+    el.innerHTML = `${deskBit}. ${pollBit}. <span class="${liqCls}">${liqBit}</span>.${fail}`;
   }
 
 
   const GLOSSARY = {
-    "lean": "Which side most of the graded traders holding a coin are on, counted as weighted votes across every venue. CORE traders vote 2, REVIEW 1, DEMOTED 0.5.",
-    "agreement": "Share of that weight on the leading side. A call needs 65%+ from at least 3 wallets; 80%+ is flagged as crowded (squeeze risk).",
-    "4-hour trend": "EMA 9 above EMA 20 with price above the 200 EMA = up (mirror = down). The call only fires when trend and lean agree.",
-    "a+": "A confluence flag: several independent checks line up. It is not a reason to size up. Risk stays at the usual rule.",
-    "ote": "The 4-hour trend (OTE) lane. OTE is a setup label, not an instruction to rest a limit and wait.",
-    "invalid": "The original thesis no longer holds. It is not an entry.",
-    "proof standard": "A lane is only labelled PROVEN after 30 independent resolved calls and a 95% CI of average net R above zero.",
-    "enter now": "Price is still near the fill (within the chase gate). Market entry only — not a limit-and-wait.",
-    "skipped": "Price has already run from the fill. Not actionable.",
-    "testing": "Live sample is still under the proof standard. Not a reason to size up.",
-    "untested": "No live resolved sample yet. Keep the label until calls resolve.",
-    "too early": "Too few closed trades to judge. The public bot needs 30 closed trades.",
-    "proven": "The published bar has been cleared: 30 independent resolved calls and a 95% CI of average net R above zero. No lane is there yet.",
-    "weekend": "Flagged, not blocked: the desk rule is no new Saturday or Sunday entries.",
-    "paper": "Paper only — not a live desk call."
+    "lean": "The capital-weighted share of open notional on a coin, long versus short, among graded wallets. This is where the money sits, which can differ from how many of those wallets agree.",
+    "agreement": "Grade-weighted votes on the leading side (CORE counts as 2, REVIEW as 1, DEMOTED as 0.5). A desk call usually wants at least 65% of that weight from three or more wallets; 80% or more is flagged as crowded.",
+    "4-hour trend": "The 4-hour stack is treated as up when the 9-period EMA is above the 20-period EMA and price is above the 200-period EMA, and down when those conditions are mirrored. A majority call is only logged when this trend agrees with the lean.",
+    "a+": "A confluence flag, used when several independent checks line up. Position size stays at the usual risk.",
+    "ote": "The 4-hour trend (OTE) lane. OTE is a setup label. An OTE idea is only an official entry if it was actually sent to the Trade Desk channel.",
+    "invalid": "The original thesis no longer holds, so the call is no longer treated as an entry.",
+    "proof standard": "A lane is labelled PROVEN only after 30 independent resolved calls and a 95% confidence interval of average net R that sits entirely above zero.",
+    "enter now": "An official Trade Desk channel call, still close to the fill against the original entry-to-stop risk, and sent less than about two hours ago. A live price is required.",
+    "skipped": "Price has already moved away from the fill of an official call, so the entry is no longer treated as valid.",
+    "open": "An official call that is still close to the fill, after the two-hour enter-now window has passed.",
+    "tracked idea": "An idea the desk is watching that was not sent to the Trade Desk channel.",
+    "not called": "A candidate that was considered and not posted to the Trade Desk channel.",
+    "testing": "The live sample is still under the proof standard, so the lane is kept under review.",
+    "untested": "There is no live resolved sample yet.",
+    "too early": "There are too few closed trades to judge the public experiment book. That book is kept under Experiments until 30 trades have closed.",
+    "proven": "The published bar has been cleared: 30 independent resolved calls and a 95% confidence interval of average net R above zero. No lane is there yet.",
+    "weekend": "The desk rule flags new Saturday or Sunday entries. The flag is informational; it does not block the log.",
+    "paper": "The setup is being logged on paper only.",
+    "oi read": "A common heuristic on futures: a rise in open interest with a rise in price is often read as new longs, a rise in open interest with a fall in price as new shorts, a fall in open interest with a rise in price as shorts covering, and a fall in both as longs closing. These are rules of thumb. Open interest and price together cannot prove which participants opened or closed."
   };
   let termPop = null;
   function closeTerm() { if (termPop) { termPop.remove(); termPop = null; } }
@@ -280,6 +306,6 @@
     if (target) { go(); setTimeout(go, 50); }
   }
 
-  window.TTLShell = { getData, bindSeg, bindTables, runCounts, page, fillHealthStrip, GLOSSARY };
+  window.TTLShell = { getData, dataMeta, bindSeg, bindTables, runCounts, page, fillHealthStrip, GLOSSARY };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

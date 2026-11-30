@@ -13,24 +13,35 @@
   const shortPct = (s) => T().shortPct(s);
   const scrub = (s) => T().scrub(s);
 
+  function mostOneSided(pool) {
+    if (!pool || !pool.length) return null;
+    return pool.slice().sort((a, b) => Math.abs(Number(b.size) || 0) - Math.abs(Number(a.size) || 0))[0];
+  }
   function headline(coins, featured, act) {
     if (!coins || !coins.length) {
-      return { h: "Waiting for the latest wallet read.", s: "The board fills in once glance data arrives.", side: "flat" };
+      return { h: "Waiting for the latest wallet read.", s: "The board will fill in once the latest desk snapshot arrives.", side: "flat" };
     }
     const majors = coins.filter((c) => c.major);
     const pool = majors.length ? majors : coins;
     const avg = pool.reduce((a, c) => a + (Number(c.size) || 0), 0) / pool.length;
     const side = avg < -0.15 ? "short" : avg > 0.15 ? "long" : "split";
-    const h = side === "short" ? "Graded wallets are net short the majors."
-      : side === "long" ? "Graded wallets are net long the majors."
-      : "No clean crowd on the majors.";
+    const top = mostOneSided(pool);
+    const tail = top ? ", with " + coinName(top.coin) + " the most one-sided." : ".";
+    const h = side === "short" ? "Our tracked funds are positioned short across the majors" + tail
+      : side === "long" ? "Our tracked funds are positioned long across the majors" + tail
+      : "Our tracked funds are split across the majors, with no clean capital-weighted crowd.";
     let s;
+    const coin = featured ? coinName(featured.coin) : "";
+    const sd = featured ? String(featured.side || "").toLowerCase() : "";
+    const en = featured && featured.entry != null ? T().fmtPx(featured.entry) : "";
     if (act && act.kind === "enter" && featured) {
-      s = "There is one live desk call worth watching — " + coinName(featured.coin) + " " + String(featured.side || "").toLowerCase() + ", enter now near " + T().fmtPx(act.mid) + ". No system is proven at scale.";
+      s = "The only live call is a " + coin + " " + sd + " from " + en + "; price remains close to that level, so the entry is still valid.";
+    } else if (act && act.kind === "open" && featured) {
+      s = "The open desk call is a " + coin + " " + sd + " from " + en + ". More than two hours have passed since it was sent, and price is still close to the fill.";
     } else if (act && act.kind === "pending" && featured) {
-      s = coinName(featured.coin) + " " + String(featured.side || "").toLowerCase() + " is still open; last price is updating. Entry, stop and target are already shown. No system is proven at scale.";
+      s = "The open desk call is a " + coin + " " + sd + " from " + en + ". The last live price is still coming in, so it is not marked as an entry yet.";
     } else {
-      s = "No live entry is in range of a fill right now. No system is proven at scale.";
+      s = "There is no live desk call at the moment. Official calls appear here only when they have been sent to the Trade Desk channel and remain close to the fill.";
     }
     return { h, s, side };
   }
@@ -39,35 +50,47 @@
     const el = $("homeRegime"); if (!el) return;
     const list = (coins || []).slice();
     if (!list.length) {
-      el.innerHTML = `<div class="kicker-h">Market regime</div><div class="ttl-empty"><h3>No lean yet</h3><p>Waiting for the latest graded-wallet read.</p></div>`;
+      el.innerHTML = `<div class="kicker-h">Positioning</div><div class="ttl-empty"><h3>No lean yet</h3><p>The board will fill in once the latest graded-wallet read arrives.</p></div>`;
       return;
     }
     const avg = list.filter((c) => c.major).concat(list).slice(0, 6);
     const pool = list.filter((c) => c.major);
     const mean = (pool.length ? pool : list).reduce((a, c) => a + (Number(c.size) || 0), 0) / (pool.length || list.length);
-    const bias = mean < -0.15 ? "Short bias" : mean > 0.15 ? "Long bias" : "Split";
+    const bias = mean < -0.15 ? "Net short" : mean > 0.15 ? "Net long" : "Split";
+    const diverge = [];
     const rows = list.map((c) => {
       const sp = shortPct(c.size);
       const lead = (Number(c.size) || 0) < 0 ? "short" : (Number(c.size) || 0) > 0 ? "long" : "flat";
-      const pct = lead === "flat" ? 50 : (lead === "short" ? sp : 100 - sp);
-      const warn = pct < 65 && lead !== "flat";
-      const w = Math.max(2, Math.min(100, pct));
+      const cap = lead === "flat" ? 50 : (lead === "short" ? sp : 100 - sp);
+      const vote = c.count != null ? shortPct(c.count) : null;
+      const voteLead = c.count == null ? null : (Number(c.count) < -0.05 ? "short" : Number(c.count) > 0.05 ? "long" : "flat");
+      const votePct = voteLead == null ? null : (voteLead === "flat" ? 50 : (voteLead === "short" ? vote : 100 - vote));
+      if (votePct != null && lead !== "flat" && voteLead && voteLead !== "flat" && (lead !== voteLead || Math.abs(cap - votePct) >= 15)) {
+        diverge.push(coinName(c.coin) + " is " + cap + "% " + lead + " by notional and " + votePct + "% " + voteLead + " by grade-weighted votes");
+      }
+      const warn = cap < 65 && lead !== "flat";
+      const w = Math.max(2, Math.min(100, cap));
+      const sub = votePct != null && Math.abs((votePct) - cap) >= 20 ? `<div class="votes">${votePct}% by votes</div>` : "";
       return `<div class="ttl-bias-row">
         <div class="name">${esc(coinName(c.coin))}</div>
         <div class="ttl-bar"><i class="${lead}${warn ? " warn" : ""}" style="width:${w}%"></i></div>
-        <div class="pct ${lead}">${lead === "flat" ? "FLAT" : pct + "%"}</div>
+        <div class="pct ${lead}">${lead === "flat" ? "FLAT" : cap + "%"}</div>
+        ${sub}
       </div>`;
     }).join("");
     const mover = list.filter((c) => c.shift != null).sort((a, b) => Math.abs(b.shift) - Math.abs(a.shift))[0];
-    let foot = "Size-weighted lean of graded wallets.";
+    let foot = "Bars show the capital-weighted share of open notional, long versus short. Grade-weighted votes are noted where they diverge from that share.";
     if (mover && Math.abs(Number(mover.shift) || 0) >= 0.05) {
-      const pts = Math.round(Math.abs(Number(mover.shift) * 100));
-      const dir = Number(mover.shift) < 0 ? "shorter" : "longer";
-      foot = coinName(mover.coin) + " is the one still moving (" + pts + " pts " + dir + " today).";
+      const shortPts = Math.round(Math.abs(Number(mover.shift) * 50));
+      const days = mover.shiftDays != null ? Number(mover.shiftDays) : 7;
+      const window = days <= 1 ? "over the past day" : "over the past " + days + " days";
+      const dir = Number(mover.shift) < 0 ? "more short notional" : "more long notional";
+      foot = coinName(mover.coin) + " has moved about " + shortPts + " percentage points toward " + dir + " " + window + ", measured on the capital-weighted share. " + foot;
     }
-    el.innerHTML = `<div class="kicker-h">Market regime</div>
-      <div class="ttl-h" style="margin-top:8px"><h2 style="font:600 20px/1.2 var(--sans);letter-spacing:0;text-transform:none;color:var(--hi)">${esc(bias)}</h2>
-      <span class="asof">${at ? "As of " + esc(uk(at)) : ""}</span></div>
+    if (diverge.length) foot = diverge[0] + ". " + foot;
+    el.innerHTML = `<div class="kicker-h">Positioning</div>
+      <div class="ttl-h" style="margin-top:8px"><h2>${esc(bias)}</h2>
+      <span class="asof">${at ? "As of " + esc(uk(at)) + " UK" : ""}</span></div>
       <div class="ttl-bias-list">${rows}</div>
       <p class="note-foot">${esc(foot)}</p>`;
   }
@@ -82,11 +105,12 @@
     const side = act.side;
     const tpX = x(target), stX = x(stop), eX = x(entry);
     const mX = mid != null ? x(mid) : eX;
+    const anchor = (x) => "left:" + x + "%;transform:translateX(" + (x < 8 ? "0" : x > 92 ? "-100%" : "-50%") + ")";
     return `<div class="ttl-path" aria-hidden="true">
-      <div class="end tp"><span class="k">TP</span>${esc(fmtPx(target))}</div>
-      <div class="end stop"><span class="k">Stop</span>${esc(fmtPx(stop))}</div>
+      <div class="end tp" style="${anchor(tpX)}"><span class="k">Target</span>${esc(fmtPx(target))}</div>
+      <div class="end stop" style="${anchor(stX)}"><span class="k">Invalidation</span>${esc(fmtPx(stop))}</div>
       <div class="track"></div>
-      <div class="box" style="left:${eX}%;width:16px"></div>
+      <div class="box" style="left:${eX}%;width:16px" title="Original entry"></div>
       ${mid != null ? `<div class="tick" style="left:${mX}%"></div><div class="cap" style="left:${mX}%;transform:translateX(-50%)">${esc(fmtPx(mid))}</div>` : ""}
     </div>`;
   }
@@ -113,23 +137,34 @@
     return `<div class="ttl-dists">${items.map((it) => `<div><div class="k">${esc(it.k)}</div><div class="v">${esc(it.v)}</div>${it.sub ? `<div class="sub">${esc(it.sub)}</div>` : ""}</div>`).join("")}</div>`;
   }
 
-  function renderLiveCall(featured, mids, at) {
+  function callMeta(c, act, mid) {
+    const sent = (act && act.sentAt) || (c && (c.sentAt || c.t));
+    const age = sent && T().ago ? T().ago(sent) : "";
+    const bits = [];
+    if (sent) bits.push("Sent " + (age && age !== "now" ? age + " ago" : "just now") + " (" + uk(sent) + " UK)");
+    if (c && c.entry != null) bits.push("Original entry " + fmtPx(c.entry));
+    bits.push("Current price " + (mid != null ? fmtPx(mid) : "waiting on a live quote"));
+    if (c && c.stop != null) bits.push("Invalidation " + fmtPx(c.stop));
+    return `<p class="ttl-call-meta">${esc(bits.join(". ") + ".")}</p>`;
+  }
+  function renderLiveCall(featured, mids, at, livePx) {
     const el = $("homeLiveCall"); if (!el) return;
     if (!featured) {
       el.classList.remove("ttl-card-accent");
       el.innerHTML = `<div class="kicker-h">Live call</div>
         <div class="ttl-empty">
-          <h3>No live entry right now</h3>
-          <p>No open desk call is still near a fill. Skipped calls — price already ran from entry — are on the Calls page and are not actionable.</p>
+          <h3>No live call right now</h3>
+          <p>The desk has not posted a Trade Desk channel call that is still close to its fill. Official open and skipped calls are listed on the Calls page.</p>
           <p style="margin-top:10px"><a class="ttl-link" href="calls.html">All calls <span aria-hidden="true">›</span></a></p>
         </div>`;
       return;
     }
     const mid = T().midOf(featured, mids);
-    const act = T().actionStatus(featured, mid);
-    el.classList.add("ttl-card-accent");
+    const act = T().actionStatus(featured, mid, { live: !!livePx });
+    if (act.kind === "enter") el.classList.add("ttl-card-accent");
+    else el.classList.remove("ttl-card-accent");
     const side = act.side || String(featured.side || "").toUpperCase();
-    el.innerHTML = `<div class="kicker-h">Live call · <a class="ttl-link" href="calls.html">All calls ›</a></div>
+    el.innerHTML = `<div class="kicker-h">Live call <a class="ttl-link quiet" href="calls.html">All calls</a></div>
       <div class="top" style="margin-top:10px">
         <div class="symrow">
           <span class="sym">${esc(coinName(featured.coin))}</span>
@@ -138,17 +173,19 @@
         </div>
         <div class="last">
           <span class="k">Last</span>
-          <span class="v">${mid != null ? esc(fmtPx(mid)) : "Updating…"}</span>
+          <span class="v">${mid != null ? esc(fmtPx(mid)) : "Updating"}</span>
         </div>
       </div>
       ${pathHtml(featured, act)}
       ${distLine(act)}
-      <div class="ttl-sowhat"><span class="k">So what</span><span class="v">${esc(act.soWhat)}</span></div>`;
+      ${callMeta(featured, act, mid)}
+      <p class="ttl-note">${esc(act.soWhat)}</p>`;
   }
 
   function renderSystems(cal, g, calls, at) {
     const el = $("homeSystems"); if (!el) return;
-    const { minN, proven, drops, lanes } = T().systemLanes(cal, g, calls);
+    const packed = T().systemLanes(cal, g, calls);
+    const minN = packed.minN, lanes = packed.lanes.filter((l) => l.key !== "grok");
     const counts = T().countsFromLanes(lanes);
     const rows = lanes.map((it) => `<div class="row">
       <span class="st st-${it.status === "TOO EARLY" ? "early" : it.status.toLowerCase()}">${esc(it.status)}</span>
@@ -158,9 +195,9 @@
     </div>`).join("");
     const title = (!counts.proven && !counts.cut) ? "None proven · none cut" : (counts.proven + " proven · " + counts.cut + " cut");
     el.innerHTML = `<div class="kicker-h">System health</div>
-      <div class="ttl-h" style="margin-top:8px"><h2 style="font:600 18px/1.25 var(--sans);letter-spacing:0;text-transform:none;color:var(--hi)">${esc(title)}</h2></div>
+      <div class="ttl-h" style="margin-top:8px"><h2>${esc(title)}</h2></div>
       <div class="ttl-sys-mini">${rows}</div>
-      <p class="note-foot">A lane is only proven at ${minN} resolved calls and a 95% CI of average net R above 0.${at ? " Calibration " + uk(at) + " UK." : ""}</p>`;
+      <p class="note-foot">A lane is labelled proven only after ${minN} independent resolved calls and a 95% confidence interval of average net R that sits above zero.${at ? " Calibration as of " + uk(at) + " UK." : ""}</p>`;
   }
 
   function collectMoves(live, now) {
@@ -200,7 +237,8 @@
     const story = trims.length >= 2
       ? "Biggest story: " + trims[0].text.replace(/\s+/g, " ")
       : "";
-    el.innerHTML = `<div class="kicker-h">Fresh moves · ${n} in the last 8 hours</div>
+    el.innerHTML = `<div class="kicker-h">Wallet activity, last 8 hours</div>
+      <p class="note-foot" style="margin:0 0 8px">${n ? (n + " notable move" + (n===1?"":"s") + " in the last eight hours.") : "No notable moves in the last eight hours."}</p>
       <ul>${lis}</ul>
       ${story ? `<p class="story">${esc(story)}</p>` : ""}`;
   }
@@ -213,12 +251,12 @@
     const lessons = ((g && g.lessons && g.lessons.cards) || []);
     const live = lessons.find((c) => /live record|too early/i.test(c.t + c.x)) || lessons[lessons.length - 1];
     const parts = [];
-    parts.push(`<h3>Treat live results as unproven</h3>`);
-    parts.push(`<p>Proof standard still stands: n ≥ ${minN} and a 95% CI of average net R above 0. ${proven.length ? proven.length + " lane(s) meet that bar." : "No lane has been promoted or cut."}</p>`);
+    parts.push(`<h3>The live sample is still too small to treat any lane as proven</h3>`);
+    parts.push(`<p>The published bar remains ${minN} independent resolved calls and a 95% confidence interval of average net R above zero. ${proven.length ? proven.length + " lane" + (proven.length===1?"":"s") + " currently meet that bar." : "No lane has been promoted or cut."}</p>`);
     if (lessons[0]) parts.push(`<p>${esc(lessons[0].x)}</p>`);
     if (live && live !== lessons[0]) parts.push(`<p>${esc(live.x)}</p>`);
-    parts.push(`<p class="note-foot">Lessons are observations, not a reason to size up.</p>`);
-    el.innerHTML = `<div class="kicker-h">What we're learning</div>` + parts.join("");
+    parts.push(`<p class="note-foot">These notes describe the current sample. They are not a prompt to increase risk.</p>`);
+    el.innerHTML = `<div class="kicker-h">What we are learning</div>` + parts.join("");
   }
 
   let mids = {};
@@ -226,25 +264,27 @@
   async function render() {
     const get = window.TTLShell && window.TTLShell.getData;
     if (!get) return;
+    if (T().loadOfficial) await T().loadOfficial();
     const [g, calls, live, cal] = await Promise.all([
-      get("glance.json"), get("calls.json"), get("live.json"), get("calibration.json")
+      get("glance.json", { fresh: true }), get("calls.json", { fresh: true }), get("live.json", { fresh: true }), get("calibration.json", { fresh: true })
     ]);
     const now = Date.now();
     const coins = (g && g.compass && g.compass.coins) || [];
     const open = ((calls && calls.calls) || []).filter((c) => T().isOpenCall(c));
-    const featured0 = T().pickFeatured(open, mids);
+    const live0 = !!(mids && Object.keys(mids).length);
+    const featured0 = T().pickFeatured(open, mids, live0);
     const atG = g && g.at;
     const atCal = cal && cal.at;
 
-    const act0 = featured0 ? T().actionStatus(featured0, T().midOf(featured0, mids)) : null;
+    const act0 = featured0 ? T().actionStatus(featured0, T().midOf(featured0, mids), { live: live0 }) : null;
     const head = headline(coins, featured0, act0);
     const h1 = $("homeHeadline"); if (h1) h1.textContent = head.h;
     const lede = $("homeLede"); if (lede) lede.textContent = head.s;
     const kick = $("homeKicker");
-    if (kick) kick.innerHTML = `<span class="dot"></span><span class="lead">Smart money now</span><span> · Updated ${atG ? uk(atG) + " UK" : ""}</span>`;
+    if (kick) kick.innerHTML = atG ? `Updated ${uk(atG)} UK` : "";
 
     renderRegime(coins, atG);
-    renderLiveCall(featured0, mids, atG);
+    renderLiveCall(featured0, mids, atG, live0);
     renderMoves(live, now);
     renderSystems(cal, g, calls, atCal);
     renderLearning(g, cal);
@@ -256,15 +296,20 @@
     const upd = $("updated");
     if (upd && atG) upd.textContent = uk(atG) + " UK";
 
-    await T().fetchMids(mids);
-    if (Object.keys(mids).length) {
-      const featured = T().pickFeatured(open, mids);
-      const act = featured ? T().actionStatus(featured, T().midOf(featured, mids)) : null;
-      const head2 = headline(coins, featured, act);
-      if (h1) h1.textContent = head2.h;
-      if (lede) lede.textContent = head2.s;
-      renderLiveCall(featured, mids, atG);
+    const prevKeys = Object.keys(mids);
+    const got = await T().fetchMids({});
+    const ok = !!(got && Object.keys(got).length);
+    if (ok) {
+      mids = got;
+    } else {
+      mids = {};
     }
+    const featured = T().pickFeatured(open, mids, ok);
+    const act = featured ? T().actionStatus(featured, T().midOf(featured, mids), { live: ok }) : null;
+    const head2 = headline(coins, featured, act);
+    if (h1) h1.textContent = head2.h;
+    if (lede) lede.textContent = head2.s;
+    renderLiveCall(featured, mids, atG, ok);
   }
 
   function start() {

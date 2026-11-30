@@ -35,7 +35,7 @@
         const longPct = 100 - r.pct;
         const shortPct = r.pct;
         const shift = (r.shift != null && Math.abs(r.shift) >= 0.03)
-          ? ` · ${Math.abs(Math.round(r.shift * 100))} pts ${r.shift < 0 ? "shorter" : "longer"} today`
+          ? ` · about ${Math.abs(Math.round(r.shift * 50))} percentage points more ${r.shift < 0 ? "short" : "long"} notional` + (r.shiftDays != null && r.shiftDays > 1 ? ` over ${r.shiftDays} days` : " over the past day")
           : "";
         const narrow = typeof window !== "undefined" && window.matchMedia && matchMedia("(max-width:700px)").matches;
         const longIn = !narrow && longPct >= 18;
@@ -73,7 +73,7 @@
     else if (realS[0]) bits.push("Nearest real short cluster is " + usd(realS[0].usd) + " about " + Math.abs(realS[0].dist).toFixed(1) + "% above the mark.");
     else bits.push("No big long or short cluster in range.");
     if (noise[0]) bits.push("The " + usd(noise[0].usd) + " stack at " + fmtPx(noise[0].lo) + " is a single wallet — ignore it.");
-    bits.push("Context only, not an entry.");
+    bits.push("This is positioning context.");
     if (stale) bits.push("Levels are " + Math.round(ageH) + " hours old.");
     return bits.join(" ");
   }
@@ -171,7 +171,7 @@
         <div class="ttl-liq-tabs" role="tablist">${tabs}</div>
       </div>
       ${body}
-      <div class="ttl-sowhat${stale ? " ttl-stale" : ""}"><span class="k">So what</span><span class="v">${esc(so)}</span></div>`;
+      <p class="ttl-note${stale ? " ttl-stale" : ""}">${esc(so)}</p>`;
 
     host.querySelectorAll(".ttl-liq-tabs button").forEach((btn) => {
       btn.addEventListener("click", () => { coin = btn.dataset.coin; render(); });
@@ -220,7 +220,7 @@
     const posAt = G && G.at;
     const ageH = H && H.at ? hoursOld(H.at) : 0;
     const staleNote = (H && ageH > STALE_H) ? ` Liquidation levels as of ${uk(H.at)} UK — ${Math.round(ageH)} hours old.` : (H && H.at ? ` Liquidation levels as of ${uk(H.at)} UK.` : "");
-    const lede = `Positioning as of ${posAt ? uk(posAt) + " UK" : "—"}.${staleNote} Context only, not a trade signal.`;
+    const lede = `Positioning as of ${posAt ? uk(posAt) + " UK" : "—"}.${staleNote} This is context on where the graded book sits.`;
     const h1 = document.getElementById("tradersHeadline");
     const ld = document.getElementById("tradersLede");
     if (h1 && document.documentElement.dataset.page === "traders") {
@@ -319,7 +319,7 @@
       top.flip ? (top.flip === 1 ? "1 flip" : top.flip + " flips") : "",
       top.close ? (top.close === 1 ? "1 close" : top.close + " closes") : ""
     ].filter(Boolean).join(", ");
-    return coinName(top.coin) + " was the most active (" + labs + "). Pattern, not a reason to enter.";
+    return coinName(top.coin) + " was the most active (" + labs + "). That describes recent flow in the graded book.";
   }
 
   function render(live) {
@@ -352,7 +352,7 @@
         <span class="ttl-flow-leg"><i class="add"></i> add <i class="trim"></i> trim <i class="flip"></i> flip <i class="close"></i> close</span>
       </div>
       ${body}
-      <div class="ttl-sowhat"><span class="k">So what</span><span class="v">${esc(soWhat(rows))}</span></div>
+      <p class="ttl-note">${esc(soWhat(rows))}</p>
     </article>`;
   }
 

@@ -544,10 +544,10 @@
   function flowRead(oiChg, pxChg) {
     if (!Number.isFinite(oiChg) || !Number.isFinite(pxChg)) return { k: "—", cls: "muted", tip: "" };
     if (Math.abs(oiChg) < 0.5 || Math.abs(pxChg) < 0.2) return { k: "Quiet", cls: "muted", tip: "OI or price barely moved in 4 hours" };
-    if (oiChg > 0 && pxChg > 0) return { k: "New longs", cls: "pos", tip: "OI up + price up: fresh longs opening" };
-    if (oiChg > 0 && pxChg < 0) return { k: "New shorts", cls: "neg", tip: "OI up + price down: fresh shorts opening" };
-    if (oiChg < 0 && pxChg > 0) return { k: "Shorts covering", cls: "acc", tip: "OI down + price up: short squeeze / covering, weaker than new longs" };
-    return { k: "Longs closing", cls: "acc", tip: "OI down + price down: longs exiting, weaker than new shorts" };
+    if (oiChg > 0 && pxChg > 0) return { k: "OI up, price up", cls: "pos", tip: "A common heuristic reads this as new longs. Open interest and price together cannot prove which participants opened or closed." };
+    if (oiChg > 0 && pxChg < 0) return { k: "OI up, price down", cls: "neg", tip: "A common heuristic reads this as new shorts. Open interest and price together cannot prove which participants opened or closed." };
+    if (oiChg < 0 && pxChg > 0) return { k: "OI down, price up", cls: "acc", tip: "A common heuristic reads this as shorts covering. It is a rule of thumb, not proof of who traded." };
+    return { k: "OI down, price down", cls: "acc", tip: "A common heuristic reads this as longs closing. It is a rule of thumb, not proof of who traded." };
   }
   function ctxRow(coin) {
     const c = S.ctx || {}, hlS = (c.hl || {})[coin], live = (S.ctxLive || {})[coin], hl = live || hlS; if (!hl) return null;
@@ -657,8 +657,8 @@
     const ac = anchored(c); const agree = Math.round(c.l.share * 100), n = c.side === "LONG" ? c.l.nl : c.l.ns; const fr = ctxRow(c.coin); const fl = (S.flow || {})[c.coin];
     const fund = fr ? `funding ${aprTxt(Number.isFinite(fr.hlNext) ? fr.hlNext : fr.hlNow)} APR` : "";
     const flow = fr && fr.read.k !== "—" ? `OI read: <span class="${fr.read.cls}">${fr.read.k.toLowerCase()}</span>` : "";
-    const flowOk = fr && ((c.side === "LONG" && fr.read.k === "New longs") || (c.side === "SHORT" && fr.read.k === "New shorts"));
-    const flowBad = fr && ((c.side === "LONG" && fr.read.k === "New shorts") || (c.side === "SHORT" && fr.read.k === "New longs"));
+    const flowOk = fr && ((c.side === "LONG" && fr.read.k === "OI up, price up") || (c.side === "SHORT" && fr.read.k === "OI up, price down"));
+    const flowBad = fr && ((c.side === "LONG" && fr.read.k === "OI up, price down") || (c.side === "SHORT" && fr.read.k === "OI up, price up"));
     const crowdFund = fr && ((c.side === "LONG" && fr.hlNow > 30) || (c.side === "SHORT" && fr.hlNow < -30));
     const lq = liqNearest(c.coin); const mark = Number(S.mids[c.coin]) || c.mark;
     const lqTxt = lq && (c.side === "SHORT" ? lq.up : lq.dn) ? (() => { const r = c.side === "SHORT" ? lq.up : lq.dn; return `Nearest tracked ${c.side === "SHORT" ? "short" : "long"} liquidations ${r[0] > 0 ? "+" : ""}${r[0]}% (${usd(r[2])}) at ~${px(mark * (1 + r[0] / 100))}`; })() : "";
@@ -774,7 +774,7 @@
     el.innerHTML = coins.length
       ? `<div class="ttl-lean-grid">${shown.map(row).join("")}</div>
          ${coins.length > 20 ? `<button type="button" class="more" id="leanMore">${leanAllOpen ? "Show top 20" : "Show all " + coins.length + " coins"}</button>` : ""}
-         <p class="note pad">Status is only shown when there is a live desk call on that coin. “Enter now” means price is still near the fill. Dollars are Hyperliquid quality size; trend is the 4-hour EMA stack. <a href="traders.html#map">Open the positioning map</a>.</p>`
+         <p class="note pad">Enter now is shown only for an official Trade Desk channel call that is still close to the fill. Dollars are Hyperliquid quality size; trend is the 4-hour EMA stack. <a href="traders.html#map">Open the positioning map</a>.</p>`
       : `<div class="ttl-empty"><h3>No lean yet</h3><p>Waiting for the latest graded-wallet read.</p></div>`;
     const mb = $("leanMore"); if (mb) mb.onclick = () => { leanAllOpen = !leanAllOpen; renderLeanBoard(); };
   }
@@ -823,7 +823,7 @@
     const m = Number(S.mids[c.coin]) || c.mark;
     const entry = c.entry != null ? c.entry : (c.zoneLo != null && c.zoneHi != null ? (c.zoneLo + c.zoneHi) / 2 : null);
     if (window.TTL) {
-      const act = window.TTL.actionStatus({ coin: c.coin, side: c.side, entry, stop: c.stop, target: c.target, status: "open" }, m);
+      const act = window.TTL.actionStatus({ coin: c.coin, side: c.side, entry, stop: c.stop, target: c.target, status: "open", id: c.id, official: c.official, t: c.t || c.at }, m, { live: m != null });
       const cls = act.kind === "enter" ? "ok" : act.kind === "skipped" ? "mut" : "warn";
       return { k: act.label, cls, d: act.soWhat };
     }
