@@ -14,7 +14,7 @@
   const cls = (x) => x == null || Math.abs(x) < 1e-9 ? "N" : x > 0 ? "L" : "S";
   const usd = (x) => { const a = Math.abs(x); return (x < 0 ? "-" : "") + "$" + (a >= 1e9 ? (a / 1e9).toFixed(1) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? Math.round(a / 1e3) + "k" : Math.round(a)); };
   const coinName = (c) => String(c || "").replace(/^xyz:/, "");
-  let G = null;
+  let G = null, walletStatus = null;
 
   async function getData(name) {
     if (window.TTLData) return window.TTLData.get(name);
@@ -56,7 +56,11 @@
   }
   function compass() {
     const C = (G.compass || {}).coins || [];
-    if (!C.length) return box("agCompass", "Positioning compass", "", `<div class="ag-ph">No graded positions read yet.</div>`);
+    if (!C.length) {
+      const st = (typeof window !== "undefined" && window.TTL && window.TTL.walletPanelMode) ? window.TTL.walletPanelMode(walletStatus, false) : "quiet";
+      const empty = (st === "delayed" && window.TTL.delayedEmptyHtml) ? window.TTL.delayedEmptyHtml("compass", walletStatus) : `<div class="ag-ph">No graded positions read yet.</div>`;
+      return box("agCompass", "Positioning compass", "", empty);
+    }
     const cards = C.map((c) => {
       const v = c.size, side = v == null ? "N" : v > 0.02 ? "L" : v < -0.02 ? "S" : "N";
       const pct = v == null ? "–" : Math.round(((1 + Math.abs(v)) / 2) * 100) + "% " + (side === "L" ? "LONG" : side === "S" ? "SHORT" : "FLAT");
@@ -295,7 +299,7 @@
     }
   }
   function render() { mounts().forEach(renderInto); }
-  async function load() { const g = await getData("glance.json"); if (g && g.v) { G = g; render(); const chip=$("chip"), ct=$("chipText"); if (chip && ct && chip.classList.contains("wait")) { chip.className="chip live"; ct.textContent="LIVE"; } const st=$("status"); if (st && st.textContent==="Starting up…") st.textContent="Public desk and bot data"; } else if (!G) { mounts().forEach((el) => { el.innerHTML = ""; }); } }
+  async function load() { const [g, live, snap] = await Promise.all([getData("glance.json"), getData("live.json"), getData("snapshot.json")]); if (window.TTL && window.TTL.resolveWalletStatus) walletStatus = window.TTL.resolveWalletStatus(live, snap); if (g && g.v) { G = g; render(); const chip=$("chip"), ct=$("chipText"); if (chip && ct && chip.classList.contains("wait")) { chip.className="chip live"; ct.textContent="LIVE"; } const st=$("status"); if (st && st.textContent==="Starting up…") st.textContent="Public desk and bot data"; } else if (!G) { mounts().forEach((el) => { el.innerHTML = ""; }); } }
   let rt = null; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 250); });
   function start() { if (!mounts().length) return; document.addEventListener("ttl:data", (e) => { if (e.detail && e.detail.name === "glance.json") load(); }); load(); setInterval(load, 5 * 60_000); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

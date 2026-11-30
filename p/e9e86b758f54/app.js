@@ -223,7 +223,7 @@
   function loadLocal() { try { const o = JSON.parse(localStorage.getItem(LS) || "null"); if (o && o.at) { Object.assign(S, o); S.book = null; S.plan = null; S.changes = (S.changes || []).filter((c) => c && c.who); S.source = "saved"; return true; } } catch { /* */ } return false; }
   async function loadSnapshot() {
     try {
-      const o = await getData("snapshot.json"); if (!o) return false; S.snapAt = o.at;
+      const o = await getData("snapshot.json"); if (!o) return false; S.snapAt = o.at; if (o.dataStatus) S.dataStatus = o.dataStatus; if (o.health) S.health = o.health;
       if (o && Array.isArray(o.activity)) S.activity = o.activity;
       applyMembers(o);
       if (o) for (const k of ["ctx", "oiHist", "liq", "opts", "track", "scorecard", "backtest", "wcoins", "candlesX", "binance", "sizeup", "plan", "health", "fundingDiv"]) if (o[k]) S[k] = o[k];
@@ -772,10 +772,15 @@
         <div class="st">${st}</div>
       </div>`;
     };
-    el.innerHTML = coins.length
+    const wst = (window.TTL && window.TTL.resolveWalletStatus) ? window.TTL.resolveWalletStatus({ dataStatus: S.dataStatus }, { dataStatus: S.dataStatus, health: S.health }) : null;
+    const mode = (window.TTL && window.TTL.walletPanelMode) ? window.TTL.walletPanelMode(wst, !!coins.length) : (coins.length ? "rows" : "quiet");
+    const fallbackNote = mode === "rows-fallback" && window.TTL.delayedNote ? `<p class="note pad ttl-delayed-note">${esc(window.TTL.delayedNote(wst))}</p>` : "";
+    el.innerHTML = mode === "delayed" && window.TTL && window.TTL.delayedEmptyHtml
+      ? window.TTL.delayedEmptyHtml("lean", wst)
+      : coins.length
       ? `<div class="ttl-lean-grid">${shown.map(row).join("")}</div>
          ${coins.length > 20 ? `<button type="button" class="more" id="leanMore">${leanAllOpen ? "Show top 20" : "Show all " + coins.length + " coins"}</button>` : ""}
-         <p class="note pad">Enter now is shown only for an official Trade Desk channel call that is still close to the fill. Dollars are Hyperliquid quality size; trend is the 4-hour EMA stack. <a href="traders.html#map">Open the positioning map</a>.</p>`
+         <p class="note pad">Enter now is shown only for an official Trade Desk channel call that is still close to the fill. Dollars are Hyperliquid quality size; trend is the 4-hour EMA stack. <a href="traders.html#map">Open the positioning map</a>.</p>${fallbackNote}`
       : `<div class="ttl-empty"><h3>No lean yet</h3><p>Waiting for the latest graded-wallet read.</p></div>`;
     const mb = $("leanMore"); if (mb) mb.onclick = () => { leanAllOpen = !leanAllOpen; renderLeanBoard(); };
   }
@@ -808,7 +813,7 @@
     try {
       const o = await getData("live.json"); if (!o) return;
       if (!o || !o.at || (S.liveAt && o.at <= S.liveAt)) return;
-      S.liveAt = o.at; for (const k of ["book", "flips", "flow", "alerts", "anchor", "callKey"]) if (k in o) S[k] = o[k]; render();
+      S.liveAt = o.at; for (const k of ["book", "flips", "flow", "alerts", "anchor", "callKey", "dataStatus"]) if (k in o) S[k] = o[k]; render();
     } catch { /* keep last */ }
   }
 

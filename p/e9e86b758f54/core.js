@@ -367,6 +367,61 @@
     return { minN, proven, drops, lanes };
   }
 
+
+  function ukHM(t) {
+    if (!t) return "";
+    return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(t));
+  }
+
+  function resolveWalletStatus(live, snap) {
+    const ds = (live && live.dataStatus) || (snap && snap.dataStatus);
+    if (ds && ds.status) return ds;
+    const h = snap && snap.health;
+    if (!h) return null;
+    let worst = "ok", last = null;
+    for (const k of ["wallet_fills", "hl_wallets"]) {
+      const row = h[k];
+      if (!row) continue;
+      if (row.verified) last = last == null ? row.verified : Math.max(last, row.verified);
+      if (row.status === "broken") worst = "broken";
+      else if (row.status === "degraded" && worst === "ok") worst = "degraded";
+    }
+    if (worst === "ok") return { status: "ok", fresh: true, delayed: false, lastOkAt: last, source: "hyperliquid" };
+    return { status: "delayed", fresh: false, delayed: true, lastOkAt: last, source: "hyperliquid" };
+  }
+
+  function walletPanelMode(st, hasRows) {
+    const s = st || {};
+    const delayed = s.status === "delayed" || s.status === "broken" || s.fresh === false || s.delayed === true;
+    const fallback = s.status === "fallback" || s.source === "hypurrscan" || s.secondary === true;
+    if (hasRows && fallback) return "rows-fallback";
+    if (hasRows) return "rows";
+    if (delayed || fallback || s.status === "broken") return "delayed";
+    return "quiet";
+  }
+
+  function lastUpdatedPhrase(st) {
+    const at = st && (st.lastOkAt || st.lastHlOkAt);
+    if (!at) return "Last updated time unknown";
+    return "Last updated " + ukHM(at) + " UK";
+  }
+
+  function delayedEmptyHtml(kind) {
+    const st = arguments.length > 1 ? arguments[1] : null;
+    const when = lastUpdatedPhrase(st);
+    return `<div class="ttl-empty ttl-delayed"><h3>Data delayed</h3><p>${esc(when)}. Wallet reads did not come back on this refresh, so this is not a quiet book.</p></div>`;
+  }
+
+  function delayedNote(st) {
+    const s = st || {};
+    if (s.status === "fallback" || s.secondary) {
+      const hl = s.lastHlOkAt ? (" Last Hyperliquid update " + ukHM(s.lastHlOkAt) + " UK.") : "";
+      return "Secondary public source · delayed." + hl;
+    }
+    if (s.status === "delayed" || s.fresh === false) return lastUpdatedPhrase(s) + ". Wallet data is delayed.";
+    return "";
+  }
+
   function countsFromLanes(lanes) {
     const c = { PROVEN: 0, TESTING: 0, UNTESTED: 0, "TOO EARLY": 0, CUT: 0 };
     for (const l of lanes) c[l.status] = (c[l.status] || 0) + 1;
@@ -377,6 +432,7 @@
     MAX_FAV, MAX_ADV, esc, uk, ukLong, coinName, usd, num, fmtPx, R, clsR, ago, hoursOld,
     shortPct, scrub, midOf, fetchMids, isOpenCall, isOfficial, isNotCalled,
     officialSentAt, loadOfficial, actionStatus, pickFeatured, ENTER_MAX_MS, QUOTE_MAX_MS, quoteAge, quoteFresh, markQuote, quoteFailed,
-    systemLanes, countsFromLanes, laneMeaning
+    systemLanes, countsFromLanes, laneMeaning,
+    ukHM, resolveWalletStatus, walletPanelMode, lastUpdatedPhrase, delayedEmptyHtml, delayedNote
   };
 })();

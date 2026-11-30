@@ -26,8 +26,12 @@
     });
   }
 
+  let walletStatus = null;
+
   function posHtml(rows) {
+    const mode = T().walletPanelMode ? T().walletPanelMode(walletStatus, !!rows.length) : (rows.length ? "rows" : "quiet");
     if (!rows.length) {
+      if (mode === "delayed" && T().delayedEmptyHtml) return T().delayedEmptyHtml("positioning", walletStatus);
       return `<div class="ttl-empty"><h3>No positioning yet</h3><p>Waiting for the latest graded-wallet read.</p></div>`;
     }
     return `<div class="ttl-axis"><span class="l">Long</span><span class="c">Flat</span><span class="r">Short</span></div>` +
@@ -239,8 +243,10 @@
         <article class="ttl-card" id="liqCard"></article>
       </div>`;
     const pos = document.getElementById("posCard");
+    const extra = (T().delayedNote && T().walletPanelMode && T().walletPanelMode(walletStatus, !!rows.length) === "rows-fallback")
+      ? `<p class="ttl-note ttl-delayed-note">${esc(T().delayedNote(walletStatus))}</p>` : "";
     pos.innerHTML = `<div class="ttl-pos-head"><div><h2>Whale positioning by coin</h2>
-      <p class="note" style="margin:6px 0 0">Share of graded-wallet size, long vs short.${posAt ? " As of " + uk(posAt) + " UK." : ""}</p></div></div>` + posHtml(rows);
+      <p class="note" style="margin:6px 0 0">Share of graded-wallet size, long vs short.${posAt ? " As of " + uk(posAt) + " UK." : ""}</p></div></div>` + posHtml(rows) + extra;
     renderLiq(document.getElementById("liqCard"), order);
   }
 
@@ -248,9 +254,10 @@
     const get = window.TTLShell && window.TTLShell.getData;
     if (!get) return;
     try {
-      const [g, h] = await Promise.all([get("glance.json"), get("heatmap.json")]);
+      const [g, h, live, snap] = await Promise.all([get("glance.json"), get("heatmap.json"), get("live.json"), get("snapshot.json")]);
       if (g) G = g;
       if (h) { H = h; err = ""; } else if (!H) err = "Heatmap data unavailable: not showing old levels.";
+      if (T().resolveWalletStatus) walletStatus = T().resolveWalletStatus(live, snap);
     } catch (e) {
       err = "Heatmap data unavailable (" + e.message + "): not showing old levels.";
     }
@@ -310,8 +317,12 @@
     return Object.values(by).sort((a, b) => b.n - a.n || b.last - a.last);
   }
 
-  function soWhat(rows) {
-    if (!rows.length) return "No graded-wallet adds, trims, flips or closes in the last 8 hours.";
+  function soWhat(rows, st) {
+    if (!rows.length) {
+      const mode = T().walletPanelMode ? T().walletPanelMode(st, false) : "quiet";
+      if (mode === "delayed" && T().delayedNote) return T().delayedNote(st) || "Wallet data is delayed.";
+      return "No graded-wallet adds, trims, flips or closes in the last 8 hours.";
+    }
     const top = rows[0];
     const labs = [
       top.add ? (top.add === 1 ? "1 add" : top.add + " adds") : "",
@@ -322,13 +333,16 @@
     return coinName(top.coin) + " was the most active (" + labs + "). That describes recent flow in the graded book.";
   }
 
-  function render(live) {
+  function render(live, snap) {
     const el = document.getElementById("flowMount");
     if (!el) return;
     const now = Date.now();
     const rows = collect(live, now);
+    const st = T().resolveWalletStatus ? T().resolveWalletStatus(live, snap) : null;
+    const mode = T().walletPanelMode ? T().walletPanelMode(st, !!rows.length) : (rows.length ? "rows" : "quiet");
     const max = Math.max(1, ...rows.map((r) => r.add + r.trim + r.flip + r.close));
-    const body = rows.length ? `<div class="ttl-flow-list">${rows.map((r) => {
+    const body = mode === "delayed" && T().delayedEmptyHtml ? T().delayedEmptyHtml("flow", st)
+      : rows.length ? `<div class="ttl-flow-list">${rows.map((r) => {
       const segs = [
         r.add ? `<i class="add" style="width:${(r.add / max) * 100}%" title="Adds"></i>` : "",
         r.trim ? `<i class="trim" style="width:${(r.trim / max) * 100}%" title="Trims"></i>` : "",
@@ -347,12 +361,15 @@
         <div class="labs">${esc(labs)}</div>
       </div>`;
     }).join("")}</div>` : `<div class="ttl-empty"><h3>No wallet flow in the last 8 hours</h3><p>Adds, trims, flips and closes will show here by coin.</p></div>`;
+    const note = mode === "delayed" ? ""
+      : mode === "rows-fallback" && T().delayedNote ? T().delayedNote(st)
+      : soWhat(rows, st);
     el.innerHTML = `<article class="ttl-card ttl-flow">
       <div class="ttl-h"><h2>Wallet flow · last 8 hours</h2>
         <span class="ttl-flow-leg"><i class="add"></i> add <i class="trim"></i> trim <i class="flip"></i> flip <i class="close"></i> close</span>
       </div>
       ${body}
-      <p class="ttl-note">${esc(soWhat(rows))}</p>
+      ${note ? `<p class="ttl-note${mode !== "rows" ? " ttl-delayed-note" : ""}">${esc(note)}</p>` : ""}
     </article>`;
   }
 
@@ -360,8 +377,8 @@
     if (!document.getElementById("flowMount")) return;
     const get = window.TTLShell && window.TTLShell.getData;
     if (!get) return;
-    const live = await get("live.json");
-    render(live);
+    const [live, snap] = await Promise.all([get("live.json"), get("snapshot.json")]);
+    render(live, snap);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
 })();

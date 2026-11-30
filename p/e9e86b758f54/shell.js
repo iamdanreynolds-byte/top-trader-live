@@ -211,8 +211,10 @@
   async function fillHealthStrip() {
     const el = document.getElementById("ttlHealth");
     if (!el) return;
-    const [live, glance, heat] = await Promise.all([getData("live.json", { fresh: true }), getData("glance.json", { fresh: true }), getData("heatmap.json", { fresh: true })]);
+    const [live, glance, heat, snap] = await Promise.all([getData("live.json", { fresh: true }), getData("glance.json", { fresh: true }), getData("heatmap.json", { fresh: true }), getData("snapshot.json", { fresh: true })]);
     const now = Date.now();
+    const wst = window.TTL && window.TTL.resolveWalletStatus ? window.TTL.resolveWalletStatus(live, snap) : null;
+    const delayed = wst && (wst.status === "delayed" || wst.status === "fallback" || wst.fresh === false);
     const deskAt = (glance && glance.at) || (live && live.at);
     const pollAt = live && live.snapAt;
     const liqAt = heat && heat.at;
@@ -245,7 +247,8 @@
       return m && m.stale;
     });
     const fail = staleFetch ? " A refresh did not come through, so the times below are from the last successful read." : "";
-    el.innerHTML = `<span class="${ageMin != null && ageMin > 40 ? "stale" : ""}">${dataBit}</span> · <span class="${qa != null && qa >= 120000 ? "stale" : ""}">${priceBit}</span>${liqLine}.${fail}`;
+    const delayBit = delayed ? ` · <span class="stale">${(window.TTL.lastUpdatedPhrase && window.TTL.lastUpdatedPhrase(wst)) || "Wallet data delayed"}</span>` : "";
+    el.innerHTML = `<span class="${(ageMin != null && ageMin > 40) || delayed ? "stale" : ""}">${delayed ? "Data delayed" : dataBit}</span> · <span class="${qa != null && qa >= 120000 ? "stale" : ""}">${priceBit}</span>${delayBit}${liqLine}.${fail}`;
     el.title = deskBit + ". " + pollBit + ".";
     /* Mobile batch 1: one short, neutral label in the header. Grey unless data and prices are both live. */
     const chipEl = document.getElementById("healthChip"), chipTx = document.getElementById("healthChipText");
@@ -254,8 +257,8 @@
       const priceLive = qa != null && qa < 120000;
       const h = deskAt ? hoursOld(deskAt, now) : null;
       const ageShort = ageMin == null ? "time unknown" : ageMin < 120 ? ageMin + " min old" : h < 24 ? Math.round(h) + "h old" : Math.round(h / 24) + "d old";
-      chipTx.textContent = dataStale ? "Data " + ageShort : priceLive ? "Live" : (T && T.quoteFailed && T.quoteFailed() ? "No live prices" : "Prices loading");
-      chipEl.classList.toggle("live", !dataStale && priceLive);
+      chipTx.textContent = delayed ? "Data delayed" : dataStale ? "Data " + ageShort : priceLive ? "Live" : (T && T.quoteFailed && T.quoteFailed() ? "No live prices" : "Prices loading");
+      chipEl.classList.toggle("live", !delayed && !dataStale && priceLive);
       chipEl.setAttribute("aria-label", "Status: " + dataBit + ", " + priceBit + ". Tap for details.");
     }
   }
