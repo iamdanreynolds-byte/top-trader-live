@@ -90,3 +90,18 @@ a.core-link:hover{color:var(--ds-up,#00FF9C)}
 body.ds-site .ds-moved{margin:0;color:var(--ds-muted);font:500 13px var(--ds-font)}
 body.ds-site .ds-moved a{color:var(--ds-text);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){body.ds-site .dk-core .ds-kpis{display:none}body.ds-site .dk-core .ds-hero{gap:12px;padding:16px}}
+/* s3: Desk headline numbers at every width; compass fills the right column; path labels and R:R never collide/wrap */
+@media(min-width:900px){body.ds-site .dk-tiles.ct-m-only{display:grid!important;grid-template-columns:repeat(3,minmax(0,220px));gap:8px;margin:16px 0 12px}
+  body.ds-site .dk-tiles:empty{display:none!important}}
+body.ds-site .dk-tile .k{display:block;font:500 12px/1.2 var(--ds-font);color:var(--ds-muted)}
+body.ds-site .dk-tile .v{display:block;margin-top:6px;font:600 22px/1.1 var(--ds-mono);color:var(--ds-hi)}
+body.ds-site .dk-tile .s{display:block;margin-top:4px;font:400 12px/1.3 var(--ds-font);color:var(--ds-muted)}
+body.ds-site .dk-path{height:56px;margin-top:20px}
+body.ds-site .dk-path .ln{top:24px}body.ds-site .dk-path .tk{top:16px}body.ds-site .dk-path .now{top:16px}
+body.ds-site .dk-path .lb{top:36px;font-size:12px}
+body.ds-site .dk-path .lb.up{top:0}
+body.ds-site .dk-lv .v{white-space:nowrap}
+body.ds-site .dk-lv .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* no half-empty right column: calls full width, record under it */
+body.ds-site .dk-board{grid-template-columns:minmax(0,1fr)!important}
+

@@ -2,6 +2,7 @@
 (() => {
   const PAGES = [
     { id: "core", href: "core.html", label: "Core wallets", short: "Core", icon: "core" },
+    { id: "leaderboard", href: "leaderboard.html", label: "Leaderboard", short: "Ranks", icon: "leaderboard" },
     { id: "home", href: "index.html", label: "Desk", icon: "home" },
     { id: "calls", href: "calls.html", label: "Calls", icon: "calls" },
     { id: "traders", href: "traders.html", label: "Wallets", icon: "traders" },
@@ -9,6 +10,7 @@
     { id: "learn", href: "learn.html", label: "Method", icon: "learn" },
   ];
   const ICONS = {
+    leaderboard: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13h4v7M10 20V8h4v12M16 20v-9h4v9"/><path d="M3 20h18"/></svg>',
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11V10.5"/></svg>',
     calls: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h10M5 18h7"/><circle cx="18" cy="18" r="3"/></svg>',
     traders: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M14 16.2c1.2-.7 2.6-1 4-1 2 0 3.5.8 4.3 2.8"/></svg>',
@@ -324,7 +326,7 @@
     mo.observe(document.body, { childList: true, subtree: true });
     const hash = (location.hash || "").replace("#", "");
     const map = { bot: "panelBot", score: "panelScore", status: "panelStatus", rules: "panelRules", edge: "panelEdge", health: "panelHealth",
-      today: "panelCallsToday", queue: "panelQueue", alerts: "panelAlerts", record: "panelRecord",
+      today: "panelCallsToday", queue: "panelCallsToday", alerts: "panelAlerts", record: "panelRecord",
       map: "panelMap", positions: "panelPositions", roster: "panelRoster", lean: "panelLean", styles: "panelStyles" };
     const target = map[hash];
     const go = () => {

@@ -36,8 +36,11 @@
   const av = (w, big) => `<span class="ds-avatar${big ? " big" : ""}" style="background:${avColor(w.addr)}" aria-hidden="true">${initial(w.name)}</span>`;
   function coin(c, side) {
     const s = sym(c), h = hue(s) % 360, ring = side ? (side === "Long" ? "var(--long)" : "var(--short)") : "var(--line2)";
-    const src = /^[A-Za-z0-9]{1,10}$/.test(s) && !dexOf(c) ? `https://app.hyperliquid.xyz/coins/${encodeURIComponent(s)}.svg` : "";
-    return `<span class="ds-coin" style="--ring:${ring};background:hsl(${h} 45% 22%)" title="${esc(s)}"><b>${esc(s.slice(0, 3))}</b>${src ? `<img src="${src}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}</span>`;
+    /* s3: self-hosted logos (logos/logos.js); dark marks get a light badge so they stay visible on the dark UI */
+    const L = window.WSA_LOGOS || {}, hit = L[c] || L[s] || (/^k[A-Z]/.test(s) ? L[s.slice(1)] : null);
+    const img = hit ? `<img src="logos/${hit[0]}" alt="" loading="lazy" onerror="this.remove()">` : "";
+    const bg = hit && hit[1] ? "#F3F5F8" : `hsl(${h} 45% 22%)`;
+    return `<span class="ds-coin${hit && hit[1] ? " lb" : ""}" style="--ring:${ring};background:${bg}" title="${esc(s)}"><b>${esc(s.slice(0, 3))}</b>${img}</span>`;
   }
   const curve = (w, tf) => ((w.curves || {})[tf] || []);
   const pnlOf = (w, tf) => { const c = curve(w, tf); return c.length ? c[c.length - 1][1] - 0 : null; };

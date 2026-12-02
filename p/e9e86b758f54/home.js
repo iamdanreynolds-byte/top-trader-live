@@ -57,7 +57,7 @@
     const x = (p) => 4 + ((p - lo) / span) * 92;
     return `<div class="dk-path" aria-hidden="true"><div class="ln"></div>
       <span class="tk" style="left:${x(target)}%"></span><span class="lb" style="left:${x(target)}%">Target</span>
-      <span class="tk" style="left:${x(entry)}%"></span><span class="lb" style="left:${x(entry)}%">Entry</span>
+      <span class="tk" style="left:${x(entry)}%"></span><span class="lb${Math.abs(x(entry) - x(stop)) < 14 || Math.abs(x(entry) - x(target)) < 14 ? " up" : ""}" style="left:${x(entry)}%">Entry</span>
       <span class="tk" style="left:${x(stop)}%"></span><span class="lb" style="left:${x(stop)}%">Stop</span>
       ${mid != null ? `<span class="now" style="left:${x(mid)}%" title="Now"></span>` : ""}</div>`;
   }

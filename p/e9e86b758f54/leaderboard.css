@@ -1,0 +1,31 @@
+/* Leaderboard page (s3) */
+.lb-card{overflow:hidden}
+.lb-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid var(--ds-line)}
+.lb-bar .ds-label{margin:0 0 4px}
+.lb-ctl{display:flex;gap:8px;flex-wrap:wrap}
+.lb-tw{overflow-x:auto}
+table.lb-t{font-size:14px;min-width:1000px}
+table.lb-t th{padding:10px 12px;white-space:nowrap}
+table.lb-t th button{all:unset;cursor:pointer;color:var(--ds-muted);font:600 12px var(--ds-font)}
+table.lb-t th button[aria-sort=descending],table.lb-t th button[aria-sort=ascending]{color:var(--ds-hi)}
+table.lb-t td{padding:12px;font-family:var(--ds-mono);white-space:nowrap;vertical-align:middle}
+table.lb-t td.l,table.lb-t th.l{text-align:left}
+.lb-rk{color:var(--ds-muted);font:600 13px var(--ds-mono);width:32px}
+.lb-w{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:8px;color:var(--ds-text);text-decoration:none}
+.lb-w b{font:600 14px var(--ds-font);color:var(--ds-hi)}
+.lb-w small{grid-column:1/-1;color:var(--ds-muted);font:500 12px var(--ds-mono)}
+.lb-w:hover b{text-decoration:underline;text-underline-offset:3px}
+.lb-core{font:700 10px/1.6 var(--ds-mono);padding:0 6px;border-radius:999px;background:var(--ds-up-dim);color:var(--ds-up);align-self:center}
+.lb-pc{font-size:12px!important;opacity:.9}
+.lb-na td{color:var(--ds-muted)}
+.lb-mlist{display:none}
+.lb-foot{margin:16px 0 0;color:var(--ds-muted);font:500 12px/1.6 var(--ds-font);max-width:60rem}
+@media(max-width:760px){
+  .lb-tw{display:none}.lb-mlist{display:block}
+  .lb-bar{padding:12px 14px}
+  .lb-m{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--ds-line);color:var(--ds-text);text-decoration:none}
+  .lb-m:last-child{border-bottom:0}
+  .lb-mw{display:grid;min-width:0}.lb-mw b{font:600 14px var(--ds-font);color:var(--ds-hi);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-mw small,.lb-mv small{font:500 12px var(--ds-mono);color:var(--ds-muted)}
+  .lb-mv{display:grid;text-align:right}.lb-mv b{font:700 15px var(--ds-mono)}
+}
