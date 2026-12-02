@@ -118,3 +118,21 @@
 /* 30 Nov: 24h change on the compass */
 .ag-g .sh.d24c{margin-top:6px}
 .ag-g .sh .up{color:#00FF9C}.ag-g .sh .down{color:#FF6A00}
+/* 2 Dec (s1): daily-compass dials. Score 0 = crowded long, 100 = crowded short. */
+.ag-g .sc{font:700 28px/1 var(--mono,"IBM Plex Mono",monospace);color:var(--hi,#F8FBFF);margin-top:2px;letter-spacing:-.02em}
+.ag-g .pp{font:600 12px/1.3 var(--mono,"IBM Plex Mono",monospace);margin:4px 0 6px}
+.ag-g .pp small{font:500 11px var(--sans);color:var(--muted)}
+.ag-g .pp.S{color:#FF6A00}.ag-g .pp.L{color:#00FF9C}.ag-g .pp.N{color:var(--muted)}
+.ag-g .v{font-size:13px;margin-top:0}
+.ag-g svg{max-width:170px}
+.ag-hero{display:flex;align-items:center;gap:24px;padding:16px 20px;margin:0 0 16px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,#0F151C 0%,#0A0D11 100%)}
+.ag-hero svg{width:200px;flex:none;height:auto}
+.ag-hero-k{font:700 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#FFD60A}
+.ag-hero-v{display:flex;align-items:baseline;gap:8px;margin:8px 0 6px}
+.ag-hero-v b{font:700 44px/1 var(--mono);color:var(--hi,#F8FBFF);letter-spacing:-.03em}
+.ag-hero-v span{font:700 16px var(--mono);color:#FF6A00;text-transform:uppercase}
+.ag-hero-s{font:500 13px/1.5 var(--mono);color:var(--muted)}
+@media(max-width:700px){.ag-hero{gap:12px;padding:12px}.ag-hero svg{width:130px}.ag-hero-v b{font-size:32px}.ag-hero-s{font-size:12px}
+  .ag-compass-row{grid-template-columns:repeat(2,minmax(0,1fr))}.ag-g .sc{font-size:24px}}
+.ag-box{border-radius:20px;overflow:hidden}
+.ag-g{border-radius:14px}

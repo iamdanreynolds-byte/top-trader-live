@@ -1,0 +1,82 @@
+/* WSA design system v1, site layer (s1): brings Desk, Calls, Wallets, Record and Method onto the Core tab look.
+   Load after every legacy sheet, with wsa-ds.css, and put class="ds-app ds-site" on <body>.
+   Restyle only: no markup or data changes. Compasses keep their own drawing, only their frame changes. */
+body.ds-site{font-family:var(--ds-font);background:var(--ds-bg)}
+/* ---- shell: keep the feed status the other pages rely on (Core shows ds-live instead) ---- */
+@media(min-width:1100px){
+  body.ds-site #healthChip{display:inline-flex!important;max-width:200px;white-space:normal;text-align:left}
+  body.ds-site .ttl-status{display:flex!important;flex-direction:column;gap:4px;padding:0 16px 20px;border:0;background:none;
+    color:var(--ds-muted);font:500 12px/1.4 var(--ds-mono);max-width:var(--ds-sidebar)}
+  body.ds-site .ttl-status #status{white-space:normal}
+  body.ds-site .ttl-health:not([hidden]){display:block!important;margin:0 16px 12px;padding:10px 12px;border:1px solid var(--ds-line);border-radius:12px;font:500 12px/1.45 var(--ds-mono);color:var(--ds-muted);background:var(--ds-inset);white-space:normal}
+}
+@media(max-width:1099px){body.ds-site #healthChip{display:inline-flex!important}body.ds-site .ttl-status{display:flex!important}}
+/* ---- page frame ---- */
+body.ds-site .ttl-app{max-width:1176px;margin:0 auto}
+@media(min-width:1100px){body.ds-site .ttl-app{padding:32px 40px 64px}}
+body.ds-site .ttl-page-head{max-width:none}
+body.ds-site .ttl-page-head h1{font:700 32px/1.15 var(--ds-font);letter-spacing:-.025em;color:var(--ds-hi)}
+@media(max-width:700px){body.ds-site .ttl-page-head h1{font-size:26px}}
+body.ds-site .ttl-kicker{font:600 12px/1 var(--ds-mono);letter-spacing:.1em;color:var(--ds-muted)}
+body.ds-site .ttl-lede{color:var(--ds-muted);font:400 16px/1.55 var(--ds-font)}
+body.ds-site h2{font-family:var(--ds-font)}
+/* ---- cards: 20px radius, surface, hairline, no shadow ---- */
+body.ds-site .card,body.ds-site .ttl-card,body.ds-site .ct-card,body.ds-site .ag-box,body.ds-site .dk-howrow{
+  background:var(--ds-surface);border:1px solid var(--ds-line);border-radius:var(--ds-radius-lg);box-shadow:none}
+body.ds-site .card:hover,body.ds-site .ttl-card:hover{box-shadow:none;border-color:var(--ds-line-2)}
+body.ds-site .card.hero,body.ds-site .ag-box:first-child{background:linear-gradient(180deg,#0F151C 0%,var(--ds-surface) 100%)}
+body.ds-site .card-h,body.ds-site .ag-head{border-bottom-color:var(--ds-line)}
+body.ds-site .card-h h2,body.ds-site .ttl-card h2,body.ds-site .ct-h h2,body.ds-site .dk-h h2,body.ds-site .ag-box>.ag-h h2,body.ds-site .ttl-sec-h h2{
+  font:600 18px/1.25 var(--ds-font);letter-spacing:-.01em;text-transform:none;color:var(--ds-hi)}
+body.ds-site .note,body.ds-site .ag-sub,body.ds-site .ag-eye,body.ds-site .ag-compass-lab,body.ds-site .dk-pos-lab{color:var(--ds-muted)}
+/* compass gauges: same drawing, rounded inset tiles like Core */
+body.ds-site .ag-g{background:var(--ds-inset);border:1px solid var(--ds-line);border-radius:var(--ds-radius)}
+body.ds-site .ag-chart-frame,body.ds-site .ag-lesson{border-radius:var(--ds-radius);background:var(--ds-inset)}
+/* ---- segmented controls / tabs -> ds-seg ---- */
+body.ds-site .ttl-seg{background:var(--ds-inset);border:1px solid var(--ds-line);border-radius:999px;padding:3px;width:max-content;max-width:100%}
+body.ds-site .ttl-seg button{font:600 13px/1 var(--ds-font);padding:9px 16px;border-radius:999px;color:var(--ds-muted)}
+body.ds-site .ttl-seg button[aria-selected=true],body.ds-site .ttl-seg button.is-on{color:var(--ds-hi)}
+body.ds-site .ttl-seg .ttl-thumb{background:var(--ds-surface-3);border:0;box-shadow:inset 0 0 0 1px var(--ds-line-2)}
+body.ds-site .seg{border-radius:999px;border-color:var(--ds-line-2);font-family:var(--ds-font);margin-right:4px;padding:5px 12px}
+body.ds-site .seg.on{background:var(--ds-surface-3);color:var(--ds-hi);border-color:var(--ds-line-2)}
+/* ---- tables ---- */
+body.ds-site table.t th,body.ds-site table.cp-tb th,body.ds-site table.ee-t th,body.ds-site .ag-tbl th,body.ds-site .ag-style-t th{
+  font:600 12px/1.2 var(--ds-font);letter-spacing:0;text-transform:none;color:var(--ds-muted);border-bottom:1px solid var(--ds-line)}
+body.ds-site table.t td{border-bottom-color:var(--ds-line);padding-top:12px;padding-bottom:12px}
+body.ds-site table.t tbody tr:hover,body.ds-site table.cp-tb tbody tr:hover,body.ds-site table.ee-t tbody tr:hover{background:var(--ds-surface-2)}
+body.ds-site td.r,body.ds-site th.r,body.ds-site .num,body.ds-site .mono,body.ds-site .fig{font-family:var(--ds-mono);font-variant-numeric:tabular-nums}
+body.ds-site .tbl-wrap{border-radius:0 0 var(--ds-radius-lg) var(--ds-radius-lg)}
+/* ---- KPI tiles -> ds-kpis ---- */
+body.ds-site .kpis{gap:8px;border:0;background:none}
+body.ds-site .kpi,body.ds-site .ttl-kpi,body.ds-site .dk-tile{background:var(--ds-inset);border:1px solid var(--ds-line)!important;border-radius:var(--ds-radius);padding:12px 14px}
+body.ds-site .kpi .k,body.ds-site .ttl-kpi .k{font:500 12px/1.2 var(--ds-font);letter-spacing:0;text-transform:none;color:var(--ds-muted)}
+body.ds-site .kpi .v,body.ds-site .ttl-kpi .v{font:600 22px/1.2 var(--ds-mono);letter-spacing:-.02em}
+/* ---- side tags -> ds-pill ---- */
+body.ds-site .tag,body.ds-site .zs,body.ds-site .cp-v,body.ds-site .badge,body.ds-site .ct-badge,body.ds-site .ct-tier{border-radius:999px;font-family:var(--ds-mono)}
+body.ds-site .tag-long{background:var(--ds-up-dim);color:var(--ds-up)}
+body.ds-site .tag-short{background:var(--ds-down-dim);color:var(--ds-down)}
+/* ---- controls ---- */
+body.ds-site select,body.ds-site .filter-bar select{background:var(--ds-inset);border:1px solid var(--ds-line-2);border-radius:999px;padding:7px 14px;font:500 13px var(--ds-font)}
+body.ds-site .ttl-btn,body.ds-site .more,body.ds-site button.more{background:var(--ds-inset);border-color:var(--ds-line-2);color:var(--ds-text)}
+body.ds-site .ttl-btn:hover,body.ds-site .more:hover{border-color:var(--ds-hi);background:var(--ds-surface-3)}
+body.ds-site .ttl-foot{border-top-color:var(--ds-line);color:var(--ds-muted);font:500 12px/1.6 var(--ds-font)}
+/* ---- Desk ---- */
+body.ds-site .dk-board{gap:16px}
+body.ds-site .dk-howrow{padding:0 20px}
+/* ---- Method ---- */
+body.ds-site .mx-sec{background:var(--ds-surface);border:1px solid var(--ds-line);border-radius:var(--ds-radius-lg);padding:24px}
+body.ds-site .mx-h{font-family:var(--ds-font)}
+/* ---- mobile: keep cards as cards (Core look) instead of the flat m2 sections ---- */
+@media(max-width:700px){
+  body.ds-site .card,body.ds-site .ttl-card,body.ds-site .ct-card,body.ds-site .ag-box{
+    background:var(--ds-surface);border:1px solid var(--ds-line);border-radius:16px;padding:16px}
+  body.ds-site .card.fold,body.ds-site .ag-box{padding:0}
+  body.ds-site .ag-body{padding:12px 12px 16px}
+  body.ds-site .mx-sec{padding:16px;border-radius:16px}
+}
+/* Desk: dials replace the old positioning bars (same data, from the compass) */
+body.ds-site .dk-pos{display:none}
+body.ds-site .dk-compass{margin-top:16px}
+/* Wallets: dials above already carry per-coin positioning, so the bar version is hidden and the liquidation map goes full width */
+body.ds-site #posCard{display:none}
+body.ds-site .ttl-map{grid-template-columns:minmax(0,1fr)!important}

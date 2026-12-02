@@ -41,18 +41,23 @@
   const box = (id, title, note, body, foot) => `<div class="ag-box" id="${id}"><div class="ag-h"><h3>${title}</h3>${note ? `<span class="note">${note}</span>` : ""}</div><div class="ag-body">${body}</div>${foot ? `<div class="ag-foot">${foot}</div>` : ""}</div>`;
 
   /* ---------- 1. compass ---------- */
+  /* 2 Dec (s1): dial in the daily-compass style. 0 = crowded long (left, green) .. 100 = crowded short (right, orange).
+     Five colour bands, yellow needle = share of open notional, grey tick = grade-weighted vote. */
+  const BANDS = ["#19E28A", "#8EE6A6", "#D8CF8C", "#FFB066", "#FF6A00"];
+  function shortPct(v) { return v == null ? null : Math.round((1 - v) / 2 * 100); }
+  function dial(score, tick, big) {
+    const W = 160, H = 92, cx = 80, cy = 82, r = big ? 62 : 60, sw = big ? 16 : 14;
+    const pt = (sc, rr) => { const a = Math.PI * (1 - sc / 100); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
+    let s = "";
+    BANDS.forEach((col, i) => { const g = 1.2, [x0, y0] = pt(i * 20 + (i ? g : 0), r), [x1, y1] = pt((i + 1) * 20 - (i < 4 ? g : 0), r);
+      s += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="butt"/>`; });
+    if (tick != null) { const [a, b] = pt(tick, r - sw / 2 - 3), [x, y] = pt(tick, r + sw / 2 + 3); s += `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#C9D3DE" stroke-width="2.5"><title>grade-weighted vote ${tick} short</title></line>`; }
+    if (score != null) { const [x, y] = pt(score, r - 4); s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#FFD60A" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#FFD60A"/>`; }
+    return s;
+  }
   function gauge(c) {
-    const W = 160, H = 96, cx = 80, cy = 84, r = 66;
-    const pt = (v, rr) => { const a = Math.PI * (1 - (v + 1) / 2); return [cx + rr * Math.cos(a), cy - rr * Math.sin(a)]; };
-    const arc = (v0, v1, col, w) => { const [x0, y0] = pt(v0, r), [x1, y1] = pt(v1, r); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt"/>`; };
-    let s = arc(-1, -0.02, "rgba(255,106,0,.16)", 10) + arc(0.02, 1, "rgba(0,255,156,.12)", 10);
-    const v = c.size;
-    if (v != null) s += v < 0 ? arc(v, 0, BUR, 10) : arc(0, v, UP, 10);
-    for (const t of [-1, -0.5, 0, 0.5, 1]) { const [a, b] = pt(t, r - 9), [x, y] = pt(t, r + 7); s += `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${t === 0 ? "#3a4250" : LINE}" stroke-width="1"/>`; }
-    if (c.count != null) { const [a, b] = pt(c.count, r - 13), [x, y] = pt(c.count, r + 9); s += `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${CY}" stroke-width="2.5"><title>count lean ${(c.count * 100).toFixed(0)}</title></line>`; }
-    if (v != null) { const [x, y] = pt(v, r - 18); s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${IVORY}" stroke-width="2" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4" fill="${IVORY}"/>`; }
-    s += `<text x="4" y="95" font-size="12" fill="${BUR}" font-family="IBM Plex Mono,monospace">S</text><text x="156" y="95" font-size="12" fill="${UP}" text-anchor="end" font-family="IBM Plex Mono,monospace">L</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(coinName(c.coin))} lean gauge">${s}</svg>`;
+    const s = dial(shortPct(c.size), c.count == null ? null : shortPct(c.count), false);
+    return `<svg viewBox="0 0 160 92" role="img" aria-label="${esc(coinName(c.coin))} lean dial">${s}</svg>`;
   }
   function compass() {
     const C = (G.compass || {}).coins || [];
@@ -80,15 +85,24 @@
         sh = `<div class="sh ${k}" title="change in size lean vs ${esc(c.shiftFrom)}">${span === "7d" ? "7d" : span.replace(/^since/, "Since")}: ${arrow} ${k === "N" ? "unchanged" : Math.round(Math.abs(d) * 50) + " pts " + (d > 0 ? "toward long" : "toward short")}</div>`;
       }
       const tag = (c.major || c.row === 1) ? "major" : "non-major";
+      const sc = shortPct(v);
+      let pp = `<div class="pp N">24h: new</div>`;
+      if (c.d24) { const d = -Math.round(c.d24.pts); pp = `<div class="pp ${d === 0 ? "N" : d > 0 ? "S" : "L"}" title="change in short share over 24h">${d === 0 ? "unch 0pp" : (d > 0 ? "▲" : "▼") + Math.abs(d) + "pp"} <small>24h</small></div>`; }
       return `<div class="ag-g"><div class="c">${esc(coinName(c.coin))}<small>${tag}</small></div>${gauge(c)}
+        <div class="sc">${sc == null ? "–" : sc}</div>${pp}
         <div class="v ${side}">${pct}</div><div class="s">by size · ${usd(tot)} held</div>
         <div class="s"><span style="color:${CY}">┃</span> ${c.nl} long / ${c.ns} short wallets${c.topShare != null ? " · largest " + c.topShare + "%" : ""}</div>${d24}${sh}</div>`;
     };
     const row1 = C.filter((c) => c.major || c.row === 1);
     const row2 = C.filter((c) => !(c.major || c.row === 1));
     const group = (label, list, hint) => !list.length ? "" : `<div class="ag-compass-group"><div class="ag-compass-lab">${esc(label)}${hint ? `<span>${esc(hint)}</span>` : ""}</div><div class="ag-compass-row">${list.map(card).join("")}</div></div>`;
-    const body = `<div class="ag-compass">${group("Row 1 · Majors", row1.length ? row1 : C)}${group("Row 2 · Non-majors", row1.length ? row2 : [], "Top 4 by notional, 5+ wallets")}</div>`;
-    return box("agCompass", "Positioning compass", "graded wallets · needle = share of open notional · grey tick = grade-weighted vote", body, "Positioning, not a signal: it shows where the graded book sits, and one large wallet can move a needle on its own (largest single share shown on Desk).");
+    const tL = C.reduce((a, c) => a + (c.ntlL || 0), 0), tS = C.reduce((a, c) => a + (c.ntlS || 0), 0);
+    const hs = tL + tS > 0 ? Math.round(tS / (tL + tS) * 100) : null;
+    const hero = hs == null ? "" : `<div class="ag-hero"><svg viewBox="0 0 160 92" role="img" aria-label="Whale compass dial">${dial(hs, null, true)}<text x="18" y="91" font-size="9" fill="#19E28A" font-family="IBM Plex Mono,monospace">LONG</text><text x="142" y="91" font-size="9" fill="#FF6A00" text-anchor="end" font-family="IBM Plex Mono,monospace">SHORT</text></svg>
+      <div class="ag-hero-t"><div class="ag-hero-k">Whale compass</div><div class="ag-hero-v"><b>${hs}</b><span>${hs >= 50 ? "short" : "long"}</span></div>
+      <div class="ag-hero-s">${hs}% short · ${100 - hs}% long by size · ${usd(tL + tS)} held across the ${C.length} coins below</div></div></div>`;
+    const body = hero + `<div class="ag-compass">${group("Row 1 · Majors", row1.length ? row1 : C)}${group("Row 2 · Non-majors", row1.length ? row2 : [], "Top 4 by notional, 5+ wallets")}</div>`;
+    return box("agCompass", "Positioning compass", "0 = crowded long · 100 = crowded short · needle = share of open notional · grey tick = grade-weighted vote", body, "Positioning, not a signal: it shows where the graded book sits, and one large wallet can move a needle on its own (largest single share shown on Desk).");
   }
 
   /* ---------- 2. scorecard chart ---------- */
