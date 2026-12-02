@@ -30,7 +30,8 @@
   <link rel="stylesheet" href="m3.css?v=m3">
   <link rel="stylesheet" href="glance.css?v=r3">
   <link rel="stylesheet" href="wsa-ds.css?v=c1">
-  <link rel="stylesheet" href="wsa-site.css?v=s1">
+  <link rel="stylesheet" href="wallets.css?v=c1">
+  <link rel="stylesheet" href="wsa-site.css?v=s2">
 </head>
 <body class="ds-app ds-site">
 <main id="main" class="ttl-app ttl-page dk">
@@ -40,6 +41,10 @@
     <div class="dk-tiles ct-m-only" id="homeTiles" aria-label="Desk numbers"></div>
     <p class="ttl-lede" id="homeLede">Checking the Trade Desk channel calls and the latest graded-wallet read.</p>
   </header>
+  <section class="dk-core" id="core" aria-label="Core wallets">
+    <div class="dk-core-h"><h2>Core wallets</h2><a class="ds-textbtn dk-core-all" href="core.html">Open Core wallets →</a></div>
+    <div id="cwMount" class="cw-mount"><p class="loading">Loading core wallets…</p></div>
+  </section>
   <section class="dk-board" id="homeBoard" aria-label="Desk">
     <div class="dk-main" id="homeLiveCall"><div class="ttl-card"><span class="sk" style="width:40%;height:16px"></span></div></div>
     <div class="dk-side-col">
@@ -47,16 +52,18 @@
       <div id="homeRegime"></div>
     </div>
   </section>
-  <section class="dk-compass" data-glance="compass" aria-label="Positioning compass"></section>
+  <section class="dk-compass" id="compass" data-glance="compass" aria-label="Positioning compass"></section>
   <div id="homeHow"></div>
   <footer class="ttl-foot">
     <span>Wall Street Alpha Trading Desk. Not financial advice. Public Hyperliquid and Lighter data. Times are UK.</span>
     <span>Official means posted to the Trade Desk channel.</span>
   </footer>
 </main>
-  <script src="shell.js?v=r2"></script>
+  <script src="shell.js?v=r3"></script>
+  <script src="corelinks.js?v=l1" defer></script>
   <script src="core.js?v=d1"></script>
   <script src="home.js?v=r2"></script>
   <script src="glance.js?v=r3"></script>
+  <script src="wallets.js?v=c2"></script>
 </body>
 </html>

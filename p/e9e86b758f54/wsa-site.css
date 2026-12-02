@@ -80,3 +80,13 @@ body.ds-site .dk-compass{margin-top:16px}
 /* Wallets: dials above already carry per-coin positioning, so the bar version is hidden and the liquidation map goes full width */
 body.ds-site #posCard{display:none}
 body.ds-site .ttl-map{grid-template-columns:minmax(0,1fr)!important}
+/* s2: Core wallets on Desk, links into Core profiles */
+body.ds-site .dk-core{margin:0 0 16px}
+body.ds-site .dk-core-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 12px}
+body.ds-site .dk-core-h h2{font:700 20px/1.2 var(--ds-font);color:var(--ds-hi);margin:0}
+body.ds-site .dk-core .cw-mount{max-width:none}
+a.core-link{color:inherit;text-decoration:underline;text-decoration-color:rgba(0,255,156,.55);text-underline-offset:3px}
+a.core-link:hover{color:var(--ds-up,#00FF9C)}
+body.ds-site .ds-moved{margin:0;color:var(--ds-muted);font:500 13px var(--ds-font)}
+body.ds-site .ds-moved a{color:var(--ds-text);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){body.ds-site .dk-core .ds-kpis{display:none}body.ds-site .dk-core .ds-hero{gap:12px;padding:16px}}

@@ -1,10 +1,10 @@
 /* Shared chrome: nav, clock, tooltips, count-up, table sort, segmented controls. */
 (() => {
   const PAGES = [
+    { id: "core", href: "core.html", label: "Core wallets", short: "Core", icon: "core" },
     { id: "home", href: "index.html", label: "Desk", icon: "home" },
     { id: "calls", href: "calls.html", label: "Calls", icon: "calls" },
     { id: "traders", href: "traders.html", label: "Wallets", icon: "traders" },
-    { id: "core", href: "core.html", label: "Core", icon: "core" },
     { id: "systems", href: "systems.html", label: "Record", icon: "systems" },
     { id: "learn", href: "learn.html", label: "Method", icon: "learn" },
   ];
@@ -24,7 +24,7 @@
   function links(which) {
     return PAGES.map((p) => {
       const cur = p.id === page ? ' aria-current="page"' : "";
-      if (which === "bottom") return `<a href="${p.href}"${cur}>${ICONS[p.icon]}<span>${p.label}</span></a>`;
+      if (which === "bottom") return `<a href="${p.href}"${cur}>${ICONS[p.icon]}<span>${p.short || p.label}</span></a>`;
       return `<a href="${p.href}"${cur}>${p.label}</a>`;
     }).join("");
   }

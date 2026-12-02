@@ -3,6 +3,8 @@
   "use strict";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  /* s2: on any page other than core.html the board renders as an embed and each row opens core.html#/w/<addr>. */
+  const EMBED = document.documentElement.getAttribute("data-page") !== "core";
   const S = { more: false, doc: null, tf: "1M", tab: "pos", sort: null, open: {}, all: false, hover: null };
   const TFS = [["1D", "24H"], ["1W", "7D"], ["1M", "30D"], ["All", "ALL"]];
   const usd = (n, d) => {
@@ -79,7 +81,7 @@
       <div class="cw-meta">${fresh(d)}</div></section>
       <section class="cw-list enter enter-2" aria-label="Core wallets leaderboard"><div class="cw-rowh"><span>#</span><span>Wallet</span><span class="hide-s">Holding</span><span class="r hide-s">30D win rate</span><span class="r hide-s">Balance</span><span class="r">${lab} PnL</span><span class="hide-m"></span></div>
       ${ws.map((w, i) => { const p = pnlOf(w, S.tf), r = retOf(w, S.tf), st = w.stats30 || {};
-        return `<a class="cw-row" href="#/w/${w.addr}" aria-label="Open ${esc(w.name)}"><span class="cw-rank">${i + 1}</span>
+        return `<a class="cw-row" href="${EMBED ? "core.html" : ""}#/w/${w.addr}" aria-label="Open ${esc(w.name)}"><span class="cw-rank">${i + 1}</span>
           <span class="cw-who">${av(w)}<span class="cw-wn"><b>${esc(w.name)}</b><small>${short(w.addr)}${w.status !== "ok" ? " · delayed" : ""}</small></span></span>
           <span class="cw-stack hide-s">${(w.positions || []).length ? stanceCoins(w) + ((w.positions || []).length > 4 ? `<em>+${w.positions.length - 4}</em>` : "") : '<em class="mut">flat</em>'}</span>
           <span class="r hide-s cw-wr"><b>${st.win_rate == null ? "–" : st.win_rate + "%"}</b><small>${st.closes ? st.wins + "/" + st.closes : ""}</small></span>
@@ -130,8 +132,9 @@
 
   function render() {
     const d = S.doc; if (!d) return;
-    const m = location.hash.match(/^#\/w\/(0x[0-9a-f]{40})/i);
+    const m = EMBED ? null : location.hash.match(/^#\/w\/(0x[0-9a-f]{40})/i);
     $("#cwMount").innerHTML = m ? profile(d, m[1].toLowerCase()) : board(d);
+    if (EMBED) return;
     document.title = (m ? ((d.wallets.find((w) => w.addr === m[1].toLowerCase()) || {}).name || "Wallet") : "Core wallets") + " · Wall Street Alpha Trading Desk";
     $("#cwFoot").innerHTML = `Core wallets = FOLLOW verdict in the desk's latest wallet review (${esc(d.source || "")}). PnL curves are Hyperliquid's own perp PnL history (include unrealised PnL and funding; % is PnL over the starting balance and ignores deposits). 30D win rate counts closing orders with positive realised PnL after fees; few closes means a noisy figure. Entry, mark and liquidation are the wallet's Hyperliquid state at the update time; actions are the latest fills grouped by order. Public data, information only, not financial advice.`;
   }
@@ -162,7 +165,7 @@
   document.addEventListener("pointermove", hv);
   document.addEventListener("pointerdown", hv);
   document.addEventListener("pointerleave", (e) => { document.querySelectorAll(".cw-cross,.cw-ctip").forEach((n) => (n.hidden = true)); }, true);
-  window.addEventListener("hashchange", () => { S.more = false; S.open = {}; S.all = false; S.tab = "pos"; window.scrollTo(0, 0); render(); });
+  if (!EMBED) window.addEventListener("hashchange", () => { S.more = false; S.open = {}; S.all = false; S.tab = "pos"; window.scrollTo(0, 0); render(); });
   document.addEventListener("ttl:data", (e) => { if (e.detail && e.detail.name === "core_wallets.json") load(); });
   load(); setInterval(load, 60e3); setInterval(() => { if (S.doc) render(); }, 5 * 60e3);
 })();
