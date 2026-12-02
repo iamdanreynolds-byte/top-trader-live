@@ -57,6 +57,7 @@ window.TTL_MOVED = "";
     calls: ["calls.json", "official.json", "live.json", "copy.json", "snapshot.json", "members.json"],
     traders: ["glance.json", "snapshot.json", "members.json", "live.json", "heatmap.json"],
     systems: ["record.json", "calibration.json", "calls.json", "glance.json", "official.json", "snapshot.json", "members.json", "edge.json", "heatmap.json"],
+    core: ["core_wallets.json", "glance.json", "live.json", "snapshot.json"],
     learn: ["glance.json"] };
   const page = document.documentElement.getAttribute("data-page") || "home";
   (NEED[page] || []).forEach((n) => { get(n); });
@@ -71,7 +72,7 @@ window.TTL_MOVED = "";
   } catch { /* old browser */ }
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
   window.addEventListener("load", () => idle(() => {
-    ["index.html", "calls.html", "traders.html", "systems.html", "learn.html"].forEach((h) => {
+    ["index.html", "calls.html", "traders.html", "core.html", "systems.html", "learn.html"].forEach((h) => {
       if (location.pathname.endsWith(h)) return;
       const l = document.createElement("link"); l.rel = "prefetch"; l.href = h; document.head.appendChild(l);
     });

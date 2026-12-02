@@ -4,6 +4,7 @@
     { id: "home", href: "index.html", label: "Desk", icon: "home" },
     { id: "calls", href: "calls.html", label: "Calls", icon: "calls" },
     { id: "traders", href: "traders.html", label: "Wallets", icon: "traders" },
+    { id: "core", href: "core.html", label: "Core", icon: "core" },
     { id: "systems", href: "systems.html", label: "Record", icon: "systems" },
     { id: "learn", href: "learn.html", label: "Method", icon: "learn" },
   ];
@@ -11,6 +12,7 @@
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11V10.5"/></svg>',
     calls: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h10M5 18h7"/><circle cx="18" cy="18" r="3"/></svg>',
     traders: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M14 16.2c1.2-.7 2.6-1 4-1 2 0 3.5.8 4.3 2.8"/></svg>',
+    core: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.7-4.4 4 1.2 5.8L12 16.6 6.7 19.5l1.2-5.8-4.4-4L9.4 9 12 3.5z"/></svg>',
     systems: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.5 8.5 9l3.5 4 3-2.5L20 14.5"/><path d="M4 19h16"/></svg>',
     learn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 9l8 4 8-4-8-4z"/><path d="M6 11.5v4.2c0 .5 2.7 2.3 6 2.3s6-1.8 6-2.3v-4.2"/></svg>',
   };
