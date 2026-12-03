@@ -171,10 +171,21 @@ body.is-stale .lv-n{color:var(--muted)!important}
 @media (max-width:600px){.follow.fx{padding:7px 9px}}
 .ctas .follow{margin-left:0}@media(min-width:900px){.ctas{margin-left:8px}}
 .bnav{grid-template-columns:repeat(6,1fr)}.bnav a{padding:14px 2px;font-size:12px}.nav a{padding:8px 11px}
-/* v4b compass grid */
+/* v4b compass grid; v4c home is always 2 columns (2/2/2/2… then Telegram) */
 .cmp-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:700px){.dials{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:700px){[data-page=insights] .dials{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#cnote{white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.45;max-width:100%;min-width:0}
+.home-compass{min-width:0}
+@media(max-width:600px){
+  .home-compass .dials{gap:8px}
+  .home-compass .g2c{padding:8px 7px 9px}
+  .home-compass .g2c svg{max-width:118px}
+  .home-compass .g2c .gtop{font-size:12.5px;gap:4px}
+  .home-compass .g2c .lbl{font-size:13px;white-space:normal}
+  .home-compass .g2c .sub{font-size:11px;line-height:1.35}
+  .home-compass .gcat{font-size:9px;letter-spacing:.03em}
+}
 .g2c{background:var(--card,#0E1217);border:1px solid var(--line);border-radius:14px;padding:10px 10px 12px;text-align:center;min-width:0}
 .g2c svg{width:100%;max-width:150px;display:block;margin:2px auto 0}.g2c .gtop{display:flex;align-items:center;gap:6px;justify-content:flex-start;font-size:14px;min-width:0}
 .g2c .gtop b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gcat{margin-left:auto;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}

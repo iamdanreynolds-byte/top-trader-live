@@ -66,9 +66,16 @@
   const nextEv = ((events && events.macro) || []).filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
   document.getElementById("lines").innerHTML = (last ? `<a class="line" href="record.html#call-${last.msg}"><span class="k">Last result</span>${logo(last.coin, 1)}<b>${fmt.coin(last.coin)}</b>${dirPill(last.side)}<b class="mono ${fmt.cls(last.R)}">${fmt.R(last.R)}</b><span class="muted">${esc((last.exitWhy || "").replace(/ at [\d.,]+\.?$/, "").replace(/\.$/, ""))} · ${fmt.uk(last.closedAt)}</span><span class="muted">→</span></a>` : "") +
     (nextEv ? `<div class="line"><span class="k">Next event</span><b>📅 ${esc(nextEv.label)}</b><span class="mono">${fmt.uk(nextEv.t, { weekday: "short" })} UK</span><span class="muted">${esc(nextEv.note)}</span></div>` : "");
-  /* compass: 10 most-held assets (crypto, stocks, index, commodities), dials, dollars/wallets toggle */
+  /* compass: 2-col grid above the Telegram CTA; BTC and ETH pinned as the first row */
   const cmp = ins && ins.compass;
-  Compass.mount(document.getElementById("compass"), cmp);
+  const pin = ["BTC", "ETH"];
+  const key = (c) => String(c.coin).split(":").pop();
+  const mounted = cmp && Array.isArray(cmp.coins) ? {
+    ...cmp,
+    coins: pin.map((p) => cmp.coins.find((c) => key(c) === p)).filter(Boolean)
+      .concat(cmp.coins.filter((c) => !pin.includes(key(c))))
+  } : cmp;
+  Compass.mount(document.getElementById("compass"), mounted);
   document.getElementById("cnote").textContent = (cmp ? `${cmp.wallets} tracked wallets read in the last 3h · positions of $100k+ · as of ${fmt.uk(cmp.asOf)} UK. ` : "") + "Same wallets the calls come from, so it explains a call; it doesn't confirm it.";
   document.getElementById("cta").innerHTML = `<div class="cta"><div><b>${L.n} calls posted since ${fmt.uk(L.since, { hour: undefined, minute: undefined })}.</b> <span class="muted">Every one scored here, losses included.</span></div><div class="take-a"><a class="btn primary" href="${CHANNEL}" rel="noopener">${tg} Join Telegram</a><a class="btn" href="${XURL}" rel="noopener">${xi} Follow on X</a></div></div>`;
   localStorage.setItem("wsa.lastVisit", Date.now());
