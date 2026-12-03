@@ -3,7 +3,7 @@
    Each call shows the rule's cached backtest (n, win, avg R, verdict), the live running record, and graded wallets on that side (grade + 30d PnL).
    The three old gates (weekend / PAPER / trend) are flags, not blocks: every logged call is a call.
    Round 3 (30 Nov 2026): status comes from the desk scorer only (calls.json, first passage on 5m candles); the last price never resolves a call.
-   Every open Trade Desk channel call shows until resolved, whatever day it was sent. Enter now needs a quote under two minutes old.
+   Every open Trade Desk call shows until resolved, whatever day it was sent. Enter now needs a quote under two minutes old.
    Shows coin, side, entry (fill), stop, target, status and R of the call only. Never his sizes, $ PnL, leverage, liquidation prices or addresses.
    No-limit rule (29 Nov 2026): if price is still near the fill (chase gate) the status is "Enter now near X"; otherwise "Skipped: price ran from entry". Never "wait for zone".
    Fails closed: unreachable/stale data shows a warning, never old calls as current. Remove = delete calls.js, calls.css and the 3 tags in index.html. */
@@ -145,7 +145,7 @@
   }
   /* Mobile batch 2 (30 Nov 2026): each call is one compact trading row. Coin and side, then entry, target and stop in
      tabular numerals. The whole row is a <details> summary: tap it for the rationale, invalidation and history.
-     Enter now (yellow) still only ever comes from actionStatus, which gives it to Trade Desk channel calls only. */
+     Enter now (yellow) still only ever comes from actionStatus, which gives it to Trade Desk calls only. */
   const OPEN_IDS = new Set();
   let TAB = (function () { try { return sessionStorage.getItem("ttl.ct.tab") || "open"; } catch { return "open"; } })();
   function shortState(c, s, act) {
@@ -224,7 +224,7 @@
         <div class="ct-c"><span class="k">Stop</span><span class="v">${px(c.stop)}</span></div>
         ${lastCell}
         <div class="ct-state">${rNow}${st ? `<span class="st ${st.cls}">${esc(st.t)}</span>` : ""}</div>
-        <div class="ct-when">${resolved ? "" : posBar(c, mid, s.r)}<span class="ct-wt">${off ? "Channel call" : "Logged idea"} · ${when} · ${esc(rrTxt(c))}</span><span class="ct-chev" aria-hidden="true">›</span></div>
+        <div class="ct-when">${resolved ? "" : posBar(c, mid, s.r)}<span class="ct-wt">${off ? "Trade Desk call" : "Logged idea"} · ${when} · ${esc(rrTxt(c))}</span><span class="ct-chev" aria-hidden="true">›</span></div>
       </summary>
       <div class="ct-body">
         ${act && act.kind === "skipped" ? `<p class="ct-status-line">${esc(s.k)}</p>` : ""}
@@ -253,7 +253,7 @@
       <span class="ct-rr ${cls}">${esc(lab)}${r.R != null ? " · " + sgnR(Number(r.R), 2) : ""}</span>
       <span class="ct-rt mono">${esc(dayTime(r.resolvedAt))} UK</span></li>`;
   }
-  /* Resolved = every scored channel call (record.json), the same set Home and Record count. */
+  /* Resolved = every scored Trade Desk call (record.json), the same set Home and Record count. */
   function resolvedFromRecord() {
     if (!REC || !REC.calls) return null;
     const offBy = new Map(((OFF && OFF.calls) || []).map((o) => [String(o.coin).replace(/^xyz:/, "") + "|" + String(o.side).toUpperCase() + "|" + (o.sentAt || o.t), o]));
@@ -313,10 +313,10 @@
       const end = last[1] > 0 ? "#00FF9C" : last[1] < 0 ? "#FF6A00" : col;
       return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${X(t1).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${end}"/><text x="${(X(t1) + 6).toFixed(1)}" y="${(Y(last[1]) + 4).toFixed(1)}" class="lab" fill="${col}">${lab} ${last[1] > 0 ? "+" : last[1] < 0 ? "−" : ""}${Math.abs(last[1]).toFixed(1)}R</text>`;
     };
-    return `<svg class="rc-svg ${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Cumulative net R: posted channel calls ${P.length ? (P[P.length - 1][1]).toFixed(1) : 0}R after ${P.length}, all logged ideas ${I.length ? (I[I.length - 1][1]).toFixed(1) : 0}R after ${I.length}">${g}${line(I, "#8B9AAB", 1.5, "Ideas")}${line(P, "#E6EDF3", 2, "Posted")}</svg>`;
+    return `<svg class="rc-svg ${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Cumulative net R: posted Trade Desk calls ${P.length ? (P[P.length - 1][1]).toFixed(1) : 0}R after ${P.length}, all logged ideas ${I.length ? (I[I.length - 1][1]).toFixed(1) : 0}R after ${I.length}">${g}${line(I, "#8B9AAB", 1.5, "Ideas")}${line(P, "#E6EDF3", 2, "Posted")}</svg>`;
   }
   function rFig(P, I, svg) {
-    return `<figure class="rc"><figcaption><span class="k">Cumulative R after costs</span><span class="lg"><i style="background:#E6EDF3"></i>Posted channel calls (${P.length})</span><span class="lg"><i style="background:#8B9AAB"></i>All logged ideas, posted or not (${I.length})</span></figcaption>${svg}
+    return `<figure class="rc"><figcaption><span class="k">Cumulative R after costs</span><span class="lg"><i style="background:#E6EDF3"></i>Posted Trade Desk calls (${P.length})</span><span class="lg"><i style="background:#8B9AAB"></i>All logged ideas, posted or not (${I.length})</span></figcaption>${svg}
       <p class="ct-foot">One step per resolved call, in the order they resolved. ${P.length < 30 ? "The posted line has " + P.length + " resolved call" + (P.length === 1 ? "" : "s") + ", far too few to read as an edge." : ""} The ideas line is the whole logged book, including ideas we chose not to post.</p></figure>`;
   }
   function recordPanel() {
@@ -332,7 +332,7 @@
     }).join("");
     const bRow = (b, name) => !b ? "" : `<tr><td data-label="Benchmark" class="ct-rowhead">${esc(name || b.label)}</td><td class="r" data-label="Resolved">${b.closed != null ? b.closed : b.n}</td><td class="r" data-label="Avg R">${b.avgR != null ? sR(b.avgR) : "—"}</td><td class="r" data-label="Profit factor">${b.pf != null ? Number(b.pf).toFixed(2) : "—"}</td><td class="r" data-label="Worst drawdown">${b.maxDD != null ? sR(b.maxDD, 1) + "R" : "—"}</td><td class="r" data-label="Losing streak">${b.maxLossStreak != null ? b.maxLossStreak : "—"}</td><td class="r" data-label="Last 10 avg">${b.rolling10 != null ? sR(b.rolling10) : "—"}</td></tr>`;
     const bench = `<div class="tbl-wrap"><table class="t ct-t ct-rec-t ct-stack"><thead><tr><th>Benchmark</th><th class="r">Resolved</th><th class="r">Avg R</th><th class="r">Profit factor</th><th class="r">Worst drawdown</th><th class="r">Losing streak</th><th class="r hide-m">Last 10 avg</th></tr></thead><tbody>
-      ${bRow(B.posted, "Posted channel calls")}${bRow(B.ideas, "All logged ideas (live)")}${bRow(B.baseline, "4-hour trend flips (backtest, " + ((B.baseline && B.baseline.asOf) || "") + ")")}</tbody></table></div>`;
+      ${bRow(B.posted, "Posted Trade Desk calls")}${bRow(B.ideas, "All logged ideas (live)")}${bRow(B.baseline, "4-hour trend flips (backtest, " + ((B.baseline && B.baseline.asOf) || "") + ")")}</tbody></table></div>`;
     const at = R.at ? tK.format(new Date(R.at)) + " UK" : "";
     const line = `${t.n} posted call${t.n===1?"":"s"} · ${t.closed} resolved · ${t.open} open${t.closed ? ` · ${t.win}% win · ${sR(t.totalR)}R total` : ""}`;
     return `<div class="ct-card ct-record" id="callRecord"><div class="ct-h"><h2>Channel record</h2><span class="ct-sub">Posted calls only · R after costs${at ? " · updated " + esc(at) : ""}</span></div>
@@ -411,7 +411,7 @@
     const qa = window.TTL && window.TTL.quoteAge ? window.TTL.quoteAge() : null;
     const liveP = qa != null && qa < 120e3;
     /* Desktop keeps the batch 2 line. Mobile (batch 3) splits it: a one-line count, then freshness on its own line. */
-    const head = `<div class="ttl-fresh ct-d-only">${esc(asof)}. ${offOpen} open channel call${offOpen===1?"":"s"}, ${act.length} marked enter now. ${liveP ? "Prices live." : "No live prices in the last two minutes, so nothing is marked enter now."}</div>`;
+    const head = `<div class="ttl-fresh ct-d-only">${esc(asof)}. ${offOpen} open Trade Desk call${offOpen===1?"":"s"}, ${act.length} marked enter now. ${liveP ? "Prices live." : "No live prices in the last two minutes, so nothing is marked enter now."}</div>`;
     const openAll = act.concat(openB, skip), ideas = notCalled.concat(tracked);
     const sum = `<p class="ct-sum ct-m-only"><b>${openAll.length}</b> open call${openAll.length === 1 ? "" : "s"} · <b class="${act.length ? "enter" : ""}">${act.length}</b> to enter now</p>
       <p class="ct-freshline ct-m-only">${esc(asof)} · ${liveP ? "prices live" : "no live price in the last two minutes, so nothing is marked enter now"}</p>`;
@@ -421,11 +421,11 @@
     /* Batch 3: the tab count is the number of rows under it. No sub-headers with their own counts. Empty Enter now and
        Skipped groups collapse; a row's own status says Enter now or Skipped. */
     el.innerHTML = `${sum}${head}${warn}
-      <div class="ct-tabs" role="tablist" aria-label="Call status">${tabBtn("open", "Open", openAll.length)}${tabBtn("ideas", "Ideas", ideas.length)}${tabBtn("resolved", "Resolved", resolved.length)}</div>
-      ${pane("open", openAll.length ? rowsList(openAll) : `<p class="ct-emptyline">No open channel calls. New calls appear here as soon as they are posted.</p>`)}
-      ${pane("ideas", ideas.length ? rowsList(ideas) : `<p class="ct-emptyline">No tracked ideas today. These were not posted to the Trade Desk channel.</p>`)}
-      ${pane("resolved", resolved.length ? (resolvedRec ? `<ul class="ct-reslist">${resolvedRec.map((x) => resolvedRow(x.r, x.key)).join("")}</ul><p class="ct-foot">All ${resolvedRec.length} scored Trade Desk channel calls since the first post, newest first. This is the same set the Record counts.</p>` : rowsList(resolved)) : `<p class="ct-emptyline">No channel call has resolved yet.</p>`)}
-      <p class="ct-foot">Enter now is reserved for Trade Desk channel calls sent less than two hours ago, with price no more than 0.3R against the entry or 0.5R in its favour, on a quote under two minutes old. The stop is the invalidation (−1R). Each row shows its own reward to risk; the desk scores every call at +2R or the stop.</p>`;
+      <div class="ct-tabs" role="tablist" aria-label="Call status">${tabBtn("open", "Open", openAll.length)}${tabBtn("ideas", "Not posted", ideas.length)}${tabBtn("resolved", "Resolved", resolved.length)}</div>
+      ${pane("open", openAll.length ? rowsList(openAll) : `<p class="ct-emptyline">No open Trade Desk calls. New calls appear here as soon as they are posted.</p>`)}
+      ${pane("ideas", ideas.length ? rowsList(ideas) : `<p class="ct-emptyline">Nothing tracked-but-not-posted today. These are ideas the desk logged that were not sent to the Trade Desk channel, so they are not calls.</p>`)}
+      ${pane("resolved", resolved.length ? (resolvedRec ? `<ul class="ct-reslist">${resolvedRec.map((x) => resolvedRow(x.r, x.key)).join("")}</ul><p class="ct-foot">All ${resolvedRec.length} scored Trade Desk calls since the first post, newest first. This is the same set the Record counts.</p>` : rowsList(resolved)) : `<p class="ct-emptyline">No Trade Desk call has resolved yet.</p>`)}
+      <p class="ct-foot">Enter now is reserved for Trade Desk calls sent less than two hours ago, with price no more than 0.3R against the entry or 0.5R in its favour, on a quote under two minutes old. The stop is the invalidation (−1R). Each row shows its own reward to risk; the desk scores every call at +2R or the stop.</p>`;
     bindRows(el); openFromHash();
     const rec = $("callRecordMount");
     if (rec) rec.innerHTML = (recordPanel() || "") + (calibrationPanel() || "") || `<div class="ttl-empty"><h3>No record yet</h3><p>The call record will appear here once calls have been scored.</p></div>`;

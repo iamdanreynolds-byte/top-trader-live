@@ -7,11 +7,12 @@
     { id: "core", href: "core.html", label: "Core", icon: "core", also: ["traders", "positions"] },
     { id: "leaderboard", href: "leaderboard.html", label: "Leaderboard", short: "Ranks", icon: "leaderboard" },
     { id: "map", href: "map.html", label: "Map", icon: "map" },
+    { id: "bot", href: "bot.html", label: "Grok bot", short: "Bot", icon: "bot" },
   ];
   /* Set to the public Telegram channel invite or username link when Renny has one (the channel is private today).
      While empty the footer shows no Telegram link rather than a dead one. */
   /* Pages whose engine never writes #status get a plain line instead of a stuck "Starting up…". */
-  const STATUS0 = { map: "Liquidation map · estimates from public positions", leaderboard: "Leaderboard · public Hyperliquid PnL history", core: "Core wallets · public Hyperliquid data", positions: "Open positions · desk wallet read", systems: "Record · Trade Desk channel calls", learn: "Method · how the desk works" };
+  const STATUS0 = { map: "Liquidation map · estimates from public positions", leaderboard: "Leaderboard · public Hyperliquid PnL history", core: "Core wallets · public Hyperliquid data", bot: "Grok bot · public read-only state of one small account", positions: "Open positions · desk wallet read", systems: "Record · Trade Desk calls", learn: "Method · how the desk works" };
   window.TTL_TG_URL = window.TTL_TG_URL || "https://t.me/+hM_rIPAmBCQzYjQ8";
   const ICONS = {
     leaderboard: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13h4v7M10 20V8h4v12M16 20v-9h4v9"/><path d="M3 20h18"/></svg>',
@@ -21,6 +22,7 @@
     core: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.7-4.4 4 1.2 5.8L12 16.6 6.7 19.5l1.2-5.8-4.4-4L9.4 9 12 3.5z"/></svg>',
     systems: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.5 8.5 9l3.5 4 3-2.5L20 14.5"/><path d="M4 19h16"/></svg>',
     map: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M4 12h16M4 17h6"/><path d="M16 5v4M19 15v4"/></svg>',
+    bot: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2.5"/><path d="M12 8V5M9 13h.01M15 13h.01M9.5 16h5"/></svg>',
     learn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 9l8 4 8-4-8-4z"/><path d="M6 11.5v4.2c0 .5 2.7 2.3 6 2.3s6-1.8 6-2.3v-4.2"/></svg>',
   };
 
@@ -297,7 +299,7 @@
     "ote": "The 4-hour trend (OTE) lane. OTE is a setup label. An OTE idea is only an official entry if it was actually sent to the Trade Desk channel.",
     "invalid": "The original thesis no longer holds, so the call is no longer treated as an entry.",
     "proof standard": "A lane is labelled PROVEN only after 30 independent resolved calls and a 95% confidence interval of average net R that sits entirely above zero.",
-    "enter now": "An official Trade Desk channel call, still close to the fill against the original entry-to-stop risk, and sent less than about two hours ago. A live price is required.",
+    "enter now": "An official Trade Desk call, still close to the fill against the original entry-to-stop risk, and sent less than about two hours ago. A live price is required.",
     "skipped": "Price has already moved away from the fill of an official call, so the entry is no longer treated as valid.",
     "open": "An official call that is still close to the fill, after the two-hour enter-now window has passed.",
     "tracked idea": "An idea the desk is watching that was not sent to the Trade Desk channel.",

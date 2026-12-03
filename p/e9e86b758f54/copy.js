@@ -97,7 +97,7 @@
       if (la > 60) msgs.push(`The desk data is ${mins(la)} old, so this queue may be out of date.`);
       else if (sa != null && sa > 90) msgs.push(`The last wallet read is ${mins(sa)} old (it is normally under an hour), so positions here may have moved.`);
     }
-    if (msgs.length) { b.hidden = false; b.textContent = msgs.join(" ") + " Channel calls and their status are not affected."; }
+    if (msgs.length) { b.hidden = false; b.textContent = msgs.join(" ") + " Trade Desk calls and their status are not affected."; }
     else { b.hidden = true; b.textContent = ""; }
   }
   function start() { staleCheck(); setInterval(staleCheck, 60e3); if (!$("copyTop") && !$("copyTrack")) return; load(); setInterval(load, 5 * 60e3); }

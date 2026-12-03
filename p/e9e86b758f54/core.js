@@ -200,7 +200,7 @@
   }
 
   /* Public action status.
-     Enter now only for official Trade Desk channel calls, only with a live quote,
+     Enter now only for official Trade Desk calls, only with a live quote,
      only while price is still near the fill against the original entry-to-stop risk,
      and only within about two hours of the send. */
   function actionStatus(c, mid, opts) {

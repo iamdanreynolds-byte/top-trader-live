@@ -63,7 +63,7 @@
     if (ev == null) { el.innerHTML = `<p class="loading">The channel record could not be reached. Try again in a minute.</p>`; return; }
     if (noteEl) noteEl.textContent = "Trade Desk channel posts and results only";
     el.innerHTML = ev.length ? `<ul class="afeed">${ev.slice(0, 25).map((e) => item(e, true)).join("")}</ul><p class="ttl-note">Each line is a call posted to the Trade Desk channel or the scored result of one. Ideas the desk tracked but did not post are on the Ideas tab and never appear here.</p>`
-      : `<p class="loading">No channel calls yet.</p>`;
+      : `<p class="loading">No Trade Desk calls yet.</p>`;
   }
   /* Desk: events since this browser last looked (stored per browser, never sent anywhere). */
   const LS = "ttl.lastLook";
@@ -75,10 +75,10 @@
     const first = !last;
     const since = first ? now - 24 * 3600e3 : last;
     const list = ev.filter((e) => e.t > since);
-    const head = first ? "Channel events · last 24 hours" : "Since you last looked · " + fmt.format(new Date(last)) + " UK";
+    const head = first ? "Call events · last 24 hours" : "Since you last looked · " + fmt.format(new Date(last)) + " UK";
     el.innerHTML = `<section class="ttl-card dk-since" aria-label="Since you last looked"><div class="dk-h"><h2>${esc(head)}</h2><a class="ttl-link" href="calls.html">Calls ›</a></div>
       ${list.length ? `<ul class="afeed dk-feed">${list.slice(0, 8).map((e) => item(e, true)).join("")}</ul>${list.length > 8 ? `<p class="dk-foot">${list.length - 8} more on Calls ›</p>` : ""}`
-        : `<p>No new channel calls or results ${first ? "in the last 24 hours" : "since then"}.</p>`}</section>`;
+        : `<p>No new Trade Desk calls or results ${first ? "in the last 24 hours" : "since then"}.</p>`}</section>`;
     /* mark as seen only after the page has been visible for a few seconds, so a reload does not erase the feed */
     if (!renderSince.timer) renderSince.timer = setTimeout(() => { try { localStorage.setItem(LS, String(Date.now())); } catch { /* ignore */ } }, 20000);
   }

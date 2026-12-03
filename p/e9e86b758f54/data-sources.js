@@ -60,7 +60,7 @@ window.TTL_MOVED = "";
     traders: ["glance.json", "snapshot.json", "members.json", "live.json", "heatmap.json"],
     systems: ["record.json", "calibration.json", "calls.json", "official.json", "live.json"],
     core: ["core_wallets.json", "glance.json", "live.json", "snapshot.json"],
-    learn: ["glance.json"], leaderboard: ["leaderboard.json", "core_wallets.json"] };
+    learn: ["glance.json"], bot: ["bot_monitor.json"], leaderboard: ["leaderboard.json", "core_wallets.json"] };
   const page = document.documentElement.getAttribute("data-page") || "home";
   (NEED[page] || []).forEach((n) => { get(n); });
 

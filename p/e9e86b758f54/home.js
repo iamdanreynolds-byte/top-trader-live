@@ -41,12 +41,12 @@
     if (featured && act && act.kind === "enter") {
       const until = hm(act.sentAt + T().ENTER_MAX_MS);
       return { h: "Enter now: " + coinName(featured.coin) + " " + sideWord(featured) + ".",
-        s: "Channel call sent " + hm(act.sentAt) + " UK. Valid until " + until + " UK while price stays near the entry." };
+        s: "Trade Desk call sent " + hm(act.sentAt) + " UK. Valid until " + until + " UK while price stays near the entry." };
     }
     if (n) {
       return { h: n + " open call" + (n === 1 ? "" : "s") + ". Nothing to enter now.", s: bookLine(coins) };
     }
-    return { h: "No open calls.", s: bookLine(coins) + " New channel calls appear here." };
+    return { h: "No open calls.", s: bookLine(coins) + " New Trade Desk calls appear here." };
   }
 
   function pathHtml(act) {
@@ -114,14 +114,14 @@
   }
 
   function recordLine(rec) {
-    if (!rec || !rec.totals) return `<section class="ttl-card dk-rec"><div class="dk-h"><h2>Record</h2><span class="kicker-h">Channel calls only</span></div><p>The record file could not be reached.</p></section>`;
+    if (!rec || !rec.totals) return `<section class="ttl-card dk-rec"><div class="dk-h"><h2>Record</h2><span class="kicker-h">Trade Desk calls only</span></div><p>The record file could not be reached.</p></section>`;
     const t = rec.totals;
     const first = (rec.calls || [])[0];
     const since = first ? new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" }).format(new Date(first.sentAt)) : "";
     const body = !t.closed
       ? `${t.n} calls posted${since ? " since " + since : ""}. None resolved yet, so there is no win rate to quote.`
       : `${t.n} calls posted${since ? " since " + since : ""}. ${t.closed} resolved, ${t.open} open: ${sR(t.totalR)} in total after costs.`;
-    return `<section class="ttl-card dk-rec"><div class="dk-h"><h2>Record</h2><span class="kicker-h">Channel calls only</span></div>
+    return `<section class="ttl-card dk-rec"><div class="dk-h"><h2>Record</h2><span class="kicker-h">Trade Desk calls only</span></div>
       <p>${esc(body)} ${t.closed < 30 ? esc("We need 30 resolved calls before the record says anything.") : ""} <a class="ttl-link" href="systems.html">Full record ›</a></p></section>`;
   }
 
@@ -196,10 +196,10 @@
     const tl = $("homeTiles");
     if (tl) {
       const t = rec && rec.totals;
-      const wk = t ? t.closed : 0;   /* all scored channel calls: the same number Calls > Resolved and Record show */
+      const wk = t ? t.closed : 0;   /* all scored Trade Desk calls: the same number Calls > Resolved and Record show */
       const tile = (k, v, sub) => `<div class="dk-tile"><span class="k">${esc(k)}</span><span class="v">${v}</span>${sub ? `<span class="s">${esc(sub)}</span>` : ""}</div>`;
-      tl.innerHTML = tile("Open calls", String(open.length), "channel only")
-        + tile("Resolved", rec ? String(wk) : "—", "all channel calls")
+      tl.innerHTML = tile("Open calls", String(open.length), "posted to Telegram")
+        + tile("Resolved", rec ? String(wk) : "—", "all Trade Desk calls")
         + tile("Win rate", t && t.closed ? esc(String(t.win)) + "%" : "—", t ? (t.closed ? "of " + t.closed + " resolved" : "none resolved") : "record unavailable");
     }
     const main = $("homeLiveCall");
@@ -207,15 +207,15 @@
       const others = featured ? open.filter((c) => c !== featured) : open;
       const showFeatured = featured && act && act.kind === "enter";
       main.innerHTML = (showFeatured ? callCard(featured, fresh) + counterPanel(featured) : "")
-        + (open.length && !showFeatured ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Open channel calls · ${open.length}</h2><a class="ttl-link" href="calls.html">All calls ›</a></div><ul>${open.map((c) => openRow(c, fresh)).join("")}</ul><p class="dk-foot">${fresh ? "R is measured from the live price." : usedDelayed ? "No live quote in the last two minutes. *R is measured from the delayed price at " + hm(usedDelayed) + " UK, and nothing is marked enter now." : "No live prices in the last two minutes, so nothing is marked enter now."} Shown until the desk scorer resolves them: +2R, the stop or 7 days. Tap a call for its detail.</p></section>` + counterPanel(open[0])
+        + (open.length && !showFeatured ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Open Trade Desk calls · ${open.length}</h2><a class="ttl-link" href="calls.html">All calls ›</a></div><ul>${open.map((c) => openRow(c, fresh)).join("")}</ul><p class="dk-foot">${fresh ? "R is measured from the live price." : usedDelayed ? "No live quote in the last two minutes. *R is measured from the delayed price at " + hm(usedDelayed) + " UK, and nothing is marked enter now." : "No live prices in the last two minutes, so nothing is marked enter now."} Shown until the desk scorer resolves them: +2R, the stop or 7 days. Tap a call for its detail.</p></section>` + counterPanel(open[0])
           : (showFeatured && others.length ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Also open · ${others.length}</h2></div><ul>${others.map((c) => openRow(c, fresh)).join("")}</ul></section>` : ""))
-        + (!open.length ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>No open channel calls</h2><a class="ttl-link" href="calls.html">Calls ›</a></div><p>Nothing to do right now. Logged ideas that were not posted are on the Calls page as tracked ideas.</p></section>` : "");
+        + (!open.length ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>No open Trade Desk calls</h2><a class="ttl-link" href="calls.html">Calls ›</a></div><p>Nothing to do right now. Logged ideas that were not posted are on the Calls page under Not posted.</p></section>` : "");
     }
     const sn = $("homeSince"); if (sn && window.TTLEvents && !sn.dataset.busy) { sn.dataset.busy = "1"; window.TTLEvents.renderSince(sn).finally(() => { delete sn.dataset.busy; }); }
     const r = $("homeRecord"); if (r) r.innerHTML = recordLine(rec);
     const p = $("homeRegime"); if (p) p.innerHTML = positioning(coins, g && g.at);
     const h = $("homeHow"); if (h && !h.dataset.done) { h.innerHTML = howItWorks(); h.dataset.done = "1"; }
-    const st = $("status"); if (st) { st.textContent = "Desk · Trade Desk channel calls and graded-wallet data"; st.className = ""; }
+    const st = $("status"); if (st) { st.textContent = "Desk · Trade Desk calls and graded-wallet data"; st.className = ""; }
   }
 
   function start() {

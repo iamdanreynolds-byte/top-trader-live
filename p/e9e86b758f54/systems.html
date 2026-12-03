@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
-  <script src="data-sources.js?v=p1"></script>
+  <script src="data-sources.js?v=p2"></script>
 <link rel="stylesheet" href="theme.css?v=r1">
   <link rel="stylesheet" href="styles.css?v=h24">
   <link rel="stylesheet" href="heatmap.css?v=m3">
@@ -90,7 +90,7 @@
     </div>
 
     <div class="ttl-panel" id="panelEdge" style="margin-top:18px">
-      <div id="edge" class="edge"><div class="edge-cell main"><span class="k">Model idea · not a channel call</span><div class="edge-trade muted">Loading…</div></div></div>
+      <div id="edge" class="edge"><div class="edge-cell main"><span class="k">Model idea · not a Trade Desk call</span><div class="edge-trade muted">Loading…</div></div></div>
       <div id="callCard" class="card hero"><p class="loading">Loading the model idea…</p></div>
       <div id="edgeEngine" aria-label="Edge engine"></div>
       <div class="card" style="margin-top:16px">
@@ -163,20 +163,20 @@
   </div>
   <footer class="ttl-foot">
     <span>Wall Street Alpha Trading Desk. Not financial advice. Public Hyperliquid and Lighter data. Times are UK.</span>
-    <span>Posted channel calls only in the record.</span>
+    <span>Posted Trade Desk calls only in the record.</span>
   </footer>
 </main>
-  <script src="shell.js?v=r5"></script>
+  <script src="shell.js?v=r6"></script>
   <script src="corelinks.js?v=l1" defer></script>
-  <script src="core.js?v=d2"></script>
-  <script src="events.js?v=e1"></script>
+  <script src="core.js?v=d3"></script>
+  <script src="events.js?v=e2"></script>
   <script>
     /* Record page by default. The lab modules load only with ?lab=1. */
     if (window.TTL_LAB) {
       document.getElementById("labNote").hidden = false;
-      ["systems-board.js?v=m3", "app.js?v=h25", "glance.js?v=r3", "edge.js?v=p1", "copy.js?v=h24", "heatmap.js?v=d1", "paused.js?v=p1"].forEach(function (f) { document.write('<script src="' + f + '"><\/script>'); });
+      ["systems-board.js?v=m3", "app.js?v=h25", "glance.js?v=r3", "edge.js?v=p1", "copy.js?v=h24x", "heatmap.js?v=d1", "paused.js?v=p1"].forEach(function (f) { document.write('<script src="' + f + '"><\/script>'); });
     }
   </script>
-  <script src="calls.js?v=p1"></script>
+  <script src="calls.js?v=t1"></script>
 </body>
 </html>
