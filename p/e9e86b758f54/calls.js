@@ -197,6 +197,7 @@
     const st = shortState(c, s, act);
     const soWhat = (act && act.kind !== "pending" && act.soWhat) || "";
     const badges = [
+      c.sizeTier ? `<span class="ct-flag2 ct-tier" data-term="size ${esc(c.sizeTier)}" data-tip="${esc("Size: " + (c.sizeWords || c.sizeTier) + ". Full when the source whale holds $2M+ on the coin, half at $500k-2M; smaller whales are paper only.")}">Size: ${esc((c.sizeWords || c.sizeTier).split(" (")[0])}</span>` : "",
       c.convictionTier ? `<span class="ct-flag2 ct-tier" data-term="${esc(c.convictionTier)}" data-tip="${esc(({"Single wallet": "Copy call: one proven wallet made a fresh entry" + (c.trigger ? " (" + c.trigger + ")" : "") + ". Base conviction.", "Two wallets": "Copy call: two proven wallets went the same way within four hours. Higher conviction.", "Strong consensus": "Copy call: three or more proven wallets went the same way within four hours. Highest conviction."})[c.convictionTier] || "Copy call conviction tier.")}">${esc(c.convictionTier)}</span>` : "",
       ap ? `<span class="st st-testing" data-term="A+" data-tip="${esc(c.aPlusWhy || "Several independent checks lined up. Position size stays at the usual risk.")}">A+</span>` : "",
       c.weekend ? `<span class="ct-flag2" data-term="Weekend" data-tip="The desk rule flags new Saturday or Sunday entries. The flag is informational.">Weekend</span>` : "",
