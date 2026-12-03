@@ -1,0 +1,20 @@
+(async function () {
+  const { get, fmt, logo, esc } = WSA;
+  const W = await get("whales.json"); if (!W) return;
+  const cr = (s) => s && s.n ? `<span class="${fmt.cls(s.avgR)}">${fmt.R(s.avgR)}</span> <span class="muted">avg · ${s.n} copies</span>` : '<span class="muted">no replay copies yet</span>';
+  document.getElementById("list").innerHTML = W.wallets.map((w, i) => `<a class="wallet-row" href="#${w.addr}"><span class="mono muted" style="width:22px">${i + 1}</span><div><div class="nm">${esc(w.name)} <span class="badge b-grey">${esc(w.tier)}</span></div><div class="muted" style="font-size:13px">${esc(w.styleLabel || w.style || "style not profiled")}${w.medianHoldH ? " · median hold " + (w.medianHoldH >= 48 ? Math.round(w.medianHoldH / 24) + "d" : Math.round(w.medianHoldH) + "h") : ""}</div></div><div class="r"><div style="font-size:14px">${cr(w.copyAll)}</div><div class="muted" style="font-size:12px">${w.liveCalls.length} posted call${w.liveCalls.length === 1 ? "" : "s"} · ${(w.positions || []).length} open positions</div></div></a>`).join("") +
+    `<p class="note">${esc(W.note)} ${W.n} core wallets · as of ${fmt.uk(W.asOf)} UK.${!flag("P5") ? ' <a href="../e9e86b758f54/leaderboard.html">Full leaderboard (live site)</a>' : ""}</p>`;
+  function show() {
+    const a = location.hash.slice(1).toLowerCase(), w = W.wallets.find((x) => x.addr.toLowerCase() === a);
+    document.getElementById("list").hidden = !!w; document.getElementById("wlede").hidden = !!w; document.getElementById("wh1").hidden = !!w;
+    const P = document.getElementById("profile"); P.hidden = !w; if (!w) return;
+    const box = (k, v, s) => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || ""}</div></div>`;
+    P.innerHTML = `<p><a href="whales.html" class="muted">← All core wallets</a></p><h1>${esc(w.name)} <span class="badge b-grey">${esc(w.tier)}</span></h1><p class="muted mono" style="font-size:12px;word-break:break-all">${esc(w.addr)}</p>
+      <div class="grid g4">${box("Copy record (all moves)", cr(w.copyAll), w.copyAll.n ? `win ${w.copyAll.win}% · 95% range ${fmt.R(w.copyAll.ci[0])} to ${fmt.R(w.copyAll.ci[1])}` : "")}${box("Copy record ($2M+ moves)", cr(w.copyBig), "the size that becomes a live call")}${box("Style", esc(w.style || "–"), esc(w.styleLabel || ""))}${box("Median hold", w.medianHoldH ? (w.medianHoldH >= 48 ? (w.medianHoldH / 24).toFixed(1) + " days" : w.medianHoldH.toFixed(0) + "h") : "–", w.win30 != null ? `30d closes won ${w.win30}% (${w.closes30})` : "")}</div>
+      <h2 style="margin-top:20px">Calls this wallet triggered</h2>${w.liveCalls.length ? `<div class="card scroll" style="padding:0"><table><tbody>${w.liveCalls.map((c) => `<tr><td><b>${fmt.coin(c.coin)}</b> <span class="badge ${c.side === "LONG" ? "b-long" : "b-short"}">${c.side}</span></td><td class="muted">${fmt.uk(c.postedAt)}</td><td>${c.status}</td><td class="r ${fmt.cls(c.R ?? c.Rlive)}">${c.status === "closed" ? fmt.R(c.R) : fmt.R(c.Rlive) + " open"}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">None posted yet.</p>'}
+      <h2 style="margin-top:20px">Holding now</h2><div class="card scroll" style="padding:0"><table><thead><tr><th>Coin</th><th class="r">Size</th><th class="r">Entry</th><th class="r">Price</th><th class="r">Liquidation</th><th class="r">Leverage</th></tr></thead><tbody>${(w.positions || []).map((p) => `<tr><td><b>${fmt.coin(p.coin)}</b> <span class="badge ${p.side === "Long" ? "b-long" : "b-short"}">${esc(p.side)}</span></td><td class="r">${fmt.usd(p.notional)}</td><td class="r">${fmt.px(p.entry)}</td><td class="r">${fmt.px(p.mark)}</td><td class="r">${fmt.px(p.liq)}</td><td class="r">${p.lev ? p.lev + "x" : "–"}</td></tr>`).join("") || '<tr><td colspan="6" class="muted">No open positions.</td></tr>'}</tbody></table></div>
+      <p class="note">Positions as of ${fmt.uk(w.at)} UK. ${(w.links || []).map((l) => `<a href="${esc(l.u)}" rel="noopener">${esc(l.k)}</a>`).join(" · ")}. Activity is shown in words only; only posted calls have entries and stops.</p>`;
+    scrollTo(0, 0);
+  }
+  addEventListener("hashchange", show); show();
+})();
