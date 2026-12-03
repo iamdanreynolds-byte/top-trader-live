@@ -20,7 +20,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
-  <script src="data-sources.js?v=m6"></script>
+  <script>if(!/[?&]lab=1/.test(location.search)){location.replace("positions.html"+location.hash);}</script>
+  <script src="data-sources.js?v=p1"></script>
 <link rel="stylesheet" href="theme.css?v=r1">
   <link rel="stylesheet" href="styles.css?v=h24">
   <link rel="stylesheet" href="heatmap.css?v=m3">
@@ -35,12 +36,14 @@
   <link rel="stylesheet" href="m3.css?v=m3">
   <link rel="stylesheet" href="wsa-ds.css?v=c2">
   <link rel="stylesheet" href="wsa-site.css?v=s6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico">
+<link rel="stylesheet" href="p1.css?v=p1">
 </head>
 
 <body class="ds-app ds-site">
 <main id="main" class="ttl-app ttl-page">
   <header class="ttl-page-head enter">
-    <p class="ttl-kicker" id="tradersKicker">Graded wallets</p>
+    <p class="ttl-kicker" id="tradersKicker">Lab</p>
     <h1 id="tradersHeadline">Who holds what, and how they typically trade</h1>
     <p class="ttl-lede" id="tradersLede">CORE, REVIEW and DEMOTED come from each trader's own account record: all-time, 30-day and 90-day profit and 90-day win rate. Positions come from the desk's wallet read, usually under an hour old; prices update live in your browser.</p>
   </header>
@@ -101,11 +104,12 @@
     <span>Graded-wallet positioning, from public books only.</span>
   </footer>
 </main>
-  <script src="shell.js?v=r4"></script>
+  <script src="shell.js?v=r5"></script>
   <script src="corelinks.js?v=l1" defer></script>
-  <script src="core.js?v=d1"></script>
-  <script src="app.js?v=h24"></script>
+  <script src="core.js?v=d2"></script>
+  <script src="app.js?v=h25"></script>
   <script src="glance.js?v=r3"></script>
   <script src="map.js?v=d1"></script>
+  <script src="paused.js?v=p1"></script>
 </body>
 </html>

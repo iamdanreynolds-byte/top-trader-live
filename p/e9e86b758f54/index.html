@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
-  <script src="data-sources.js?v=m6"></script>
+  <script src="data-sources.js?v=p1"></script>
   <link rel="stylesheet" href="theme.css?v=r1">
   <link rel="stylesheet" href="styles.css?v=h24">
   <link rel="stylesheet" href="ux.css?v=m3">
@@ -31,6 +31,8 @@
   <link rel="stylesheet" href="glance.css?v=r3">
   <link rel="stylesheet" href="wsa-ds.css?v=c2">
   <link rel="stylesheet" href="wsa-site.css?v=s6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico">
+<link rel="stylesheet" href="p1.css?v=p1">
 </head>
 <body class="ds-app ds-site">
 <main id="main" class="ttl-app ttl-page dk">
@@ -41,25 +43,24 @@
     <p class="ttl-lede" id="homeLede">Checking the Trade Desk channel calls and the latest graded-wallet read.</p>
   </header>
   <section class="dk-board" id="homeBoard" aria-label="Desk">
-    <div class="dk-main" id="homeLiveCall"><div class="ttl-card"><span class="sk" style="width:40%;height:16px"></span></div></div>
+    <div class="dk-main"><div id="homeLiveCall"><div class="ttl-card"><span class="sk" style="width:40%;height:16px"></span></div></div><div id="homeSince"></div></div>
     <div class="dk-side-col">
       <div id="homeRecord"></div>
       <div id="homeRegime"></div>
     </div>
   </section>
   <section class="dk-compass" id="compass" data-glance="compass" aria-label="Positioning compass"></section>
-  <section class="lq" id="liq" aria-label="Estimated liquidation exposure"></section>
   <div id="homeHow"></div>
   <footer class="ttl-foot">
     <span>Wall Street Alpha Trading Desk. Not financial advice. Public Hyperliquid and Lighter data. Times are UK.</span>
     <span>Official means posted to the Trade Desk channel.</span>
   </footer>
 </main>
-  <script src="shell.js?v=r4"></script>
+  <script src="shell.js?v=r5"></script>
   <script src="corelinks.js?v=l1" defer></script>
-  <script src="core.js?v=d1"></script>
-  <script src="home.js?v=r3"></script>
+  <script src="core.js?v=d2"></script>
+  <script src="events.js?v=e1"></script>
+  <script src="home.js?v=p1"></script>
   <script src="glance.js?v=r3"></script>
-  <script src="liq.js?v=q3"></script>
 </body>
 </html>

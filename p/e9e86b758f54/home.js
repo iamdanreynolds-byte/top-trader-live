@@ -79,13 +79,23 @@
     </article>`;
   }
 
+  /* 3 Dec 2026: every open row shows its status and live R. With no live quote the row uses the published delayed price
+     (mids.json) and says so; a delayed price never marks a call Enter now or Skipped. */
+  let usedDelayed = null;
   function openRow(c, fresh) {
     const mid = fresh ? T().midOf(c, mids) : null;
     const act = T().actionStatus(c, mid, { live: mid != null });
+    const dm = mid == null && T().delayedMid ? T().delayedMid(c) : null;
+    const px = mid != null ? mid : dm ? dm.px : null;
+    const r = px != null && T().rOf ? T().rOf(c, px) : null;
+    if (dm && r != null) usedDelayed = dm.at;
     const side = String(c.side || "").toUpperCase();
-    return `<li><span class="c"><b>${esc(coinName(c.coin))}</b> <span class="dk-side ${side === "LONG" ? "up" : "down"}">${esc(side)}</span></span>
+    const status = act.kind === "enter" ? "Enter now" : act.kind === "skipped" ? act.label : px != null ? "Open" : "Awaiting price";
+    const rCell = r == null ? `<span class="r muted">—</span>` : `<span class="r ${r > 0.05 ? "up" : r < -0.05 ? "down" : ""}"${dm ? ` title="Delayed price from ${esc(hm(dm.at))} UK"` : ""}>${sR(r, 1)}${dm ? "<sup>*</sup>" : ""}</span>`;
+    const key = window.TTLEvents ? window.TTLEvents.callKey(c) : "";
+    return `<li><a class="c rowlink" href="calls.html#call-${esc(key)}"><b>${esc(coinName(c.coin))}</b> <span class="dk-side ${side === "LONG" ? "up" : "down"}">${esc(side)}</span></a>
       <span class="l mono">${esc(fmtPx(c.entry))} → ${esc(fmtPx(c.target))} · stop ${esc(fmtPx(c.stop))}</span>
-      <span class="s${act.kind === "enter" ? " enter" : ""}">${act.kind === "enter" ? "Enter now" : act.kind === "skipped" ? esc(act.label) : act.mid != null ? esc(fmtPx(act.mid)) : "—"}</span><span class="t mono">${esc(ukF(act.sentAt || c.sentAt || c.t))}</span></li>`;
+      <span class="s${act.kind === "enter" ? " enter" : ""}">${esc(status)}</span>${rCell}<span class="t mono">${esc(ukF(act.sentAt || c.sentAt || c.t))}</span></li>`;
   }
 
   function counterPanel(c) {
@@ -152,7 +162,7 @@
 
   /* Mobile batch 1: the four "How this works" cards live on Method (learn.html); Desk keeps one row. */
   function howItWorks() {
-    return `<a class="ttl-card dk-howrow" href="learn.html"><span>How we pick calls</span><span class="chev" aria-hidden="true">›</span></a>`;
+    return `<a class="ttl-card dk-howrow" href="map.html"><span>Liquidation map</span><span class="chev" aria-hidden="true">›</span></a><a class="ttl-card dk-howrow" href="learn.html"><span>How we pick calls</span><span class="chev" aria-hidden="true">›</span></a>`;
   }
 
   let DATA = null;
@@ -167,6 +177,7 @@
   }
   function paint() {
     if (!DATA) return;
+    usedDelayed = null;
     const [g, calls, rec] = DATA;
     const fresh = T().quoteFresh();
     const coins = (g && g.compass && g.compass.coins) || [];
@@ -185,10 +196,10 @@
     const tl = $("homeTiles");
     if (tl) {
       const t = rec && rec.totals;
-      const wk = ((rec && rec.calls) || []).filter((x) => x.resolvedAt && Date.now() - x.resolvedAt < 7 * 86400e3).length;
+      const wk = t ? t.closed : 0;   /* all scored channel calls: the same number Calls > Resolved and Record show */
       const tile = (k, v, sub) => `<div class="dk-tile"><span class="k">${esc(k)}</span><span class="v">${v}</span>${sub ? `<span class="s">${esc(sub)}</span>` : ""}</div>`;
       tl.innerHTML = tile("Open calls", String(open.length), "channel only")
-        + tile("Resolved", rec ? String(wk) : "—", "last 7 days")
+        + tile("Resolved", rec ? String(wk) : "—", "all channel calls")
         + tile("Win rate", t && t.closed ? esc(String(t.win)) + "%" : "—", t ? (t.closed ? "of " + t.closed + " resolved" : "none resolved") : "record unavailable");
     }
     const main = $("homeLiveCall");
@@ -196,10 +207,11 @@
       const others = featured ? open.filter((c) => c !== featured) : open;
       const showFeatured = featured && act && act.kind === "enter";
       main.innerHTML = (showFeatured ? callCard(featured, fresh) + counterPanel(featured) : "")
-        + (open.length && !showFeatured ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Open channel calls · ${open.length}</h2><a class="ttl-link" href="calls.html">All calls ›</a></div><ul>${open.map((c) => openRow(c, fresh)).join("")}</ul><p class="dk-foot">${fresh ? "Right column: live price." : "No live prices in the last two minutes."} Shown until the desk scorer resolves them: +2R, the stop or 7 days.</p></section>` + counterPanel(open[0])
+        + (open.length && !showFeatured ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Open channel calls · ${open.length}</h2><a class="ttl-link" href="calls.html">All calls ›</a></div><ul>${open.map((c) => openRow(c, fresh)).join("")}</ul><p class="dk-foot">${fresh ? "R is measured from the live price." : usedDelayed ? "No live quote in the last two minutes. *R is measured from the delayed price at " + hm(usedDelayed) + " UK, and nothing is marked enter now." : "No live prices in the last two minutes, so nothing is marked enter now."} Shown until the desk scorer resolves them: +2R, the stop or 7 days. Tap a call for its detail.</p></section>` + counterPanel(open[0])
           : (showFeatured && others.length ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>Also open · ${others.length}</h2></div><ul>${others.map((c) => openRow(c, fresh)).join("")}</ul></section>` : ""))
         + (!open.length ? `<section class="ttl-card dk-open"><div class="dk-h"><h2>No open channel calls</h2><a class="ttl-link" href="calls.html">Calls ›</a></div><p>Nothing to do right now. Logged ideas that were not posted are on the Calls page as tracked ideas.</p></section>` : "");
     }
+    const sn = $("homeSince"); if (sn && window.TTLEvents && !sn.dataset.busy) { sn.dataset.busy = "1"; window.TTLEvents.renderSince(sn).finally(() => { delete sn.dataset.busy; }); }
     const r = $("homeRecord"); if (r) r.innerHTML = recordLine(rec);
     const p = $("homeRegime"); if (p) p.innerHTML = positioning(coins, g && g.at);
     const h = $("homeHow"); if (h && !h.dataset.done) { h.innerHTML = howItWorks(); h.dataset.done = "1"; }

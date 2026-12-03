@@ -1,14 +1,18 @@
 /* Shared chrome: nav, clock, tooltips, count-up, table sort, segmented controls. */
 (() => {
+  /* 3 Dec 2026 (site audit): nav is Desk, Calls, Core, Leaderboard, Map. About and Record live in the footer. */
   const PAGES = [
-    { id: "core", href: "core.html", label: "Core wallets", short: "Core", icon: "core" },
-    { id: "leaderboard", href: "leaderboard.html", label: "Leaderboard", short: "Ranks", icon: "leaderboard" },
     { id: "home", href: "index.html", label: "Desk", icon: "home" },
     { id: "calls", href: "calls.html", label: "Calls", icon: "calls" },
-    { id: "traders", href: "traders.html", label: "Wallets", icon: "traders" },
-    { id: "systems", href: "systems.html", label: "Record", icon: "systems" },
-    { id: "learn", href: "learn.html", label: "Method", icon: "learn" },
+    { id: "core", href: "core.html", label: "Core", icon: "core", also: ["traders", "positions"] },
+    { id: "leaderboard", href: "leaderboard.html", label: "Leaderboard", short: "Ranks", icon: "leaderboard" },
+    { id: "map", href: "map.html", label: "Map", icon: "map" },
   ];
+  /* Set to the public Telegram channel invite or username link when Renny has one (the channel is private today).
+     While empty the footer shows no Telegram link rather than a dead one. */
+  /* Pages whose engine never writes #status get a plain line instead of a stuck "Starting up…". */
+  const STATUS0 = { map: "Liquidation map · estimates from public positions", leaderboard: "Leaderboard · public Hyperliquid PnL history", core: "Core wallets · public Hyperliquid data", positions: "Open positions · desk wallet read", systems: "Record · Trade Desk channel calls", learn: "Method · how the desk works" };
+  window.TTL_TG_URL = window.TTL_TG_URL || "";
   const ICONS = {
     leaderboard: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13h4v7M10 20V8h4v12M16 20v-9h4v9"/><path d="M3 20h18"/></svg>',
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11V10.5"/></svg>',
@@ -16,6 +20,7 @@
     traders: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M14 16.2c1.2-.7 2.6-1 4-1 2 0 3.5.8 4.3 2.8"/></svg>',
     core: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.6 9l5.9.7-4.4 4 1.2 5.8L12 16.6 6.7 19.5l1.2-5.8-4.4-4L9.4 9 12 3.5z"/></svg>',
     systems: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14.5 8.5 9l3.5 4 3-2.5L20 14.5"/><path d="M4 19h16"/></svg>',
+    map: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M4 12h16M4 17h6"/><path d="M16 5v4M19 15v4"/></svg>',
     learn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 9l8 4 8-4-8-4z"/><path d="M6 11.5v4.2c0 .5 2.7 2.3 6 2.3s6-1.8 6-2.3v-4.2"/></svg>',
   };
 
@@ -25,7 +30,7 @@
 
   function links(which) {
     return PAGES.map((p) => {
-      const cur = p.id === page ? ' aria-current="page"' : "";
+      const cur = p.id === page || (p.also && p.also.includes(page)) ? ' aria-current="page"' : "";
       if (which === "bottom") return `<a href="${p.href}"${cur}>${ICONS[p.icon]}<span>${p.short || p.label}</span></a>`;
       return `<a href="${p.href}"${cur}>${p.label}</a>`;
     }).join("");
@@ -45,7 +50,7 @@
       </div>
     </div>
     <div class="ttl-health" id="ttlHealth" hidden>Checking feeds…</div>
-    <div class="ttl-status"><span id="status">Starting up…</span><span id="updated" class="mono"></span></div>`;
+    <div class="ttl-status"><span id="status">${STATUS0[page] || "Starting up…"}</span><span id="updated" class="mono"></span></div>`;
     const bot = document.createElement("nav");
     bot.className = "ttl-bottom";
     bot.setAttribute("aria-label", "Primary");
@@ -58,6 +63,21 @@
     const skip = document.createElement("a");
     skip.href = "#main"; skip.className = "skip"; skip.textContent = "Skip to content";
     document.body.prepend(skip);
+    mountFooterLinks();
+    if (!document.querySelector('link[rel~="icon"]')) {
+      const l = document.createElement("link"); l.rel = "icon"; l.type = "image/svg+xml"; l.href = "favicon.svg"; document.head.appendChild(l);
+    }
+  }
+
+  /* Footer: About, Record and (when configured) Telegram. Added to the page footer, or a new one where a page has none. */
+  function mountFooterLinks() {
+    const main = document.getElementById("main"); if (!main || main.querySelector(".ttl-foot-links")) return;
+    let foot = main.querySelector(".ttl-foot");
+    if (!foot) { foot = document.createElement("footer"); foot.className = "ttl-foot"; foot.innerHTML = "<span>Wall Street Alpha Trading Desk. Not financial advice. Public Hyperliquid and Lighter data. Times are UK.</span>"; main.appendChild(foot); }
+    const nav = document.createElement("nav"); nav.className = "ttl-foot-links"; nav.setAttribute("aria-label", "More");
+    const tg = window.TTL_TG_URL ? `<a href="${window.TTL_TG_URL}" target="_blank" rel="noopener noreferrer">Telegram channel</a>` : "";
+    nav.innerHTML = `<a href="learn.html"${page === "learn" ? ' aria-current="page"' : ""}>About</a><a href="systems.html"${page === "systems" ? ' aria-current="page"' : ""}>Record</a>${tg}`;
+    foot.insertBefore(nav, foot.firstChild);
   }
 
   function tickClock() {
@@ -215,7 +235,8 @@
   async function fillHealthStrip() {
     const el = document.getElementById("ttlHealth");
     if (!el) return;
-    const [live, glance, heat, snap] = await Promise.all([getData("live.json", { fresh: true }), getData("glance.json", { fresh: true }), getData("heatmap.json", { fresh: true }), getData("snapshot.json", { fresh: true })]);
+    const heavy = page === "traders" || page === "positions"; /* snapshot.json (900 KB) and heatmap.json are only needed on Positions */
+    const [live, glance, heat, snap] = await Promise.all([getData("live.json", { fresh: true }), getData("glance.json", { fresh: true }), heavy ? getData("heatmap.json", { fresh: true }) : null, heavy ? getData("snapshot.json", { fresh: true }) : null]);
     const now = Date.now();
     const wst = window.TTL && window.TTL.resolveWalletStatus ? window.TTL.resolveWalletStatus(live, snap) : null;
     const delayed = wst && (wst.status === "delayed" || wst.status === "fallback" || wst.fresh === false);
@@ -244,7 +265,7 @@
     const ageMin = deskAt ? Math.max(0, Math.round((now - deskAt) / 60000)) : null;
     const dataBit = ageMin == null ? "Desk data time unknown" : ageMin < 1 ? "Desk data under a minute old" : ageMin < 120 ? "Desk data " + ageMin + " min old" : "Desk data " + ageLabel(deskAt).replace(/[()]/g, "").trim();
     const priceBit = qa == null ? (T && T.quoteFailed && T.quoteFailed() ? "prices unavailable, retrying" : "prices loading") : qa < 120000 ? "prices live" : "prices stale";
-    const liqLine = page === "traders" ? ` · <span class="${liqCls}">${liqBit}</span>` : "";
+    const liqLine = page === "traders" || page === "positions" ? ` · <span class="${liqCls}">${liqBit}</span>` : "";
     const staleFetch = [live, glance, heat].some((x, i) => {
       const key = ["live.json", "glance.json", "heatmap.json"][i];
       const m = dataMeta(key);

@@ -215,7 +215,8 @@
     const rid = c.id || (c.coin + "|" + c.side + "|" + c.t);
     const essay = `<div class="ct-meta">${btLine(c)}</div><div class="ct-meta">${liveLine(c)}</div><div class="ct-meta ct-wallets">${walletLine(c)}</div>${macroLine(c) ? `<div class="ct-meta ct-macro">${macroLine(c)}</div>` : ""}`;
     const mind = changeMind(c);
-    return `<details class="ct-row${st && st.cls === "st-enter" ? " is-enter" : ""}${ap ? " is-aplus" : ""}" data-id="${esc(rid)}"${OPEN_IDS.has(rid) ? " open" : ""}>
+    const key = callKey(c);
+    return `<details class="ct-row${st && st.cls === "st-enter" ? " is-enter" : ""}${ap ? " is-aplus" : ""}${LINK_KEY && LINK_KEY === key ? " is-linked" : ""}" id="call-${esc(key)}" data-key="${esc(key)}" data-id="${esc(rid)}"${OPEN_IDS.has(rid) ? " open" : ""}>
       <summary aria-label="${coin} ${esc(side.toLowerCase())}${st ? ", " + esc(st.t) : ""}. Tap for details.">
         <div class="ct-id"><span class="sym">${coin}</span>${xyz}${sideHtml}${badges}</div>
         <div class="ct-c"><span class="k">Entry</span><span class="v">${px(c.entry)}</span></div>
@@ -235,9 +236,44 @@
         <p class="ttl-call-meta">${esc(sentLine(c, act))}</p>
         <h4 class="ct-bh">Why this call</h4>
         ${essay}
+        <p class="ct-perma"><a href="#call-${esc(key)}" data-perma="${esc(key)}">Link to this call</a></p>
       </div>
     </details>`;
   }
+  /* 3 Dec 2026: permalinks. calls.html#call-<coin>-<side>-<time> opens that call, on whichever tab it sits. */
+  const callKey = (c) => (window.TTLEvents ? window.TTLEvents.callKey(c) : String(c.id || c.coin + "-" + c.side + "-" + c.t).toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+  let LINK_KEY = "", LINK_DONE = "", OFF = null;
+  function resolvedRow(r, key) {
+    const side = String(r.side || "").toUpperCase(), coin = esc((r.coin || "").replace(/^xyz:/, ""));
+    const lab = r.status === "hit" ? "Reached +2R" : r.status === "stopped" ? "Stopped" : r.status === "expired" ? "Timed out" : esc(r.status);
+    const cls = r.status === "hit" ? "pos" : r.R < 0 ? "neg" : "";
+    return `<li class="ct-resrow${LINK_KEY && LINK_KEY === key ? " is-linked" : ""}" ${key ? `id="call-${esc(key)}" data-key="${esc(key)}"` : ""}>
+      <span class="sym">${coin}</span><span class="ct-side"><i class="${side === "LONG" ? "up" : "down"}" aria-hidden="true">${side === "LONG" ? "▲" : "▼"}</i>${side === "LONG" ? "Long" : "Short"}</span>
+      <span class="mono ct-rl">${px(r.entry)} → ${px(r.target)} · stop ${px(r.stop)}</span>
+      <span class="ct-rr ${cls}">${esc(lab)}${r.R != null ? " · " + sgnR(Number(r.R), 2) : ""}</span>
+      <span class="ct-rt mono">${esc(dayTime(r.resolvedAt))} UK</span></li>`;
+  }
+  /* Resolved = every scored channel call (record.json), the same set Home and Record count. */
+  function resolvedFromRecord() {
+    if (!REC || !REC.calls) return null;
+    const offBy = new Map(((OFF && OFF.calls) || []).map((o) => [String(o.coin).replace(/^xyz:/, "") + "|" + String(o.side).toUpperCase() + "|" + (o.sentAt || o.t), o]));
+    return REC.calls.filter((r) => r.status && r.status !== "open").sort((a, b) => (b.resolvedAt || 0) - (a.resolvedAt || 0)).map((r) => {
+      const o = offBy.get(String(r.coin).replace(/^xyz:/, "") + "|" + String(r.side).toUpperCase() + "|" + r.sentAt);
+      return { r, key: o ? callKey(o) : "" };
+    });
+  }
+  function openFromHash() {
+    const m = /^#call-(.+)$/.exec(location.hash || ""); if (!m) { LINK_KEY = ""; return; }
+    LINK_KEY = decodeURIComponent(m[1]); if (LINK_DONE === LINK_KEY) return;
+    const root = $("callsToday"); if (!root) return;
+    const el = root.querySelector(`[data-key="${CSS.escape(LINK_KEY)}"]`); if (!el) return;
+    LINK_DONE = LINK_KEY;
+    const pane = el.closest(".ct-pane");
+    if (pane && pane.hidden) { const b = root.querySelector(`[data-ct-tab="${pane.getAttribute("data-pane")}"]`); if (b) b.click(); }
+    if (el.tagName === "DETAILS") { el.open = true; OPEN_IDS.add(el.getAttribute("data-id")); }
+    el.classList.add("is-linked"); setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+  }
+  window.addEventListener("hashchange", () => { LINK_DONE = ""; openFromHash(); });
   function rowsList(items) { return items.length ? `${COLHEAD}<div class="ct-list">${items.map(row).join("")}</div>` : ""; }
   const COLHEAD = `<div class="ct-colhead" aria-hidden="true"><span>Call</span><span>Entry</span><span>Target</span><span>Stop</span><span>Now / result</span><span>Status</span><span></span></div>`;
 
@@ -367,7 +403,8 @@
     const skip = list.filter((c) => bucketOf(c) === "skip");
     const notCalled = list.filter((c) => bucketOf(c) === "not_called");
     const tracked = list.filter((c) => bucketOf(c) === "tracked");
-    const resolved = list.filter((c) => bucketOf(c) === "resolved");
+    const resolvedRec = resolvedFromRecord();
+    const resolved = resolvedRec || list.filter((c) => bucketOf(c) === "resolved");
     const asof = D.at ? `As of ${tK.format(new Date(D.at))} UK` : "";
     const warn = stale ? `<div class="ct-flag">The calls file is ${ageMin >= 90 ? Math.round(ageMin / 60) + " hours" : Math.round(ageMin) + " min"} old${dataDay !== today ? " and comes from a previous day" : ""}. Newer calls may be missing.</div>` : "";
     const offOpen = list.filter((c) => isOff(c) && c.status === "open").length;
@@ -387,13 +424,13 @@
       <div class="ct-tabs" role="tablist" aria-label="Call status">${tabBtn("open", "Open", openAll.length)}${tabBtn("ideas", "Ideas", ideas.length)}${tabBtn("resolved", "Resolved", resolved.length)}</div>
       ${pane("open", openAll.length ? rowsList(openAll) : `<p class="ct-emptyline">No open channel calls. New calls appear here as soon as they are posted.</p>`)}
       ${pane("ideas", ideas.length ? rowsList(ideas) : `<p class="ct-emptyline">No tracked ideas today. These were not posted to the Trade Desk channel.</p>`)}
-      ${pane("resolved", resolved.length ? rowsList(resolved) : `<p class="ct-emptyline">Nothing has resolved in the last 48 hours.</p>`)}
+      ${pane("resolved", resolved.length ? (resolvedRec ? `<ul class="ct-reslist">${resolvedRec.map((x) => resolvedRow(x.r, x.key)).join("")}</ul><p class="ct-foot">All ${resolvedRec.length} scored Trade Desk channel calls since the first post, newest first. This is the same set the Record counts.</p>` : rowsList(resolved)) : `<p class="ct-emptyline">No channel call has resolved yet.</p>`)}
       <p class="ct-foot">Enter now is reserved for Trade Desk channel calls sent less than two hours ago, with price no more than 0.3R against the entry or 0.5R in its favour, on a quote under two minutes old. The stop is the invalidation (−1R). Each row shows its own reward to risk; the desk scores every call at +2R or the stop.</p>`;
-    bindRows(el);
+    bindRows(el); openFromHash();
     const rec = $("callRecordMount");
     if (rec) rec.innerHTML = (recordPanel() || "") + (calibrationPanel() || "") || `<div class="ttl-empty"><h3>No record yet</h3><p>The call record will appear here once calls have been scored.</p></div>`;
   }
-  async function load() { if (window.TTL && window.TTL.loadOfficial) await window.TTL.loadOfficial(); const [d, r, c] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json")]); if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
+  async function load() { if (window.TTL && window.TTL.loadOfficial) await window.TTL.loadOfficial(); const [d, r, c, o] = await Promise.all([getJSON("calls.json"), getJSON("record.json"), getJSON("calibration.json"), getJSON("official.json")]); if (o) OFF = o; if (d) D = d; if (r) REC = r; if (c) CAL = c; render(); }
   async function tick() { await getMids(); render(); }
   function start() { if (!$("callsToday") && !$("callRecordMount")) return; let dt = null; document.addEventListener("ttl:data", (e) => { if (/^(calls|record|calibration|official)\.json$/.test(e.detail && e.detail.name)) { clearTimeout(dt); dt = setTimeout(load, 150); } }); load().then(tick); setInterval(load, 120e3); setInterval(tick, 60e3); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

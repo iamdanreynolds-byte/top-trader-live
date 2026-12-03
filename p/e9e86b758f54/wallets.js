@@ -139,7 +139,7 @@
     $("#cwMount").innerHTML = m ? profile(d, m[1].toLowerCase()) : board(d);
     if (EMBED) return;
     document.title = (m ? ((d.wallets.find((w) => w.addr === m[1].toLowerCase()) || {}).name || "Wallet") : "Core wallets") + " · Wall Street Alpha Trading Desk";
-    $("#cwFoot").innerHTML = `Core wallets = FOLLOW verdict in the desk's latest wallet review (${esc(d.source || "")}). PnL curves are Hyperliquid's own perp PnL history (include unrealised PnL and funding; % is PnL over the starting balance and ignores deposits). 30D win rate counts closing orders with positive realised PnL after fees; few closes means a noisy figure. Entry, mark and liquidation are the wallet's Hyperliquid state at the update time; actions are the latest fills grouped by order. Public data, information only, not financial advice.`;
+    $("#cwFoot").innerHTML = `Core wallets = FOLLOW verdict in the desk's latest wallet review ${(() => { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(d.source || "")); if (!m) return ""; const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)); return "(reviewed " + dt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) + ")"; })()}. PnL curves are Hyperliquid's own perp PnL history (include unrealised PnL and funding; % is PnL over the starting balance and ignores deposits). 30D win rate counts closing orders with positive realised PnL after fees; few closes means a noisy figure. Entry, mark and liquidation are the wallet's Hyperliquid state at the update time; actions are the latest fills grouped by order. Public data, information only, not financial advice.`;
   }
   async function load() {
     let doc = null;

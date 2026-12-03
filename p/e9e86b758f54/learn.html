@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
-  <script src="data-sources.js?v=m6"></script>
+  <script src="data-sources.js?v=p1"></script>
 <link rel="stylesheet" href="theme.css?v=r1">
   <link rel="stylesheet" href="styles.css?v=h24">
   <link rel="stylesheet" href="heatmap.css?v=m3">
@@ -37,6 +37,8 @@
   <link rel="stylesheet" href="method.css?v=r6">
   <link rel="stylesheet" href="wsa-ds.css?v=c2">
   <link rel="stylesheet" href="wsa-site.css?v=s6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico">
+<link rel="stylesheet" href="p1.css?v=p1">
 </head>
 
 <body class="ds-app ds-site">
@@ -98,14 +100,14 @@
         <li>So they are usually under an hour old; each panel shows its last read time.</li>
         <li>Call wallets' fills are checked every <b>30 minutes</b>.</li>
         <li>Funding, open interest and the 4-hour trend sit beside each coin.</li>
-        <li>We do not follow news, chat or indicator stacks.</li>
+        <li>We do not follow news, chat or indicator stacks. The <a href="map.html">Liquidation map</a> shows where tracked whale positions would be liquidated; it is context only.</li>
     </ul>
   </section>
   <section class="ttl-sec enter enter-3 mx-sec">
     <h2 class="mx-h">What we will not build</h2>
     <p class="mx-lead">Features that add noise without making a call easier to judge.</p>
     <ul class="mx-list">
-        <li>No news feed, indicator stacks, profit leaderboards or chatbot.</li>
+        <li>No news feed, indicator stacks or chatbot. The <a href="leaderboard.html">Leaderboard</a> ranks tracked wallets by their own public PnL; it is a reference list and never triggers a call.</li>
         <li>Any brand tie-in waits until <b>30</b> posted calls have resolved.</li>
     </ul>
   </section>
@@ -133,9 +135,9 @@
     <span>Desk terms and public data only.</span>
   </footer>
 </main>
-  <script src="shell.js?v=r4"></script>
+  <script src="shell.js?v=r5"></script>
   <script src="corelinks.js?v=l1" defer></script>
-  <script src="core.js?v=d1"></script>
+  <script src="core.js?v=d2"></script>
   <script src="glance.js?v=r3"></script>
 </body>
 </html>

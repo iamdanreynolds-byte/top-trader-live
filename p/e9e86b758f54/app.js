@@ -971,7 +971,9 @@
   // ----- alerts feed -----
   const AK = { call_new: "NEW CALL", call_off: "CALL OFF", invalidation: "CALL OFF", target: "TARGET", top5_flipped: "CORE FLIP", top5_closed: "CORE EXIT", book_against: "AGAINST", book_nostop: "NO STOP" };
   function renderAlerts() {
-    const el = $("alerts"); if (!el) return; const a = (S.alerts || []).filter((x) => !String(x.kind || "").startsWith("book_"));
+    const el = $("alerts"); if (!el) return;
+    /* 3 Dec 2026: Alerts shows only Trade Desk channel posts and their results (events.js). The older idea alerts are not shown. */
+    if (window.TTLEvents) { window.TTLEvents.renderAlerts(el, $("alertsNote")); return; } const a = (S.alerts || []).filter((x) => !String(x.kind || "").startsWith("book_"));
     if ($("alertsNote")) $("alertsNote").textContent = S.liveAt ? `box check every 5 min · last ${ukT(S.liveAt)} UK` : "box check every 5 min";
     el.innerHTML = a.length ? `<ul class="afeed">${a.slice(0, 12).map((x) => `<li class="${x.level}"><span class="ts">${ukDay.format(new Date(x.t))} ${ukT(x.t)}</span><span class="ak ${x.level}">${AK[x.kind] || esc(x.kind)}</span><span>${esc(scrubPersonal(x.text))}</span></li>`).join("")}</ul>`
       : `<p class="loading">No alerts yet. New calls, stop breaks and core-wallet flips on the call coin will appear here.</p>`;

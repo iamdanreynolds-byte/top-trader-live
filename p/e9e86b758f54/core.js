@@ -74,6 +74,23 @@
     return null;
   }
 
+  /* 3 Dec 2026 (site audit P1): when the browser's own Hyperliquid call fails (429 on a shared IP, blocked, offline) the page
+     falls back to mids.json, published from the desk's last snapshot. Delayed prices are shown with their time and an R figure,
+     but never count as a live quote: Enter now and Skipped stay gated on a real quote under two minutes old. */
+  let fbAt = 0, fbMids = null;
+  async function loadFallbackMids() {
+    try { const o = window.TTLData ? await window.TTLData.get("mids.json") : null; if (o && o.mids) { fbMids = o.mids; fbAt = Number(o.at) || 0; } } catch { /* keep none */ }
+  }
+  function delayedMid(c) {
+    if (quoteFresh() || !fbMids || !fbAt) return null;
+    const px = midOf(c, fbMids);
+    return px == null ? null : { px, at: fbAt };
+  }
+  function rOf(c, px) {
+    const side = String((c && c.side) || "").toUpperCase(), e = num(c && c.entry), st = num(c && c.stop), p = num(px);
+    if (e == null || st == null || p == null || !Math.abs(e - st)) return null;
+    return (side === "LONG" ? p - e : e - p) / Math.abs(e - st);
+  }
   async function fetchMids(into) {
     const mids = into || {};
     const post = async (body) => {
@@ -95,7 +112,7 @@
     };
     const ok = await Promise.all([post({ type: "allMids" }), post({ type: "allMids", dex: "xyz" })]);
     if (ok[0]) { midsAt = Date.now(); try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
-    else { quoteFailedAt = Date.now(); if (!midsAt || Date.now() - midsAt > QUOTE_MAX_MS) { for (const k of Object.keys(mids)) delete mids[k]; midsAt = 0; } try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
+    else { quoteFailedAt = Date.now(); if (!midsAt || Date.now() - midsAt > QUOTE_MAX_MS) { for (const k of Object.keys(mids)) delete mids[k]; midsAt = 0; } await loadFallbackMids(); try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
     return mids;
   }
   function markQuote() { midsAt = Date.now(); try { document.dispatchEvent(new CustomEvent("ttl:quote")); } catch { /* old browser */ } }
@@ -431,7 +448,7 @@
   window.TTL = {
     MAX_FAV, MAX_ADV, esc, uk, ukLong, coinName, usd, num, fmtPx, R, clsR, ago, hoursOld,
     shortPct, scrub, midOf, fetchMids, isOpenCall, isOfficial, isNotCalled,
-    officialSentAt, loadOfficial, actionStatus, pickFeatured, ENTER_MAX_MS, QUOTE_MAX_MS, quoteAge, quoteFresh, markQuote, quoteFailed,
+    officialSentAt, loadOfficial, actionStatus, pickFeatured, ENTER_MAX_MS, QUOTE_MAX_MS, quoteAge, quoteFresh, markQuote, quoteFailed, delayedMid, rOf,
     systemLanes, countsFromLanes, laneMeaning,
     ukHM, resolveWalletStatus, walletPanelMode, lastUpdatedPhrase, delayedEmptyHtml, delayedNote
   };

@@ -11,7 +11,7 @@
   const ago = (ms) => { const m = Math.max(0, (Date.now() - ms) / 60000); return m < 1 ? "just now" : m < 90 ? Math.round(m) + "m ago" : m < 2880 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; };
   const ukt = (ms) => new Date(ms).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " UK";
   const MOB = () => window.matchMedia("(max-width:700px)").matches;
-  const S = { doc: null, err: false, asset: null, range: 3, fine: false, scope: "market", userRange: false, autoNote: "", live: {}, liveAt: 0, hi: true, sep: true, hist: false, more: false, open: null };
+  const S = { doc: null, err: false, asset: null, range: 3, fine: false, scope: "tracked", userRange: false, autoNote: "", live: {}, liveAt: 0, hi: true, sep: true, hist: false, more: false, open: null };
   try { const a = localStorage.getItem("wsa.asset"); if (a) S.asset = a; } catch { /* private */ }
   const MAJ = ["BTC", "ETH", "SOL", "HYPE"];
 

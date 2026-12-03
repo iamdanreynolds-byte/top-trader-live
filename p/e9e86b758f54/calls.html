@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
-  <script src="data-sources.js?v=m6"></script>
+  <script src="data-sources.js?v=p1"></script>
 <link rel="stylesheet" href="theme.css?v=r1">
   <link rel="stylesheet" href="styles.css?v=h24">
   <link rel="stylesheet" href="heatmap.css?v=m3">
@@ -35,6 +35,8 @@
   <link rel="stylesheet" href="m3.css?v=m3">
   <link rel="stylesheet" href="wsa-ds.css?v=c2">
   <link rel="stylesheet" href="wsa-site.css?v=s6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico">
+<link rel="stylesheet" href="p1.css?v=p1">
 </head>
 
 <body class="ds-app ds-site">
@@ -54,15 +56,9 @@
       <div id="filters" class="filters"></div>
       <div id="callsToday"><p class="loading">Loading calls…</p></div>
     </div>
-    <div class="ttl-panel" id="panelQueue" style="margin-top:18px">
-      <div class="sec-h" id="sec-calls"><h2>New calls &amp; copy queue</h2></div>
-      <div id="staleBanner" class="cp-stale" role="status" hidden></div>
-      <div id="copyTop"><p class="loading">Loading copy queue…</p></div>
-    </div>
     <div class="ttl-panel" id="panelAlerts" style="margin-top:18px">
       <div id="flipBanner" class="flipbanner" role="alert" hidden></div>
-      <div class="card" id="alertsCard"><div class="card-h"><h2>Alerts</h2><span class="note" id="alertsNote">box check every 5 min</span></div><div id="alerts"><p class="loading">Loading…</p></div></div>
-      <div id="copyTrack"></div>
+      <div class="card" id="alertsCard"><div class="card-h"><h2>Channel alerts</h2><span class="note" id="alertsNote">Trade Desk channel posts and results only</span></div><div id="alerts"><p class="loading">Loading…</p></div></div>
     </div>
   </div>
   <footer class="ttl-foot">
@@ -70,11 +66,11 @@
     <span>Official means posted to the Trade Desk channel. The record is under Record.</span>
   </footer>
 </main>
-  <script src="shell.js?v=r4"></script>
+  <script src="shell.js?v=r5"></script>
   <script src="corelinks.js?v=l1" defer></script>
-  <script src="core.js?v=d1"></script>
-  <script src="app.js?v=h24"></script>
-  <script src="copy.js?v=h24"></script>
-  <script src="calls.js?v=m4"></script>
+  <script src="core.js?v=d2"></script>
+  <script src="app.js?v=h25"></script>
+  <script src="events.js?v=e1"></script>
+  <script src="calls.js?v=p1"></script>
 </body>
 </html>

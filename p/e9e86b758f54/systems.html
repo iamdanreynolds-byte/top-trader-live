@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
-  <script src="data-sources.js?v=m6"></script>
+  <script src="data-sources.js?v=p1"></script>
 <link rel="stylesheet" href="theme.css?v=r1">
   <link rel="stylesheet" href="styles.css?v=h24">
   <link rel="stylesheet" href="heatmap.css?v=m3">
@@ -35,6 +35,9 @@
   <link rel="stylesheet" href="m3.css?v=m3">
   <link rel="stylesheet" href="wsa-ds.css?v=c2">
   <link rel="stylesheet" href="wsa-site.css?v=s6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="favicon.ico">
+<link rel="stylesheet" href="p1.css?v=p1">
+<script>(function(){var lab=/[?&]lab=1/.test(location.search);window.TTL_LAB=lab;if(!lab)document.documentElement.classList.add("rec-only");})();</script>
 </head>
 
 <body class="ds-app ds-site">
@@ -45,6 +48,7 @@
     <p class="ttl-lede" id="systemsLede">Only calls posted to the Trade Desk channel count. Each one is scored by the desk scorer on 5-minute candles and set against a plain 4-hour trend benchmark. Nothing is called proven before 30 resolved calls.</p>
   </header>
 
+  <p class="lab-note" id="labNote" hidden>Lab view: experimental modules. Some are paused and are not used for any call. <a href="systems.html">Back to the record</a></p>
   <div id="movedNote" class="movednote" hidden></div>
 
   <div class="ttl-sec enter enter-2" data-seg-scope>
@@ -159,18 +163,20 @@
   </div>
   <footer class="ttl-foot">
     <span>Wall Street Alpha Trading Desk. Not financial advice. Public Hyperliquid and Lighter data. Times are UK.</span>
-    <span>Posted channel calls only in the record. The public experiment book is under Experiments.</span>
+    <span>Posted channel calls only in the record.</span>
   </footer>
 </main>
-  <script src="shell.js?v=r4"></script>
+  <script src="shell.js?v=r5"></script>
   <script src="corelinks.js?v=l1" defer></script>
-  <script src="core.js?v=d1"></script>
-  <script src="systems-board.js?v=m3"></script>
-  <script src="app.js?v=h24"></script>
-  <script src="glance.js?v=r3"></script>
-  <script src="edge.js?v=m3"></script>
-  <script src="copy.js?v=h24"></script>
-  <script src="heatmap.js?v=d1"></script>
-  <script src="calls.js?v=m4"></script>
+  <script src="core.js?v=d2"></script>
+  <script src="events.js?v=e1"></script>
+  <script>
+    /* Record page by default. The lab modules load only with ?lab=1. */
+    if (window.TTL_LAB) {
+      document.getElementById("labNote").hidden = false;
+      ["systems-board.js?v=m3", "app.js?v=h25", "glance.js?v=r3", "edge.js?v=p1", "copy.js?v=h24", "heatmap.js?v=d1", "paused.js?v=p1"].forEach(function (f) { document.write('<script src="' + f + '"><\/script>'); });
+    }
+  </script>
+  <script src="calls.js?v=p1"></script>
 </body>
 </html>

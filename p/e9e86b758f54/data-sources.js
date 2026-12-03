@@ -53,10 +53,12 @@ window.TTL_MOVED = "";
   window.TTLData = { get, meta, peek: (n) => { const c = read(n); return c ? c.data : null; } };
 
   /* Start this page's data now, in parallel with the CSS and scripts. */
-  const NEED = { home: ["glance.json", "liq.json", "calls.json", "record.json", "official.json", "live.json"],
-    calls: ["calls.json", "official.json", "live.json", "copy.json", "snapshot.json", "members.json"],
+  const NEED = { home: ["glance.json", "calls.json", "record.json", "official.json", "live.json", "mids.json"],
+    calls: ["calls.json", "official.json", "record.json", "live.json", "snapshot.json", "members.json", "mids.json"],
+    map: ["liq.json", "glance.json", "live.json"],
+    positions: ["glance.json", "snapshot.json", "members.json", "live.json"],
     traders: ["glance.json", "snapshot.json", "members.json", "live.json", "heatmap.json"],
-    systems: ["record.json", "calibration.json", "calls.json", "glance.json", "official.json", "snapshot.json", "members.json", "edge.json", "heatmap.json"],
+    systems: ["record.json", "calibration.json", "calls.json", "official.json", "live.json"],
     core: ["core_wallets.json", "glance.json", "live.json", "snapshot.json"],
     learn: ["glance.json"], leaderboard: ["leaderboard.json", "core_wallets.json"] };
   const page = document.documentElement.getAttribute("data-page") || "home";
@@ -72,11 +74,10 @@ window.TTL_MOVED = "";
   } catch { /* old browser */ }
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
   window.addEventListener("load", () => idle(() => {
-    ["index.html", "calls.html", "traders.html", "core.html", "systems.html", "learn.html"].forEach((h) => {
+    ["index.html", "calls.html", "core.html", "leaderboard.html", "map.html"].forEach((h) => {
       if (location.pathname.endsWith(h)) return;
       const l = document.createElement("link"); l.rel = "prefetch"; l.href = h; document.head.appendChild(l);
     });
     ["calls.json", "glance.json", "record.json", "official.json", "live.json", "members.json"].forEach((n) => get(n));
-    setTimeout(() => get("snapshot.json"), 3000);
   }));
 })();
