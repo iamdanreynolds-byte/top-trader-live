@@ -12,7 +12,7 @@
      While empty the footer shows no Telegram link rather than a dead one. */
   /* Pages whose engine never writes #status get a plain line instead of a stuck "Starting up…". */
   const STATUS0 = { map: "Liquidation map · estimates from public positions", leaderboard: "Leaderboard · public Hyperliquid PnL history", core: "Core wallets · public Hyperliquid data", positions: "Open positions · desk wallet read", systems: "Record · Trade Desk channel calls", learn: "Method · how the desk works" };
-  window.TTL_TG_URL = window.TTL_TG_URL || "";
+  window.TTL_TG_URL = window.TTL_TG_URL || "https://t.me/+hM_rIPAmBCQzYjQ8";
   const ICONS = {
     leaderboard: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13h4v7M10 20V8h4v12M16 20v-9h4v9"/><path d="M3 20h18"/></svg>',
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 10.5V20h11V10.5"/></svg>',
