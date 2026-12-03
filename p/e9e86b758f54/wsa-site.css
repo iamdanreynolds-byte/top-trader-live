@@ -213,3 +213,6 @@ body.ds-site .lq{margin-top:16px}
 .lq-near>span{width:100%;font:600 10px var(--ds-mono);letter-spacing:.08em;text-transform:uppercase}
 .lq-near b{font:700 13px var(--ds-mono)}.lq-near b.s{color:#FF6A00}.lq-near b.l{color:#00FF9C}
 .lq-near small{color:var(--ds-muted);font-weight:500}
+.lq-ml{display:block;color:var(--ds-muted);font:500 10.5px var(--ds-mono);text-align:right}
+.lq-et{color:var(--ds-hi);font:600 14px var(--ds-font)}
+.lq-eb{display:flex;gap:8px;flex-wrap:wrap}
