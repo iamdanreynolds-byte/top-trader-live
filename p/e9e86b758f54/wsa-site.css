@@ -216,3 +216,4 @@ body.ds-site .lq{margin-top:16px}
 .lq-ml{display:block;color:var(--ds-muted);font:500 10.5px var(--ds-mono);text-align:right}
 .lq-et{color:var(--ds-hi);font:600 14px var(--ds-font)}
 .lq-eb{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:700px){.lq-ctl2 .ds-seg button{padding:8px 8px}.lq-ctl2{gap:6px}.lq-mark{align-items:flex-start}}
