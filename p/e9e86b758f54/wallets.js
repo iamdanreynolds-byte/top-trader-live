@@ -85,7 +85,7 @@
       <section class="cw-list enter enter-2" aria-label="Core wallets leaderboard"><div class="cw-rowh"><span>#</span><span>Wallet</span><span class="hide-s">Holding</span><span class="r hide-s">30D win rate</span><span class="r hide-s">Balance</span><span class="r">${lab} PnL</span><span class="hide-m"></span></div>
       ${ws.map((w, i) => { const p = pnlOf(w, S.tf), r = retOf(w, S.tf), st = w.stats30 || {};
         return `<a class="cw-row" href="${EMBED ? "core.html" : ""}#/w/${w.addr}" aria-label="Open ${esc(w.name)}"><span class="cw-rank">${i + 1}</span>
-          <span class="cw-who">${av(w)}<span class="cw-wn"><b>${esc(w.name)}${w.new ? ' <i class="cw-new" title="Added 3 Dec 2026 from the top-100 research. Display only.">NEW</i>' : ""}</b><small>${short(w.addr)}${w.status !== "ok" ? " · delayed" : ""}</small></span></span>
+          <span class="cw-who">${av(w)}<span class="cw-wn"><b class="${w.new ? "cw-nn" : ""}"><span class="cw-nm">${esc(w.name)}</span>${w.new ? '<i class="cw-new" title="Added 3 Dec 2026 from the top-100 research. Display only.">NEW</i>' : ""}</b><small>${short(w.addr)}${w.status !== "ok" ? " · delayed" : ""}</small></span></span>
           <span class="cw-stack hide-s">${(w.positions || []).length ? stanceCoins(w) + ((w.positions || []).length > 4 ? `<em>+${w.positions.length - 4}</em>` : "") : '<em class="mut">flat</em>'}</span>
           <span class="r hide-s cw-wr"><b>${st.win_rate == null ? "–" : st.win_rate + "%"}</b><small>${st.closes ? st.wins + "/" + st.closes : ""}</small></span>
           <span class="r hide-s cw-bal">${usd(w.account_value)}</span>

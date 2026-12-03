@@ -103,3 +103,4 @@
 
 .cw-new{font:600 10px var(--sans);font-style:normal;letter-spacing:.06em;color:#07090C;background:var(--accent,#FFD400);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
 .cw-why{margin-top:4px;max-width:60ch}
+.cw-nn{display:flex!important;align-items:center;min-width:0}.cw-nn .cw-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.cw-nn .cw-new{flex:none;margin-left:6px;vertical-align:baseline}
