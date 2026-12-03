@@ -1,7 +1,8 @@
-/* Shared chrome + data for the v3 preview. No libraries. */
+/* Shared chrome + data for the preview. No libraries. v4: persistent Follow CTA, neutral direction pills, freshness/stale state. */
 (function () {
   "use strict";
   const LIVE = ["https://raw.githubusercontent.com/wsa-desk/top-trader-live/data/", "https://cdn.jsdelivr.net/gh/wsa-desk/top-trader-live@data/"];
+  const CHANNEL = "https://t.me/+hM_rIPAmBCQzYjQ8";
   const page = document.documentElement.dataset.page;
   const memo = {};
   /* Bundled files (built for this preview) load from ./data/. Live files try the data branch first, then the bundled copy. */
@@ -27,14 +28,16 @@
     usd(v) { if (v == null) return "–"; const a = Math.abs(v), s = v < 0 ? "−$" : "$"; return a >= 1e9 ? s + (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? s + (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? s + (a / 1e3).toFixed(0) + "k" : s + a.toFixed(0); },
     uk(ms, o) { return ms ? new Date(ms).toLocaleString("en-GB", Object.assign({ timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }, o || {})) : "–"; },
     time(ms) { return new Date(ms).toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }); },
-    ago(ms) { const m = Math.round((Date.now() - ms) / 60000); return m < 60 ? m + "m ago" : m < 2880 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; },
+    ago(ms) { const m = Math.max(0, Math.round((Date.now() - ms) / 60000)); return m < 1 ? "just now" : m < 60 ? m + "m ago" : m < 2880 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; },
     coin(c) { return String(c).split(":").pop(); },
     cls(v) { return v > 0 ? "up" : v < 0 ? "down" : "muted"; }
   };
-  function logo(c) {
+  function logo(c, sz) {
     const b = String(c).replace(":", "_"), s = fmt.coin(c);
-    return `<img class="logo" alt="" loading="lazy" src="logos/${b}.svg" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logos/${s}.svg'}else if(this.dataset.t==1){this.dataset.t=2;this.src='logos/${s}.png'}else{this.style.visibility='hidden'}">`;
+    return `<img class="logo${sz ? " sm" : ""}" alt="" loading="lazy" src="logos/${b}.svg" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logos/${s}.svg'}else if(this.dataset.t==1){this.dataset.t=2;this.src='logos/${s}.png'}else{this.style.visibility='hidden'}">`;
   }
+  /* Direction is neutral (outline + arrow). Green/orange is only for money. */
+  const dirPill = (side) => { const L = String(side).toUpperCase() === "LONG"; return `<span class="dir ${L ? "dir-l" : "dir-s"}">${L ? "▲ LONG" : "▼ SHORT"}</span>`; };
   function countUp(el, to, f, ms = 550) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || to == null) { el.textContent = f(to); return; }
     const t0 = performance.now();
@@ -42,14 +45,23 @@
     requestAnimationFrame(step);
   }
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  /* freshness: Live dot pulses only while data is under 90 minutes old; stale greys the live numbers */
+  const STALE_MIN = 90;
+  function freshness(asOf) {
+    const mins = (Date.now() - asOf) / 60000, stale = mins > STALE_MIN;
+    document.body.classList.toggle("is-stale", stale);
+    return { stale, html: `<span><span class="dot${stale ? " stale" : ""}"></span>${stale ? `Data stale · prices from ${fmt.time(asOf)} UK` : `Live · updated ${fmt.ago(asOf)}`}</span>` };
+  }
   /* chrome */
   const tabs = [["index.html", "Calls", "calls"], ["record.html", "Record", "record"], ["whales.html", "Whales", "whales"], ["insights.html", "Insights", "insights"]];
   const links = tabs.map(([h, t, p]) => `<a href="${h}"${p === page ? ' aria-current="page"' : ""}>${t}</a>`).join("");
-  document.body.insertAdjacentHTML("afterbegin", `<header class="top"><div class="top-in"><a class="brand" href="index.html">Wall Street Alpha <span>· Trading Desk</span></a><nav class="nav" aria-label="Main">${links}</nav></div></header>`);
+  const tg = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M21.5 4.3 2.9 11.5c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.8-1.4-1.4ZM8.9 14.1l9.3-5.9c.4-.3.8-.1.5.2l-7.7 7-.3 3.3-1.8-4.6Z"/></svg>`;
+  document.body.insertAdjacentHTML("afterbegin", `<a class="skip" href="#main">Skip to content</a><header class="top"><div class="top-in"><a class="brand" href="index.html"><span class="bm">W</span>Wall Street Alpha <span class="hide-s">· Trading Desk</span></a><nav class="nav" aria-label="Main">${links}</nav><a class="follow" href="${CHANNEL}" rel="noopener" data-cta="top">${tg}<span>Follow<span class="hide-s"> on Telegram</span></span></a></div></header>`);
+  const m = document.querySelector("main"); if (m && !m.id) m.id = "main";
   document.body.insertAdjacentHTML("beforeend", `<nav class="bnav" aria-label="Main">${links}</nav>`);
-  const archive = !window.flag || !flag("P7") ? ` · <span>Archived (live site): <a href="../e9e86b758f54/map.html">Map</a> <a href="../e9e86b758f54/leaderboard.html">Leaderboard</a> <a href="../e9e86b758f54/calls.html">Old calls</a> <a href="../e9e86b758f54/bot.html">Bot</a></span>` : "";
-  document.body.insertAdjacentHTML("beforeend", `<footer class="foot"><span>Wall Street Alpha Trading Desk · Not financial advice · Public Hyperliquid data · Times UK</span><a href="method.html">Method</a><a href="method.html#changelog">Changelog</a><a href="method.html#api">API</a><a href="method.html#status">Status</a><a href="https://t.me/+hM_rIPAmBCQzYjQ8" rel="noopener">Telegram</a><span class="muted">Preview build${archive}</span></footer>`);
+  document.body.insertAdjacentHTML("beforeend", `<footer class="foot"><span>Wall Street Alpha Trading Desk · Not financial advice · Public Hyperliquid data · Times UK</span><a href="method.html">Method</a><a href="method.html#changelog">Changelog</a><a href="method.html#api">API</a><a href="method.html#status">Status</a><a href="${CHANNEL}" rel="noopener">Telegram</a><span class="muted">Preview build (unlisted)</span></footer>`);
   /* shared: whale status words */
   const whaleWord = { holding: ["Whale holding", "b-hold"], trimmed: ["Whale trimmed", "b-trim"], closed: ["Whale closed → exit", "b-closed"], unknown: ["Whale status unknown", "b-grey"] };
-  window.WSA = { get, fmt, logo, countUp, esc, whaleWord, page };
+  const stateWord = { enter: ["Enter", "s-enter", "In its entry window and price is within half a stop of entry."], late: ["Late", "s-late", "Still inside 12h, but price has moved more than half a stop from entry or the whale has cut. Don't chase."], managing: ["Managing", "s-man", "Entry window closed. If you're in, follow the exit rule. Not a new entry."] };
+  window.WSA = { get, fmt, logo, dirPill, countUp, esc, whaleWord, stateWord, page, freshness, CHANNEL, tg };
 })();
