@@ -53,7 +53,7 @@ window.TTL_MOVED = "";
   window.TTLData = { get, meta, peek: (n) => { const c = read(n); return c ? c.data : null; } };
 
   /* Start this page's data now, in parallel with the CSS and scripts. */
-  const NEED = { home: ["glance.json", "calls.json", "record.json", "official.json", "live.json"],
+  const NEED = { home: ["glance.json", "liq.json", "calls.json", "record.json", "official.json", "live.json"],
     calls: ["calls.json", "official.json", "live.json", "copy.json", "snapshot.json", "members.json"],
     traders: ["glance.json", "snapshot.json", "members.json", "live.json", "heatmap.json"],
     systems: ["record.json", "calibration.json", "calls.json", "glance.json", "official.json", "snapshot.json", "members.json", "edge.json", "heatmap.json"],
