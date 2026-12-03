@@ -72,3 +72,4 @@ tr.paper td{color:var(--muted)}
 
 @media(min-width:900px){.nav{display:flex}.bnav{display:none}}
 @media(max-width:600px){.hide-m{display:none}}
+[hidden]{display:none!important}.stat .v .muted{font-size:13px;font-weight:400}
