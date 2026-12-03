@@ -114,7 +114,10 @@
   async function load() {
     let d = null;
     try { d = await (window.TTLData ? TTLData.get("leaderboard.json") : fetch("leaderboard.json", { cache: "no-store" }).then((r) => r.json())); } catch { /* below */ }
-    if (d && d.rows && d.v !== 2) return;   // older cached file: keep the skeleton until the new one lands
+    if (d && d.rows && d.v !== 2) {   // an older cached copy: use the bundled file shipped with this page instead
+      try { const b = await fetch("leaderboard.json?b=" + Math.floor(Date.now() / 60000), { cache: "no-store" }).then((r) => r.json()); if (b && b.v === 2) d = b; } catch { /* below */ }
+      if (d.v !== 2) d = null;
+    }
     if (!d || !d.rows) { if (!S.doc) $("#lbMount").innerHTML = '<div class="ds-card lb-err" role="status">The leaderboard is not available right now. <button type="button" class="lb-retry" data-retry>Retry</button></div>'; return; }
     if (!S.doc || d.at !== S.doc.at) { S.doc = d; render(); }
   }
