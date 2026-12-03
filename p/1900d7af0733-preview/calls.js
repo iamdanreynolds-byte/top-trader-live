@@ -1,6 +1,6 @@
 /* v4 home: state first. One line on what this is, then Take now OR No new call (exposure + worst case), slim open rows, last result, compass. */
 (async function () {
-  const { get, fmt, logo, dirPill, esc, whaleWord, freshness, CHANNEL, tg } = WSA;
+  const { get, fmt, logo, dirPill, esc, whaleWord, freshness, CHANNEL, XURL, tg, xi } = WSA;
   const [desk, glance, events, ins] = await Promise.all([get("desk.json"), get("glance.json", true), get("events.json"), get("insights.json")]);
   const P = document.getElementById("primary");
   if (!desk) { P.innerHTML = '<div class="card">Couldn\'t reach desk.json. Try again shortly.</div>'; return; }
@@ -9,7 +9,7 @@
   document.getElementById("status").innerHTML = `${F.html}<span>Calls as of ${fmt.uk(desk.asOf)} UK${F.stale ? '<span class="stale-tag">stale</span>' : ""}</span><span>${desk.coreWallets} core wallets</span>`;
   /* first-visit one-liner (hidden once dismissed) */
   if (!localStorage.getItem("wsa.seen")) {
-    document.getElementById("intro").innerHTML = `<div class="intro"><p><b>We copy big Hyperliquid wallets.</b> When one opens or adds $2M+, we post a call with an entry and a stop on Telegram. Every posted call is scored here, losses included.</p><button class="x" aria-label="Got it">Got it</button></div>`;
+    document.getElementById("intro").innerHTML = `<div class="intro"><p><b>We track large traders' open positions, mostly on Hyperliquid.</b> When a tracked wallet opens or adds $2M+, we post a call with an entry and a stop on Telegram, and every posted call is scored here, losses included. <a href="method.html#sources">What we track</a></p><button class="x" aria-label="Got it">Got it</button></div>`;
     document.querySelector("#intro .x").onclick = () => { localStorage.setItem("wsa.seen", 1); document.getElementById("intro").innerHTML = ""; };
   }
   /* record pill: banked first, open muted */
@@ -48,13 +48,13 @@
   } else {
     const lastPost = desk.calls.slice().sort((a, b) => b.postedAt - a.postedAt)[0];
     const cr = L.buckets.find((b) => b.b === "crypto"), st = L.buckets.find((b) => b.b === "stock");
-    const bucketLine = (b) => b.long + b.short ? `<div class="bk"><span>${b.word}</span><span class="mono">${b.short ? b.short + " short" : ""}${b.short && b.long ? " · " : ""}${b.long ? b.long + " long" : ""}</span><span class="mono lv-n ${fmt.cls(b.Rnow)}">${fmt.R(b.Rnow, 1)} now</span><span class="mono muted">${fmt.R(b.Rstop, 1)} at stops</span></div>` : "";
+    const bucketLine = (b) => b.long + b.short ? `<div class="bk"><span>${b.word}</span><span class="mono">${b.short ? b.short + " short" : ""}${b.short && b.long ? " · " : ""}${b.long ? b.long + " long" : ""}</span><span class="mono lv-n ${fmt.cls(b.Rnow)}">${fmt.R(b.Rnow, 1)} now</span></div>` : "";
     P.innerHTML = `<article class="state"><div class="state-h"><span class="chip s-none">No new call</span><span class="muted small">Last call posted ${fmt.ago(lastPost.postedAt)} · ${fmt.coin(lastPost.coin)} ${lastPost.side.toLowerCase()}</span></div>
       <h2>Nothing to enter right now. ${L.open} call${L.open === 1 ? "" : "s"} still open.</h2>
-      <div class="state-g"><div><div class="k">Open book</div><div class="v mono">${L.shorts} short · ${L.longs} long</div></div><div><div class="k">Open R now</div><div class="v mono lv-n ${fmt.cls(L.openR)}">${fmt.R(L.openR)}</div><div class="s">not banked</div></div><div><div class="k">If every stop hit now</div><div class="v mono ${fmt.cls(L.worstTotal)}" data-k="worstR">${fmt.R(L.worstTotal, 1)}</div><div class="s">total incl. closed ${fmt.R(L.closedR, 1)}</div></div></div>
+      <div class="state-g"><div><div class="k">Open book</div><div class="v mono">${L.shorts} short · ${L.longs} long</div></div><div><div class="k">Open R now</div><div class="v mono lv-n ${fmt.cls(L.openR)}">${fmt.R(L.openR)}</div><div class="s">not banked</div></div></div>
       <div class="bks">${bucketLine(cr)}${bucketLine(st)}</div>
       ${cr && cr.short >= 2 ? `<p class="small warnline">⚠ The ${cr.short} crypto shorts are one bet on crypto falling: they tend to win or lose together.</p>` : ""}
-      <p class="note">“At stops” = what each open call returns if its current stop is hit, after costs. Stops on calls past +2R sit at or beyond breakeven.</p></article>`;
+      </article>`;
   }
   /* open rows */
   const rows = open.filter((c) => !(take.length && c === take[0]));
@@ -66,15 +66,10 @@
   const nextEv = ((events && events.macro) || []).filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
   document.getElementById("lines").innerHTML = (last ? `<a class="line" href="record.html#call-${last.msg}"><span class="k">Last result</span>${logo(last.coin, 1)}<b>${fmt.coin(last.coin)}</b>${dirPill(last.side)}<b class="mono ${fmt.cls(last.R)}">${fmt.R(last.R)}</b><span class="muted">${esc((last.exitWhy || "").replace(/ at [\d.,]+\.?$/, "").replace(/\.$/, ""))} · ${fmt.uk(last.closedAt)}</span><span class="muted">→</span></a>` : "") +
     (nextEv ? `<div class="line"><span class="k">Next event</span><b>📅 ${esc(nextEv.label)}</b><span class="mono">${fmt.uk(nextEv.t, { weekday: "short" })} UK</span><span class="muted">${esc(nextEv.note)}</span></div>` : "");
-  /* compass strip: dollars headline, wallets underneath */
-  const cs = glance && glance.compass && glance.compass.coins || [];
-  document.getElementById("compass").innerHTML = ["BTC", "ETH", "SOL", "HYPE"].map((k) => {
-    const g = cs.find((x) => x.coin === k); if (!g) return "";
-    const pS = Math.round(100 * g.ntlS / Math.max(1, g.ntlL + g.ntlS)), short = pS >= 50;
-    return `<a class="card cmp" href="insights.html"><div class="cmp-h">${logo(k, 1)}<b>${k}</b></div><div class="cmp-v mono ${short ? "down" : "up"}">${short ? pS + "% short" : 100 - pS + "% long"}</div>
-      <div class="lean"><i style="left:0;width:${100 - pS}%;background:var(--up)"></i><i style="right:0;width:${pS}%;background:var(--down)"></i></div><div class="note">by $ · ${g.ns} of ${g.nl + g.ns} wallets short</div></a>`;
-  }).join("") || '<p class="muted">Compass data unavailable.</p>';
-  document.getElementById("cnote").textContent = "Same wallets the calls come from, so it explains a call; it doesn't confirm it." + (glance ? ` Data ${fmt.ago(glance.at)}.` : "");
-  document.getElementById("cta").innerHTML = `<div class="cta"><div><b>${L.n} calls posted since ${fmt.uk(L.since, { hour: undefined, minute: undefined })}.</b> <span class="muted">Every one scored here, losses included.</span></div><a class="btn primary" href="${CHANNEL}" rel="noopener">${tg} Follow on Telegram</a></div>`;
+  /* compass: 10 most-held assets (crypto, stocks, index, commodities), dials, dollars/wallets toggle */
+  const cmp = ins && ins.compass;
+  Compass.mount(document.getElementById("compass"), cmp);
+  document.getElementById("cnote").textContent = (cmp ? `${cmp.wallets} tracked wallets read in the last 3h · positions of $100k+ · as of ${fmt.uk(cmp.asOf)} UK. ` : "") + "Same wallets the calls come from, so it explains a call; it doesn't confirm it.";
+  document.getElementById("cta").innerHTML = `<div class="cta"><div><b>${L.n} calls posted since ${fmt.uk(L.since, { hour: undefined, minute: undefined })}.</b> <span class="muted">Every one scored here, losses included.</span></div><div class="take-a"><a class="btn primary" href="${CHANNEL}" rel="noopener">${tg} Join Telegram</a><a class="btn" href="${XURL}" rel="noopener">${xi} Follow on X</a></div></div>`;
   localStorage.setItem("wsa.lastVisit", Date.now());
 })();
