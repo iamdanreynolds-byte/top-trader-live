@@ -219,6 +219,9 @@
   async function load(force) {
     let d = null;
     try { d = await (window.TTLData ? TTLData.get("liq.json") : fetch("liq.json", { cache: "no-store" }).then((r) => r.json())); } catch { /* below */ }
+    if (d && d.scopes && !d.scopes.market) {   // an older cached copy without the market scan: use the bundled file shipped with the page
+      try { const b = await fetch("liq.json?b=" + Math.floor(Date.now() / 60000), { cache: "no-store" }).then((r) => r.json()); if (b && b.scopes && b.scopes.market) d = b; } catch { /* keep d */ }
+    }
     if (!d || !d.scopes) { if (!S.doc) errorBox("Liquidation data is temporarily unavailable."); return; }
     if (force || !S.doc || d.at !== S.doc.at) { S.doc = d; render(); }
   }
