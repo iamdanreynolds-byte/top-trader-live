@@ -1,7 +1,6 @@
 /* Core wallets tab, FOMO-style. Terminal palette from theme.css: bg #07090C, up #00FF9C, down #FF6A00, accent #FFD60A (freshness flag only). */
-.cw-mount{display:grid;gap:16px;max-width:1080px;margin:0 auto}
-.ttl-page-head{max-width:1080px;margin-left:auto;margin-right:auto}
-.cw-foot{max-width:1080px;margin:24px auto 0;color:var(--muted);font:500 12px/1.6 var(--sans)}
+.cw-mount{display:grid;gap:16px}
+.cw-foot{margin:24px 0 0;color:var(--muted);font:500 12px/1.6 var(--sans)}
 .cw-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
 .cw-big{font:700 40px/1.05 var(--mono);letter-spacing:-.03em}
 .cw-ret{display:block;margin-top:8px;font:600 16px var(--mono)}

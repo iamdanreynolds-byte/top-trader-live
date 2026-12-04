@@ -228,3 +228,11 @@ h1,.kicker,.intro p,.take-h,.state-h{min-width:0;max-width:100%;overflow-wrap:an
 
 .tabs{flex-wrap:wrap;max-width:100%;min-width:0}.tabs button{flex:0 1 auto}
 .scroll{max-width:100%;min-width:0}
+/* shared page column with the top bar */
+.top-in,main,.foot{max-width:var(--max);margin-left:auto;margin-right:auto;box-sizing:border-box;width:100%;padding-left:16px;padding-right:16px}
+.brand{flex:0 0 auto}
+@media(max-width:1200px){
+  .hide-s,.v4-hide-s{display:none}
+  .top-in{gap:10px}
+  .nav a{padding:8px 8px}
+}
