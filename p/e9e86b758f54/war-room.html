@@ -242,7 +242,7 @@ async function getTape(){const rs=await Promise.allSettled(LIVE.map(b=>fetch(b+"
 function lane(age,T){if(age==null)return"unavail";return age<=T+60e3?"fresh":age<=2*T+60e3?"delayed":"stale"}
 const LBL={fresh:"Fresh",delayed:"Delayed",stale:"Stale",unavail:"Unavailable"};
 function renderHealth(){const n=Date.now(),t=S.tape,cv=t&&t.coverage;
-  const rows=[["TAPE",t?n-t.publishedAt:null,10*60e3],["CALLS",S.desk?n-S.desk.asOf:null,20*60e3],["COMPASS",S.ins&&S.ins.compass?n-S.ins.compass.asOf:null,20*60e3]];
+  const rows=[["TAPE",t?n-t.publishedAt:null,11*60e3],["CALLS",S.desk?n-S.desk.asOf:null,20*60e3],["COMPASS",S.ins&&S.ins.compass?n-S.ins.compass.asOf:null,20*60e3]];
   let h=rows.map(([k,a,T])=>{const st=S.err[k]&&a==null?"unavail":lane(a,T);return`<span class="chip ${st}" title="${LBL[st]}"><i></i>${k} <b>${a==null?"—":ago(n-a)}</b>${st==="fresh"?"":" · "+LBL[st]}</span>`}).join("");
   if(cv){const p=cv.ok<cv.of;h+=`<span class="chip ${p?"delayed":""}"><i></i>CORE <b>${cv.ok}/${cv.of}</b>${p?" · Partial":""}</span>`}
   $("#health").innerHTML=h;const worst=rows.map(([k,a,T])=>lane(a,T));
