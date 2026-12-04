@@ -16,7 +16,13 @@ body.v4-legacy{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}@medi
 .v4-hide-s{display:inline}
 @media(max-width:600px){.v4-follow.fx{padding:7px 9px}.v4-hide-s{display:none}}
 @media(min-width:900px){.v4-nav{display:flex}.v4-ctas{margin-left:8px}.v4-bnav{display:none!important}}
-.v4-bnav{position:fixed;bottom:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:repeat(6,1fr);background:rgba(10,13,17,.96);border-top:1px solid #1E252E;padding-bottom:env(safe-area-inset-bottom,0);font:400 15px/1.55 "Inter",system-ui,sans-serif}
-.v4-bnav a{text-align:center;padding:14px 2px;border-radius:0;font-size:12px;min-height:52px}
+.v4-bnav{position:fixed;bottom:0;left:0;right:0;z-index:60;display:grid;grid-template-columns:repeat(7,1fr);background:rgba(10,13,17,.96);border-top:1px solid #1E252E;padding-bottom:env(safe-area-inset-bottom,0);font:400 15px/1.55 "Inter",system-ui,sans-serif}
+.v4-bnav a{text-align:center;padding:14px 2px;border-radius:0;font-size:11px;min-height:52px}
 .v4-bnav a[aria-current]{color:#F8FBFF;box-shadow:inset 0 2px 0 #F8FBFF}
 @media(max-width:380px){.v4-brand{font-size:14px}}
+
+/* Watchfloor nav: small live dot */
+.v4-nav .wf-link,.v4-bnav .wf-link,.wf-link{display:inline-flex;align-items:center;gap:6px}
+.wf-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#00FF9C;box-shadow:0 0 7px #00FF9C;flex:none}
+@media (prefers-reduced-motion:no-preference){.wf-dot{animation:wf-pulse 1.6s ease-out infinite}}
+@keyframes wf-pulse{0%,100%{opacity:1}50%{opacity:.45}}

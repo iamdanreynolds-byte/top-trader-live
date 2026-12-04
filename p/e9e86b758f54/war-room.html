@@ -31,6 +31,10 @@ a{color:inherit}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.14em;font-size:12px;white-space:nowrap}
 .brand img{width:24px;height:24px;border-radius:6px}
 .brand b{color:var(--ac)}
+.desk-links{display:flex;gap:6px;align-items:center}
+.desk-links a{color:var(--mut);text-decoration:none;font:600 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line2);border-radius:9px;padding:6px 10px;white-space:nowrap;transition:transform .15s var(--spring),border-color .2s,color .2s,background .2s}
+.desk-links a:hover{color:var(--txt);border-color:var(--ac);background:var(--card2);transform:translateY(-1px)}
+
 .hb{position:relative;width:10px;height:10px;border-radius:50%;background:var(--up);box-shadow:0 0 10px var(--up)}
 .hb::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--up);animation:ripple 1.6s var(--ease) infinite}
 .hb.stale{background:var(--ac);box-shadow:0 0 10px var(--ac)}.hb.stale::after{border-color:var(--ac)}
@@ -182,6 +186,7 @@ a{color:inherit}
 <div class="app">
   <header class="top">
     <div class="brand"><img src="logo-mark.png" alt=""><span>WSA <b>WATCHFLOOR</b></span><span class="hb" id="hb" title="Feed heartbeat"></span></div>
+    <nav class="desk-links" aria-label="Back to the desk"><a href="index.html">← Desk</a><a href="t/core.html">Core</a></nav>
     <div class="clock" id="clock">--:--:--<small>UK</small></div>
     <div class="health" id="health"></div>
     <button class="btn" id="arm" title="Sound + toast on Open / Close / Flip, max one per 30s">🔈 Arm pings</button>

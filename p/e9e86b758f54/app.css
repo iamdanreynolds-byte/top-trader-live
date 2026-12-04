@@ -170,7 +170,7 @@ body.is-stale .lv-n{color:var(--muted)!important}
 .ctas{display:flex;gap:8px;align-items:center;margin-left:auto}.follow.fx{background:transparent;color:var(--fg,#F8FBFF);border:1px solid rgba(248,251,255,.35)}
 @media (max-width:600px){.follow.fx{padding:7px 9px}}
 .ctas .follow{margin-left:0}@media(min-width:900px){.ctas{margin-left:8px}}
-.bnav{grid-template-columns:repeat(6,1fr)}.bnav a{padding:14px 2px;font-size:12px}.nav a{padding:8px 11px}
+.bnav{grid-template-columns:repeat(7,1fr)}.bnav a{padding:14px 2px;font-size:11px}.nav a{padding:8px 10px}
 /* v4b compass grid; v4c home is always 2 columns (2/2/2/2… then Telegram) */
 .cmp-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px}
 .dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -206,3 +206,9 @@ body.is-stale .lv-n{color:var(--muted)!important}
 .state-g{grid-template-columns:1.3fr 1fr}@media(max-width:560px){.state-g{grid-template-columns:1fr 1fr}.state-g>div:first-child{grid-column:auto}}
 .g2c .lbl{font-size:14px;white-space:nowrap}
 @media(max-width:700px){#stats>.card:nth-child(3){grid-column:1/-1}}
+
+/* Watchfloor nav: small live dot */
+.wf-link{display:inline-flex;align-items:center;gap:6px}
+.wf-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#00FF9C;box-shadow:0 0 7px #00FF9C;flex:none}
+@media (prefers-reduced-motion:no-preference){.wf-dot{animation:wf-pulse 1.6s ease-out infinite}}
+@keyframes wf-pulse{0%,100%{opacity:1}50%{opacity:.45}}

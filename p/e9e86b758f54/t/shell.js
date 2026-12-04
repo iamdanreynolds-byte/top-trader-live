@@ -9,6 +9,7 @@
     { id: "leaderboard", href: "leaderboard.html", label: "Leaders", short: "Leaders", icon: "leaderboard" },
     { id: "whales", href: "../whales.html", label: "Whales", icon: "map" },
     { id: "insights", href: "../insights.html", label: "Insights", icon: "bot" },
+    { id: "war-room", href: "../war-room.html", label: "Watchfloor", short: "Floor", icon: "watch" },
   ];
   /* Set to the public Telegram channel invite or username link when Renny has one (the channel is private today).
      While empty the footer shows no Telegram link rather than a dead one. */
@@ -25,6 +26,7 @@
     map: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M4 12h16M4 17h6"/><path d="M16 5v4M19 15v4"/></svg>',
     bot: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="2.5"/><path d="M12 8V5M9 13h.01M15 13h.01M9.5 16h5"/></svg>',
     learn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 9l8 4 8-4-8-4z"/><path d="M6 11.5v4.2c0 .5 2.7 2.3 6 2.3s6-1.8 6-2.3v-4.2"/></svg>',
+    watch: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="7" fill="none"/></svg>',
   };
 
   const page = document.documentElement.dataset.page || "home";
