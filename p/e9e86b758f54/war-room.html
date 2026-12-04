@@ -89,7 +89,7 @@ a{color:inherit}
 .colh .ct{margin-left:auto;color:var(--mut);font:500 11px var(--mono)}
 .scroll{overflow:auto;min-height:0;flex:1;padding:8px;scrollbar-width:thin;scrollbar-color:#222 transparent}
 /* wallet cards */
-.w{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;position:relative;transition:transform .25s var(--ease),border-color .3s,box-shadow .3s;opacity:0;animation:rise .5s var(--ease) forwards}
+.w{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;position:relative;transition:transform .25s var(--ease),border-color .3s,box-shadow .3s,background .3s;opacity:1;animation:rise .5s var(--ease) both}
 .w:hover{transform:translateY(-2px);border-color:var(--line2)}
 .w .nm{display:flex;align-items:center;gap:6px;font-weight:600}
 .w .tier{font:600 9px var(--sans);letter-spacing:.1em;color:var(--ac);border:1px solid rgba(255,214,10,.35);border-radius:5px;padding:1px 4px}.w .caller,.caller{font:600 8px var(--sans);letter-spacing:.06em;color:var(--up);border:1px solid rgba(0,255,156,.4);border-radius:5px;padding:1px 5px;white-space:nowrap}
@@ -101,8 +101,12 @@ a{color:inherit}
 .pill{font:500 10px var(--mono);border-radius:6px;padding:2px 5px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .pill.L{color:var(--up);border-color:rgba(0,255,156,.25)}.pill.S{color:var(--dn);border-color:rgba(255,106,0,.25)}
 .w.glow{opacity:1;animation:wglow 2.4s var(--ease) 3}
+.w.ready:not(.glow){animation:none;opacity:1;transform:none}
 .w.hot::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--ac);box-shadow:0 0 10px var(--ac)}
-.w.sel{border-color:var(--ac)}
+.w.sel{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac),0 0 18px rgba(255,214,10,.2);background:linear-gradient(180deg,rgba(255,214,10,.08),var(--card2))}
+.w-open{margin-left:4px;font:700 11px var(--sans);color:var(--mut);background:transparent;border:1px solid var(--line2);border-radius:6px;padding:0 5px;height:18px;line-height:16px;cursor:pointer;transition:border-color .2s,color .2s}
+.w-open:hover{color:var(--txt);border-color:var(--ac)}
+.w .nm .st{margin-left:auto}
 @keyframes wglow{0%,100%{box-shadow:0 0 0 rgba(255,214,10,0)}35%{box-shadow:0 0 22px rgba(255,214,10,.45),0 0 0 1px var(--ac) inset}}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* tape */
@@ -178,6 +182,18 @@ a{color:inherit}
 @keyframes tin{from{opacity:0;transform:translateX(40px) scale(.9)}}@keyframes tout{to{opacity:0;transform:translateX(40px)}}
 @media (max-width:1500px){.cols{grid-template-columns:230px 1fr 350px}.strip{grid-template-columns:330px minmax(0,1fr) 260px}.dial{width:96px}.dialtxt .big{font-size:15px}.dialtxt .sub{font-size:10px}}
 @media (max-width:1100px){html,body{overflow:auto}.app{height:auto}.cols,.strip{grid-template-columns:1fr}.scroll{max-height:70vh}.health{margin-left:0}.top{flex-wrap:wrap}.zsum{grid-template-columns:repeat(3,1fr)}}
+.music{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.music-btn{display:inline-flex;align-items:center;gap:7px;min-height:32px}
+.music-btn .eq{display:inline-flex;align-items:flex-end;gap:2px;height:12px;width:14px}
+.music-btn .eq i{display:block;width:2px;height:3px;border-radius:1px;background:currentColor;transform-origin:bottom center}
+.music-btn.on{border-color:var(--ac);color:var(--txt)}
+.music-btn.on .eq i{background:var(--ac);animation:eq .72s ease-in-out infinite alternate}
+.music-btn.on .eq i:nth-child(2){animation-duration:.54s;animation-delay:.08s}
+.music-btn.on .eq i:nth-child(3){animation-duration:.86s;animation-delay:.14s}
+.music-btn.on .eq i:nth-child(4){animation-duration:.6s;animation-delay:.03s}
+@keyframes eq{from{height:3px}to{height:12px}}
+#musicVol{width:72px;height:24px;margin:0;padding:0;accent-color:var(--ac);cursor:pointer;background:transparent}
+@media (max-width:1100px){.music-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}#musicVol{width:56px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.bg,.scan{animation:none!important}.draw{stroke-dashoffset:0}}
 </style>
 </head>
@@ -191,6 +207,17 @@ a{color:inherit}
     <div class="health" id="health"></div>
     <button class="btn" id="arm" title="Sound + toast on Open / Close / Flip, max one per 30s">🔈 Arm pings</button>
     <button class="btn ghost" id="test" title="Play a test ping">Test</button>
+    <div class="music" id="music">
+      <button type="button" class="btn music-btn" id="musicBtn" aria-pressed="false" title="Dark lofi floor ambience, loops while on">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="music-lbl">Lo-fi</span>
+      </button>
+      <input type="range" id="musicVol" min="0" max="100" value="35" step="1" aria-label="Music volume">
+      <audio id="musicEl" preload="none" loop playsinline>
+        <source src="watchfloor-lofi.ogg" type="audio/ogg">
+        <source src="watchfloor-lofi.mp3" type="audio/mpeg">
+      </audio>
+    </div>
     <div class="pbar" id="pbar"></div>
   </header>
   <section class="strip">
@@ -287,14 +314,21 @@ function renderRail(){const t=S.tape;if(!t){$("#rail").innerHTML='<div class="em
   $("#coreCt").textContent=`${t.coverage.ok}/${t.coverage.of} covered`;const rail=$("#rail"),first=!rail.children.length||rail.querySelector(".empty");
   if(first)rail.innerHTML=t.wallets.map((w,i)=>`<div class="w" data-w="${esc(w.name)}" style="animation-delay:${i*80}ms"></div>`).join("");
   t.wallets.forEach(w=>{const el=rail.querySelector(`.w[data-w="${CSS.escape(w.name)}"]`);if(!el)return;const L=w.last,moved=L&&S.lastIds[w.name]&&S.lastIds[w.name]!==L.id,recent=L&&Date.now()-L.t1<15*60e3;
-    if(!el.firstChild)el.innerHTML=`<div class="nm">${esc(w.name)}${w.tier?`<span class="tier">${esc(w.tier)}</span>`:""}${w.caller?`<span class="caller" title="Live caller">LIVE CALLER</span>`:""}<span class="st"></span></div><div class="gross num"><span class="g">$0</span><small class="np"></small></div><div class="pp"></div><div class="last"></div>`;
+    if(!el.firstChild)el.innerHTML=`<div class="nm">${esc(w.name)}${w.tier?`<span class="tier">${esc(w.tier)}</span>`:""}${w.caller?`<span class="caller" title="Live caller">LIVE CALLER</span>`:""}<button type="button" class="w-open" title="Open ${esc(w.name)} detail" aria-label="Open ${esc(w.name)} detail">↗</button><span class="st"></span></div><div class="gross num"><span class="g">$0</span><small class="np"></small></div><div class="pp"></div><div class="last"></div>`;
+    if(!el._riseHook){el._riseHook=1;el.addEventListener("animationend",ev=>{if(ev.target===el&&ev.animationName==="rise")el.classList.add("ready")});
+      if(RM)el.classList.add("ready");}
     el.querySelector(".st").className="st"+(w.status==="ok"?"":w.status==="capped"?" c":" e");el.querySelector(".st").title="Coverage: "+w.status;
     tween(el.querySelector(".g"),w.gross,usd,1100);el.querySelector(".np").textContent=`${w.nPos} pos`;
     el.querySelector(".pp").innerHTML=w.top.slice(0,3).map(p=>`<span class="pill ${sc(p.side)}">${p.side==="LONG"?"▲":"▼"} ${esc(cn(p.coin))} ${usd(p.usd)}</span>`).join("");
     el.querySelector(".last").innerHTML=L?`<span class="act ${L.act}" style="padding:1px 4px">${L.act}</span><span class="sd ${sc(L.side)}">${esc(cn(L.coin))}</span><span class="num">${usd(L.usd)}</span><span class="ago" data-ago="${L.t1}">${ago(L.t1)}</span>`:`<span>No fills in ${t.windowH}h window · quiet</span>`;
     el.classList.toggle("hot",!!recent);el.classList.toggle("sel",S.fW===w.name);
-    if(moved){el.classList.remove("glow");void el.offsetWidth;el.classList.add("glow")}if(L)S.lastIds[w.name]=L.id})}
-$("#rail").onclick=e=>{const el=e.target.closest(".w");if(!el)return;const w=S.tape.wallets.find(x=>x.name===el.dataset.w);if(w)zoomWallet(w,el)};
+    if(moved){el.classList.remove("glow");void el.offsetWidth;el.classList.add("glow")}if(L)S.lastIds[w.name]=L.id});
+  if(first)setTimeout(()=>rail.querySelectorAll(".w").forEach(el=>el.classList.add("ready")),80*t.wallets.length+700);}
+function selectWallet(name){S.fW=S.fW===name?"":name;renderFilters();renderTape(true);renderRail();
+  const tape=$("#tape");if(tape)tape.scrollTo({top:0,behavior:RM?"auto":"smooth"})}
+$("#rail").onclick=e=>{const el=e.target.closest(".w");if(!el||!S.tape)return;const w=S.tape.wallets.find(x=>x.name===el.dataset.w);if(!w)return;
+  if(e.target.closest(".w-open")){zoomWallet(w,el);return}selectWallet(w.name)};
+
 /* ---------- tape ---------- */
 const ICON={OPEN:"▲",ADD:"＋",TRIM:"−",CLOSE:"✕",FLIP:"⇄"};
 function evLabel(e){return e.act==="FLIP"?`FLIP ${e.from} → ${e.side}`:`${e.act} ${e.side}`}
@@ -346,15 +380,14 @@ function renderCalls(){const d=S.desk,el=$("#calls");if(!d){el.innerHTML='<div c
 /* ---------- zoom (FLIP) ---------- */
 let zoomFrom=null;
 function openZoom(html,src){const z=$("#zoom"),p=$("#zpanel");p.innerHTML=`<button class="btn ghost x" id="zx">✕ Back</button>`+html;p.style.display="block";z.classList.add("open");
-  zoomFrom=src;const a=src.getBoundingClientRect(),b=p.getBoundingClientRect();
-  if(!RM&&p.animate){p.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:.2,borderRadius:"10px"},{transform:"none",opacity:1,borderRadius:"16px"}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"});
-    src.animate([{opacity:1},{opacity:0}],{duration:250,fill:"forwards"})}
+  zoomFrom=src;if(src){const a=src.getBoundingClientRect(),b=p.getBoundingClientRect();
+    if(!RM&&p.animate)p.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:.2,borderRadius:"10px"},{transform:"none",opacity:1,borderRadius:"16px"}],{duration:520,easing:"cubic-bezier(.22,1,.36,1)"})}
   $("#zx").onclick=closeZoom}
 function closeZoom(){const z=$("#zoom"),p=$("#zpanel");if(p.style.display==="none")return;const src=zoomFrom&&document.contains(zoomFrom)?zoomFrom:null;
-  const done=()=>{p.style.display="none";p.innerHTML="";if(src)src.getAnimations().forEach(a=>a.cancel())};z.classList.remove("open");
+  const done=()=>{p.style.display="none";p.innerHTML="";zoomFrom=null};z.classList.remove("open");
   if(!RM&&src&&p.animate){const a=src.getBoundingClientRect(),b=p.getBoundingClientRect();
-    p.animate([{transform:"none",opacity:1},{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:0}],{duration:420,easing:"cubic-bezier(.4,0,.2,1)"}).onfinish=done;
-    src.getAnimations().forEach(x=>x.cancel());src.animate([{opacity:0},{opacity:1}],{duration:420})}else done()}
+    p.animate([{transform:"none",opacity:1},{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`,opacity:0}],{duration:420,easing:"cubic-bezier(.4,0,.2,1)"}).onfinish=done}
+  else done()}
 $("#scrim").onclick=closeZoom;addEventListener("keydown",e=>{if(e.key==="Escape")closeZoom()});
 function chartSVG(coin,opts){const cs=(S.tape&&S.tape.candles15m&&S.tape.candles15m[coin])||[];const mk=S.tape&&S.tape.marks[coin];
   const pts=cs.slice();if(mk&&pts.length)pts.push([S.tape.marksAt,mk]);if(pts.length<3)return`<div class="empty">No price history for ${esc(cn(coin))} in this feed.</div>`;
@@ -425,6 +458,25 @@ if(DEMO){const W=["DEMO-A","DEMO-B"],C=["BTC","ETH","SOL","HYPE"],A=["OPEN","ADD
     const e={id:"demo-"+t,w:W[t%2],coin:c,act:a,side:Math.random()>.5?"LONG":"SHORT",from:"LONG",t0:t-n*4000,t1:t,n,usd:fills.reduce((s,f)=>s+f.usd,0),expo:Math.round((Math.random()-.4)*400000),vwap:p,pre:1,post:2,fills,more:0,demo:1};
     if(e.act==="FLIP")e.from=e.side==="LONG"?"SHORT":"LONG";S.demoEv.unshift(e);renderTape(false);handleNew([e]);
     const card=document.querySelector(".w");if(card){card.classList.remove("glow");void card.offsetWidth;card.classList.add("glow")}},7000)}
+/* ---------- floor ambience ---------- */
+const MUSIC={on:false,vol:Math.min(1,Math.max(0,parseFloat(localStorage.getItem("wf_music_vol")||"0.35")||0.35)),ctx:null,buf:null,src:null,gain:null,want:localStorage.getItem("wf_music")==="1",loading:null};
+function musicUI(){const b=$("#musicBtn");if(!b)return;b.classList.toggle("on",MUSIC.on);b.setAttribute("aria-pressed",MUSIC.on?"true":"false");const l=b.querySelector(".music-lbl");if(l)l.textContent=MUSIC.on?"On":"Lo-fi"}
+function trimLoop(buf){const ch=buf.getChannelData(0),sr=buf.sampleRate,thr=8e-4;let a=0,b=ch.length-1;while(a<b&&Math.abs(ch[a])<thr)a++;while(b>a&&Math.abs(ch[b])<thr)b--;a=Math.max(0,a-16);b=Math.min(ch.length-1,b+16);const n=b-a+1;if(n<sr*8||n>=ch.length)return buf;const out=MUSIC.ctx.createBuffer(buf.numberOfChannels,n,sr);for(let c=0;c<buf.numberOfChannels;c++)out.getChannelData(c).set(buf.getChannelData(c).subarray(a,b+1));return out}
+function musicLoad(){if(MUSIC.buf)return Promise.resolve(MUSIC.buf);if(MUSIC.loading)return MUSIC.loading;MUSIC.ctx=MUSIC.ctx||new (window.AudioContext||window.webkitAudioContext)();
+  MUSIC.loading=(async()=>{let last;for(const u of ["watchfloor-lofi.ogg","watchfloor-lofi.mp3"]){try{const r=await fetch(u);if(!r.ok){last=r.status;continue}MUSIC.buf=trimLoop(await MUSIC.ctx.decodeAudioData(await r.arrayBuffer()));return MUSIC.buf}catch(e){last=e}}throw last||new Error("music missing")})();
+  return MUSIC.loading}
+function musicKill(){try{if(MUSIC.src)MUSIC.src.stop()}catch(e){}MUSIC.src=null}
+async function musicStart(){await musicLoad();if(MUSIC.ctx.state==="suspended")await MUSIC.ctx.resume();musicKill();
+  const src=MUSIC.ctx.createBufferSource();src.buffer=MUSIC.buf;src.loop=true;src.loopStart=0;src.loopEnd=MUSIC.buf.duration;
+  const g=MUSIC.ctx.createGain();g.gain.value=MUSIC.vol;src.connect(g).connect(MUSIC.ctx.destination);src.start();
+  MUSIC.src=src;MUSIC.gain=g;MUSIC.on=true;localStorage.setItem("wf_music","1");musicUI()}
+function musicStop(){musicKill();MUSIC.on=false;localStorage.setItem("wf_music","0");musicUI()}
+function musicToggle(){if(MUSIC.on)musicStop();else musicStart().catch(()=>{toast("MUSIC","Could not load floor ambience.")})}
+$("#musicBtn").onclick=()=>musicToggle();
+$("#musicVol").value=String(Math.round(MUSIC.vol*100));
+$("#musicVol").addEventListener("input",e=>{MUSIC.vol=Math.max(0,Math.min(1,(+e.target.value||0)/100));localStorage.setItem("wf_music_vol",String(MUSIC.vol));if(MUSIC.gain&&MUSIC.ctx)MUSIC.gain.gain.setTargetAtTime(MUSIC.vol,MUSIC.ctx.currentTime,.04)});
+if(MUSIC.want){const resume=e=>{if(e.target.closest("#musicBtn,#musicVol"))return;musicStart().catch(()=>{})};document.addEventListener("pointerdown",resume,{once:true,capture:true})}
+musicUI();
 setArm();poll().catch(()=>{}).finally(schedule);
 })();
 </script>
