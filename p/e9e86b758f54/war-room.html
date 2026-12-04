@@ -53,7 +53,7 @@ a{color:inherit}
 .pbar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:linear-gradient(90deg,var(--ac),var(--up));transform-origin:left;transform:scaleX(0)}
 .pbar.run{animation:pfill linear forwards}@keyframes pfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 /* compass strip */
-.strip{display:grid;grid-template-columns:260px 1fr 360px;gap:10px}
+.strip{display:grid;grid-template-columns:300px 1fr 360px;gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);position:relative;overflow:hidden}
 .card h3{margin:0;font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
 .dialc{padding:10px 12px;display:flex;gap:12px;align-items:center}
@@ -172,7 +172,7 @@ a{color:inherit}
 .toast.out{animation:tout .4s var(--ease) forwards}
 .toast .h{font:700 10px var(--sans);letter-spacing:.12em;color:var(--ac)}
 @keyframes tin{from{opacity:0;transform:translateX(40px) scale(.9)}}@keyframes tout{to{opacity:0;transform:translateX(40px)}}
-@media (max-width:1500px){.cols{grid-template-columns:230px 1fr 350px}.strip{grid-template-columns:240px 1fr 300px}}
+@media (max-width:1500px){.cols{grid-template-columns:230px 1fr 350px}.strip{grid-template-columns:280px 1fr 300px}}
 @media (max-width:1100px){html,body{overflow:auto}.app{height:auto}.cols,.strip{grid-template-columns:1fr}.scroll{max-height:70vh}.health{margin-left:0}.top{flex-wrap:wrap}.zsum{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.bg,.scan{animation:none!important}.draw{stroke-dashoffset:0}}
 </style>
