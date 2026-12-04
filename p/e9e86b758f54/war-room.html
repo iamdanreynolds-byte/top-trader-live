@@ -56,13 +56,13 @@ a{color:inherit}
 .strip{display:grid;grid-template-columns:300px 1fr 360px;gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);position:relative;overflow:hidden}
 .card h3{margin:0;font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.dialc{padding:10px 12px;display:flex;gap:12px;align-items:center}
+.dialc{padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:nowrap}
 .dial{width:112px;flex:none}
 .dial .arcL{stroke:var(--up)}.dial .arcS{stroke:var(--dn)}
 .needle{transform-origin:70px 70px;transition:transform 1.6s var(--spring)}
 .needle-wob{transform-origin:70px 70px;animation:wob 4s ease-in-out infinite}
 @keyframes wob{50%{transform:rotate(.8deg)}}
-.dialtxt{min-width:0}.dialtxt .big{font:600 16px var(--mono);white-space:nowrap}.dialtxt .sub{color:var(--mut);font-size:11px}
+.dialtxt{min-width:0;flex:1}.dialtxt .big{font:600 16px var(--mono);white-space:nowrap}.dialtxt .sub{color:var(--mut);font-size:11px;line-height:1.3}
 .sel{background:var(--card2);color:var(--txt);border:1px solid var(--line2);border-radius:8px;font:500 11px var(--sans);padding:3px 6px;margin-top:6px}
 .chips{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .chiprow{display:flex;gap:8px;flex-wrap:wrap}
@@ -88,7 +88,7 @@ a{color:inherit}
 .w{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;position:relative;transition:transform .25s var(--ease),border-color .3s,box-shadow .3s;opacity:0;animation:rise .5s var(--ease) forwards}
 .w:hover{transform:translateY(-2px);border-color:var(--line2)}
 .w .nm{display:flex;align-items:center;gap:6px;font-weight:600}
-.w .tier{font:600 9px var(--sans);letter-spacing:.1em;color:var(--ac);border:1px solid rgba(255,214,10,.35);border-radius:5px;padding:1px 4px}
+.w .tier{font:600 9px var(--sans);letter-spacing:.1em;color:var(--ac);border:1px solid rgba(255,214,10,.35);border-radius:5px;padding:1px 4px}.w .caller,.caller{font:600 8px var(--sans);letter-spacing:.06em;color:var(--up);border:1px solid rgba(0,255,156,.4);border-radius:5px;padding:1px 5px;white-space:nowrap}
 .w .st{width:6px;height:6px;border-radius:50%;background:var(--up);margin-left:auto}.w .st.e{background:var(--red)}.w .st.c{background:var(--ac)}
 .w .gross{font:600 15px var(--mono);margin-top:2px}.w .gross small{font:400 10px var(--sans);color:var(--mut);margin-left:4px}
 .w .last{font-size:11px;color:var(--mut);margin-top:4px;display:flex;gap:6px;align-items:center}
@@ -172,7 +172,7 @@ a{color:inherit}
 .toast.out{animation:tout .4s var(--ease) forwards}
 .toast .h{font:700 10px var(--sans);letter-spacing:.12em;color:var(--ac)}
 @keyframes tin{from{opacity:0;transform:translateX(40px) scale(.9)}}@keyframes tout{to{opacity:0;transform:translateX(40px)}}
-@media (max-width:1500px){.cols{grid-template-columns:230px 1fr 350px}.strip{grid-template-columns:280px 1fr 300px}}
+@media (max-width:1500px){.cols{grid-template-columns:230px 1fr 350px}.strip{grid-template-columns:330px minmax(0,1fr) 260px}.dial{width:96px}.dialtxt .big{font-size:15px}.dialtxt .sub{font-size:10px}}
 @media (max-width:1100px){html,body{overflow:auto}.app{height:auto}.cols,.strip{grid-template-columns:1fr}.scroll{max-height:70vh}.health{margin-left:0}.top{flex-wrap:wrap}.zsum{grid-template-columns:repeat(3,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.bg,.scan{animation:none!important}.draw{stroke-dashoffset:0}}
 </style>
@@ -282,7 +282,7 @@ function renderRail(){const t=S.tape;if(!t){$("#rail").innerHTML='<div class="em
   $("#coreCt").textContent=`${t.coverage.ok}/${t.coverage.of} covered`;const rail=$("#rail"),first=!rail.children.length||rail.querySelector(".empty");
   if(first)rail.innerHTML=t.wallets.map((w,i)=>`<div class="w" data-w="${esc(w.name)}" style="animation-delay:${i*80}ms"></div>`).join("");
   t.wallets.forEach(w=>{const el=rail.querySelector(`.w[data-w="${CSS.escape(w.name)}"]`);if(!el)return;const L=w.last,moved=L&&S.lastIds[w.name]&&S.lastIds[w.name]!==L.id,recent=L&&Date.now()-L.t1<15*60e3;
-    if(!el.firstChild)el.innerHTML=`<div class="nm">${esc(w.name)}${w.tier?`<span class="tier">${esc(w.tier)}</span>`:""}<span class="st"></span></div><div class="gross num"><span class="g">$0</span><small class="np"></small></div><div class="pp"></div><div class="last"></div>`;
+    if(!el.firstChild)el.innerHTML=`<div class="nm">${esc(w.name)}${w.tier?`<span class="tier">${esc(w.tier)}</span>`:""}${w.caller?`<span class="caller" title="Live caller">LIVE CALLER</span>`:""}<span class="st"></span></div><div class="gross num"><span class="g">$0</span><small class="np"></small></div><div class="pp"></div><div class="last"></div>`;
     el.querySelector(".st").className="st"+(w.status==="ok"?"":w.status==="capped"?" c":" e");el.querySelector(".st").title="Coverage: "+w.status;
     tween(el.querySelector(".g"),w.gross,usd,1100);el.querySelector(".np").textContent=`${w.nPos} pos`;
     el.querySelector(".pp").innerHTML=w.top.slice(0,3).map(p=>`<span class="pill ${sc(p.side)}">${p.side==="LONG"?"▲":"▼"} ${esc(cn(p.coin))} ${usd(p.usd)}</span>`).join("");
@@ -379,7 +379,7 @@ function zoomEvent(e,src){const mk=S.tape.marks[e.coin],dr=mk&&e.vwap?(mk-e.vwap
 function zoomWallet(w,src){const evs=(S.tape.events||[]).filter(e=>e.w===w.name).slice(0,25);
   const sum=[["Gross exposure",usd(w.gross)],["Open positions",w.nPos],["Fills 24h",w.fills24h],["Coverage",w.status==="ok"?"Complete":w.status],["Covered through",w.coveredThrough?tUK(w.coveredThrough):"–"],["Last move",w.last?ago(w.last.t1)+" ago":"none in window"]];
   const top=w.top[0];
-  openZoom(`<div class="zh"><span class="t">${esc(w.name)}</span>${w.tier?`<span class="tier" style="font:600 10px Inter;color:var(--ac);border:1px solid rgba(255,214,10,.35);border-radius:5px;padding:2px 5px">${esc(w.tier)}</span>`:""}
+  openZoom(`<div class="zh"><span class="t">${esc(w.name)}</span>${w.tier?`<span class="tier" style="font:600 10px Inter;color:var(--ac);border:1px solid rgba(255,214,10,.35);border-radius:5px;padding:2px 5px">${esc(w.tier)}</span>`:""}${w.caller?`<span class="caller">LIVE CALLER</span>`:""}
    <div class="zbadges">${w.top.map((p,i)=>`<span class="bchip" style="animation-delay:${200+i*80}ms"><b>${esc(cn(p.coin))}</b><span class="ar">→</span><span class="sd ${sc(p.side)}">${p.side} ✓</span><span class="num">${usd(p.usd)}</span></span>`).join("")}</div></div>
    <div class="zsum">${sum.map((x,i)=>`<div style="animation-delay:${80+i*60}ms">${x[0]}<b>${x[1]}</b></div>`).join("")}</div>
    ${top?`<div class="zchart"><div style="color:var(--mut);font-size:11px;margin-bottom:4px">${esc(cn(top.coin))} · largest position · entry vs price</div>${chartSVG(top.coin,{levels:[{v:top.entry,c:"#FFD60A",label:`${top.side} entry${top.lev?" · "+top.lev+"x":""}`}],marks:evs.filter(e=>e.coin===top.coin).map(e=>({t:e.t1,v:e.vwap,buy:e.post>e.pre,label:e.act}))})}</div>`:""}
