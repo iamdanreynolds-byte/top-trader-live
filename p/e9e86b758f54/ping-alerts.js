@@ -1,6 +1,7 @@
 /* WSA Trading Desk — shared event alerts (5 Dec 2026).
-   On every page: toast + bell + optional sound + browser Notification when a new
-   Core-tape ping (OPEN / ADD / CLOSE / FLIP) or a new / resolved Desk call arrives.
+   On every page: toast + bell + optional sound + browser Notification for meaningful
+   events only (desk calls always; whale tape if notional >= MIN_WHALE_USD, and for
+   add/trim also >= MIN_ADD_TRIM_FRAC of the existing position when known).
    Does not toast events already seen (localStorage). Never reads or renders
    Renny's private book, P&L or wallets. Does not touch Telegram or call logic. */
 (function () {
@@ -21,10 +22,15 @@
   var INBOX_N = 10;
   var FRESH_MS = 2 * 3600 * 1000;
   var PRIVATE = /renny_private|\brenny\b|personal[_\s-]?wallet/i;
-  var TAPE_ACTS = { OPEN: 1, ADD: 1, CLOSE: 1, FLIP: 1 };
+  var TAPE_ACTS = { OPEN: 1, ADD: 1, TRIM: 1, CLOSE: 1, FLIP: 1 };
+  /* Toasts, bell badge and OS notifications only. Smaller tape events stay on the Watchfloor / feeds. */
+  var MIN_WHALE_USD = 25000;
+  var MIN_ADD_TRIM_FRAC = 0.25;
+  var DESK_KINDS = { posted: 1, closed: 1, hit: 1, stopped: 1, expired: 1 };
+  var USD_MULT = { K: 1e3, M: 1e6, B: 1e9 };
   var ICON = { OPEN: "▲", ADD: "＋", TRIM: "−", CLOSE: "✕", FLIP: "⇄", posted: "📣", closed: "■", hit: "✓", stopped: "✕" };
   var LAB = {
-    OPEN: "OPEN", ADD: "WHALE ADD", CLOSE: "CLOSE", FLIP: "FLIP",
+    OPEN: "OPEN", ADD: "WHALE ADD", TRIM: "WHALE TRIM", CLOSE: "CLOSE", FLIP: "FLIP",
     posted: "NEW CALL", closed: "CALL CLOSED", hit: "TARGET", stopped: "STOPPED"
   };
   var RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -42,6 +48,54 @@
       : a >= 1e6 ? s + "$" + (a / 1e6).toFixed(a >= 1e7 ? 1 : 2) + "M"
       : a >= 1e3 ? s + "$" + (a / 1e3).toFixed(a >= 1e5 ? 0 : 1) + "K"
       : s + "$" + a.toFixed(0);
+  }
+  /* Parse a notional from a number, or from text such as "$41 traded", "$1.2M", "$350k", "$60,000".
+     Ignores bare clock times like "20:46". */
+  function parseUsd(v) {
+    if (v == null || v === "") return null;
+    if (typeof v === "number") return isFinite(v) ? Math.abs(v) : null;
+    var s = String(v).replace(/,/g, "").replace(/−/g, "-").replace(/–/g, "-");
+    var traded = s.match(/\$\s*(-?[\d]+(?:\.\d+)?)\s*([KMB])?\s*traded/i);
+    if (traded) return Math.abs(parseFloat(traded[1])) * (USD_MULT[(traded[2] || "").toUpperCase()] || 1);
+    var best = null, m, re = /\$\s*(-?[\d]+(?:\.\d+)?)\s*([KMB])?\b/gi;
+    while ((m = re.exec(s))) {
+      var n = Math.abs(parseFloat(m[1])) * (USD_MULT[(m[2] || "").toUpperCase()] || 1);
+      if (best == null || n > best) best = n;
+    }
+    if (best != null) return best;
+    m = s.match(/\b(-?[\d]+(?:\.\d+)?)\s*([KMB])\b/i);
+    if (m) return Math.abs(parseFloat(m[1])) * (USD_MULT[m[2].toUpperCase()] || 1);
+    if (/^\s*-?[\d]+(?:\.\d+)?\s*$/.test(s)) return Math.abs(parseFloat(s));
+    return null;
+  }
+  function eventNotional(ev) {
+    if (!ev) return null;
+    var n = parseUsd(ev.usd);
+    if (n == null) n = parseUsd(ev.ntl);
+    if (n == null) n = parseUsd(ev.notional);
+    if (n == null) n = parseUsd(ev.summary || ev.text || "");
+    return n;
+  }
+  function positionFrac(e) {
+    if (!e) return null;
+    var prior = e.pre != null ? e.pre : e.before;
+    var after = e.post != null ? e.post : e.after;
+    prior = typeof prior === "number" ? prior : parseUsd(prior);
+    after = typeof after === "number" ? after : (after == null || after === "" ? null : Number(after));
+    if (prior == null || after == null || !isFinite(prior) || !isFinite(after) || Math.abs(prior) === 0) return null;
+    return Math.abs(after - prior) / Math.abs(prior);
+  }
+  function isAlertable(ev) {
+    if (!ev) return false;
+    if (DESK_KINDS[ev.kind]) return true;
+    var ntl = eventNotional(ev);
+    if (ntl == null || ntl < MIN_WHALE_USD) return false;
+    if (ev.kind === "ADD" || ev.kind === "TRIM") {
+      var f = ev.frac;
+      if (f == null) f = positionFrac(ev);
+      if (f != null && f < MIN_ADD_TRIM_FRAC) return false;
+    }
+    return ev.kind === "OPEN" || ev.kind === "FLIP" || ev.kind === "CLOSE" || ev.kind === "ADD" || ev.kind === "TRIM";
   }
   function isPrivate(o) {
     if (!o) return true;
@@ -119,7 +173,10 @@
     else if (e.act === "OPEN") sum = esc(e.w || "Core wallet") + " opened a " + esc(coin) + " " + esc(side.toLowerCase());
     else if (e.act === "CLOSE") sum = esc(e.w || "Core wallet") + " closed a " + esc(coin) + " " + esc(side.toLowerCase());
     else if (e.act === "ADD") sum = esc(e.w || "Core wallet") + " added to a " + esc(coin) + " " + esc(side.toLowerCase());
+    else if (e.act === "TRIM") sum = esc(e.w || "Core wallet") + " trimmed a " + esc(coin) + " " + esc(side.toLowerCase());
     if (e.usd) sum += " · " + usd(e.usd) + " traded";
+    var ntl = parseUsd(e.usd != null ? e.usd : e.ntl);
+    var frac = positionFrac(e);
     return {
       id: "tape:" + e.id,
       t: e.t1 || e.t0 || 0,
@@ -130,7 +187,11 @@
       href: hrefTape(e.id),
       targetId: "ev-" + e.id,
       icon: ICON[e.act] || "•",
-      title: LAB[e.act] || e.act
+      title: LAB[e.act] || e.act,
+      usd: ntl,
+      frac: frac,
+      pre: e.pre,
+      post: e.post
     };
   }
 
@@ -431,6 +492,7 @@
   }
 
   function announce(fresh) {
+    fresh = (fresh || []).filter(isAlertable);
     if (!fresh.length) return;
     fresh.sort(function (a, b) { return a.t - b.t; });
     for (var i = 0; i < fresh.length; i++) {
@@ -458,7 +520,7 @@
       state.seen.push(ev.id);
       if (!state.inited) continue;
       if (!opts.force && ev.t && now - ev.t > FRESH_MS) continue;
-      fresh.push(ev);
+      if (isAlertable(ev)) fresh.push(ev);
     }
     if (!state.inited) {
       state.inited = true;
@@ -579,7 +641,7 @@
     if (e.key === ARMED_KEY) syncArmUI();
   });
 
-  window.WSAPings = { simulate: simulate, go: go, scan: scan, focusHash: focusHash };
+  window.WSAPings = { simulate: simulate, go: go, scan: scan, focusHash: focusHash, isAlertable: isAlertable, parseUsd: parseUsd, MIN_WHALE_USD: MIN_WHALE_USD, MIN_ADD_TRIM_FRAC: MIN_ADD_TRIM_FRAC };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

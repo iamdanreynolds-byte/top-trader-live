@@ -124,7 +124,7 @@
   }
   if (!document.querySelector("script[data-wsa-pings]")) {
     var s = document.createElement("script");
-    s.src = root + "ping-alerts.js?v=3";
+    s.src = root + "ping-alerts.js?v=4";
     s.defer = true;
     s.setAttribute("data-wsa-pings", "1");
     (document.head || document.documentElement).appendChild(s);
