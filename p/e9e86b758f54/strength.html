@@ -7,7 +7,7 @@
 <meta name="description" content="Which tokens held up best from the cycle top: defensive strength, bull readiness, narratives, bottom signals. Research, not financial advice.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=m2"><link rel="stylesheet" href="v4chrome.css?v=d4"><link rel="stylesheet" href="strength.css?v=2">
+<link rel="stylesheet" href="app.css?v=m2"><link rel="stylesheet" href="v4chrome.css?v=d4"><link rel="stylesheet" href="strength.css?v=3">
 <script defer src="v4chrome.js?v=d4"></script>
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 </head>
@@ -18,11 +18,23 @@
     <h1>Which tokens held up best in this bear</h1>
     <p class="st-lede" id="lede">Loading…</p>
     <p class="st-caveat" role="note"><b>Research, not financial advice.</b> Backtests so far are <b>LOW confidence</b> (small samples, one partial cycle): scores describe how tokens behaved, not what they will do. See <a href="#record">Track record</a>.</p>
-    <nav class="st-jump" aria-label="Sections"><a href="#regime">Regime</a><a href="#defensive">Defensive</a><a href="#bull">Bull readiness</a><a href="#scatter">Capture</a><a href="#heat">Categories</a><a href="#narr">Narratives</a><a href="#record">Track record</a><a href="#method">Method</a></nav>
+    <nav class="st-jump" aria-label="Sections"><a href="#v12">Bottom statuses</a><a href="#regime">v1.0 detail</a><a href="#defensive">Defensive</a><a href="#bull">Bull readiness</a><a href="#scatter">Capture</a><a href="#heat">Categories</a><a href="#narr">Narratives</a><a href="#record">Track record</a><a href="#method">Method</a></nav>
   </header>
 
+  <section id="v12" class="st-sec">
+    <div class="st-sec-h"><h2>Bottom statuses · v1.2</h2><span class="st-chip ok">live 5 Dec 2026</span></div>
+    <p class="small muted" id="v12asof">Loading…</p>
+    <p class="small">Four separate statuses replace the single "N of 9 lit" count. Each shows what it was tested on (2015, 2018 and 2022 lows, plus the 2020 crash as a stress case). Three lows is a tiny sample, so every verdict is <b>LOW confidence</b>.</p>
+    <div class="st-grid4" id="v12Grid"></div>
+    <div class="card mt" id="v12cb"></div>
+    <h3 class="mt2">Derivatives, liquidity and macro <span class="muted small">(context only, not counted)</span></h3>
+    <div class="st-grid4" id="v12macro"></div>
+    <div class="st-grid2 mt"><div class="card" id="v12unlocks"></div><div class="card" id="v12claims"></div></div>
+    <details class="card mt" id="v12details"><summary><b>Details</b> <span class="muted small">(failed-test signals, paper test, v1.0 count, backtest table)</span></summary><div id="v12det"></div><h4 class="mt2">Backtest verdicts</h4><div id="v12bt"></div></details>
+  </section>
+
   <section id="regime" class="st-sec">
-    <div class="st-sec-h"><h2>Regime and bottom signals</h2><span class="st-chip ok" id="approvedChip">Approved signals</span></div>
+    <div class="st-sec-h"><h2>v1.0 signal detail <span class="muted small">(kept as context)</span></h2><span class="st-chip ok" id="approvedChip">Approved signals</span></div>
     <div class="st-stage" id="stage"></div>
     <div class="st-grid3" id="capGrid"></div>
     <div class="st-grid2 mt">
@@ -78,10 +90,10 @@
     <div class="st-sec-h"><h2>Method, changelog, downloads</h2></div>
     <div class="card" id="methodBox"></div>
   </section>
-  <p class="st-disc">Research, not financial advice. Market data only (CoinMarketCap, Binance, Hyperliquid, DefiLlama, Farside, FRED, alternative.me, bitcoin-data.com, blockchain.info). No positions, P&amp;L or wallets are shown.</p>
+  <p class="st-disc">Research, not financial advice. Market data only (CoinMarketCap, Binance, Hyperliquid, DefiLlama, Farside, FRED, alternative.me, bitcoin-data.com, blockchain.info, Coin Metrics, checkonchain, Deribit, CFTC, US Treasury, Bybit, OKX). No positions, P&amp;L or wallets are shown.</p>
 </main>
 
 <div class="st-modal" id="modal" hidden><div class="st-modal-in" role="dialog" aria-modal="true" aria-labelledby="mTitle"><button class="st-x" id="mClose" aria-label="Close">×</button><div id="mBody"></div></div></div>
 <script src="lwc.js"></script>
-<script src="strength.js?v=2"></script>
+<script src="strength.js?v=3"></script>
 </body></html>

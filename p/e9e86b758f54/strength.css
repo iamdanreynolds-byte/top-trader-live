@@ -41,3 +41,9 @@ h3{font-size:16px;color:var(--hi)}.mt{margin-top:12px}.mt2{margin-top:22px}.smal
 .mac .v,.sig .v{overflow-wrap:anywhere}.mac .v{font-size:16px}
 
 .st-caveat{margin:10px 0 4px;padding:8px 12px;border:1px solid rgba(255,106,0,.45);border-left:3px solid #FF6A00;border-radius:8px;background:rgba(255,106,0,.07);font-size:13px;line-height:1.45;color:#E6EDF3}.st-caveat a{color:inherit;text-decoration:underline}
+
+/* v1.2 */
+.st-main [id]{scroll-margin-top:84px}
+@media(max-width:899px){.st-main{padding-bottom:110px}}
+@media(min-width:760px){#v12Grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#v12 .sig .v{font-size:12.5px}#v12 .st-chip{white-space:normal;line-height:1.3}

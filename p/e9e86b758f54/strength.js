@@ -146,7 +146,7 @@
     var m = D.s.meta;
     $("methodBox").innerHTML = '<p class="small">Method v1 (frozen 5 Dec 2026 before any ranking was looked at; every change is versioned). Cycle top = BTC highest daily close: <b>' + m.A0 + "</b> (" + num(m.A0_close_cmc) + " on CMC). Robustness anchors: ETH top " + m.A1 + " and " + m.A2 + "; BTC legs from an 8% zigzag (" + m.legs8 + " legs), 12% (" + m.legs12 + ") and 15% (" + m.legs15 + ") as checks. Daily UTC closes only. Boards: main = ≥180 days history and ≥$3M 30-day median volume; new listings measured from listing day; exchange tokens separate; stables, wrapped, LST receipts, gold and tokenised stocks excluded. Dead tokens are kept at their last price.</p>" +
       '<p class="small">Defensive Strength = 20% excess vs BTC, 20% capture asymmetry, 15% down-week consistency vs alt index, 15% relative trend, 10% drawdown, 10% information ratio, 10% recovery speed (percentile ranks, shrinkage for few legs). Bull Readiness = 35% capture asymmetry, 25% 8-week momentum, 15% fee growth, 15% supply cleanliness, 10% positioning. Scorecard pillars and cash-flow tags are side data and do not change the scores.</p>' +
-      '<p class="small">Downloads: <a href="strength/downloads/strength_scores_latest.csv">scores CSV</a> · <a href="strength/downloads/categories_latest.csv">categories CSV</a> · <a href="strength/downloads/pit_replay_current_cycle.csv">point-in-time replay CSV</a> · <a href="strength/downloads/METHOD.md">METHOD.md</a> · <a href="strength/downloads/CHANGELOG.md">CHANGELOG</a></p>' +
+      '<p class="small">Downloads: <a href="strength/downloads/strength_scores_latest.csv">scores CSV</a> · <a href="strength/downloads/categories_latest.csv">categories CSV</a> · <a href="strength/downloads/pit_replay_current_cycle.csv">point-in-time replay CSV</a> · <a href="strength/downloads/METHOD.md">METHOD.md</a> · <a href="strength/downloads/METHOD_v1_2.md">METHOD v1.2</a> · <a href="strength/downloads/CHANGELOG.md">CHANGELOG</a></p>' +
       '<p class="small muted">Rank change source: ' + esc(D.s.rank_change_source) + ". Coverage: " + m.n_scored + " tokens scored (" + Object.keys(m.boards).map(function (k) { return k + " " + m.boards[k]; }).join(", ") + ").</p>";
   }
   var charts = [];
@@ -190,4 +190,57 @@
     $("catSel").innerHTML += Object.keys(cats).sort().map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("");
     renderRegime(); renderDef(); renderScatter(); renderHeat(); renderNarr(); renderRecord(); renderMethod(); wire();
   }).catch(function (e) { $("lede").textContent = "Could not load data: " + e.message; });
+})();
+
+/* ===== v1.2 bottom statuses (live 5 Dec 2026) ===== */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function n0(x) { return Number(x).toLocaleString(); }
+  function sg(x) { return (x > 0 ? "+" : "") + x; }
+  function j(u) { return fetch(u + "?v=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function chip(txt, cls) { return '<span class="st-chip ' + (cls || "") + '">' + esc(txt) + "</span>"; }
+  if (!$("v12Grid")) return;
+  Promise.all([j("strength/data/regime_v1_2.json"), j("strength/data/dispositions.json")]).then(function (a) {
+    var R = a[0], DP = a[1], S = R.statuses, Dt = R.details;
+    $("v12asof").textContent = (R.asof_note || ("Data to " + R.asof)) + " · BTC " + n0(R.btc_close) + " · updated " + R.generated;
+    function vchip(name) { var v = DP[name]; if (!v) return ""; return v.verdict === "KEEP" ? chip("backtest: kept · lit at " + v.hits + "/3 bear lows · " + v.false_alarms + " false alarms", "ok") : chip("failed test · " + v.verdict.toLowerCase(), "warn"); }
+    function tile(title, state, lit, sub, body, foot) { return '<div class="sig ' + (lit ? "lit" : "") + '"><div class="t">' + (lit ? "● " : "○ ") + esc(title) + ' <b class="mono">' + esc(state) + '</b></div><div class="s">' + sub + "</div>" + body + '<div class="s">' + foot + "</div></div>"; }
+    var c = S.capitulation, rc = S.reclaim_20w, al = S.alt_rotation, pf = R.price_family, ab = Dt.absorption, tr = Dt.trend_repair_old;
+    var capBody = c.components.map(function (x) { return '<div class="v small">' + (x.lit ? "● " : "○ ") + esc(x.k + " " + x.label) + '<br><span class="muted">' + esc(x.value) + "</span></div>"; }).join("");
+    var h = R.hindsight_20w, hs = Object.keys(h).map(function (k) { return k + " " + sg(h[k].lead_days) + "d"; }).join(" · ");
+    var rcBody = '<div class="v small">Last weekly close ' + n0(rc.last_weekly_close) + " (" + esc(rc.last_weekly_close_date) + ") vs 20W SMA " + n0(rc.sma20w_at_last_close) + '<br><span class="muted">' + sg(rc.dist_last_close_pct) + "% from the SMA at that close · price now needs " + sg(rc.dist_price_to_sma_pct) + "% to reach " + n0(rc.sma20w_now) + "</span></div>" +
+      '<div class="v small">Drawdown low ' + n0(rc.drawdown_low_close) + " on " + esc(rc.drawdown_low_date) + " (" + rc.drawdown_pct + "% from the " + esc(rc.ath_date) + ' top)<br><span class="muted">first weekly reclaim since that low: ' + esc(rc.first_weekly_reclaim_since_low || "none yet") + " · a new low resets it</span></div>";
+    var alBody = '<div class="v small">Beating BTC: 30d ' + al.R1_30 + "% · 90d " + al.R1_90 + "%</div>" + '<div class="v small">Equal-weight ALT/BTC vs 50D: ' + sg(al.R2_vs_sma50_pct) + "% · ex top-3 beating (30d): " + al.R3_ex_top3 + "%</div>" + '<div class="v small muted">BTC dominance ex-stables ' + esc(al.btc_dom_ex_stables) + "% · ETH/BTC " + esc(al.ethbtc) + (al.ethbtc_above50 ? " (above 50D)" : " (below 50D)") + "</div>";
+    var pfBody = pf.items.map(function (x) { return '<div class="v small">' + (x.lit ? "● " : "○ ") + esc(x.label) + '<br><span class="muted">' + esc(x.value) + "</span></div>"; }).join("");
+    $("v12Grid").innerHTML =
+      tile("(a) Capitulation seen", c.on ? "ON" : "OFF", c.on, "since " + esc(c.since) + " · last capitulation day " + esc(c.last_capday), capBody, vchip("(a) Capitulation seen")) +
+      tile("(b) 20W reclaim after the low", rc.on ? "ON" : "OFF", rc.on, "weekly close above the 20-week SMA after a drawdown low", rcBody, chip("backtest used hindsight on the low (post-low reclaim " + hs + ")", "y")) +
+      tile("(c) Alt rotation", al.status, al.status !== "NONE", "BROAD / NARROW / NONE · " + al.universe_n + " alts · a description, not a signal", alBody, chip("BROAD did not predict alt outperformance in 2015–2022", "y")) +
+      tile("(d) Price family", pf.on ? "ON" : "OFF", pf.on, "200W, Mayer and breadth count as one vote (2 of 3)", pfBody, vchip("Price family vote"));
+    $("v12cb").innerHTML = "<b>Cost-basis lines</b>" + R.cost_basis.map(function (x) { return '<div class="small">' + esc(x.label) + ' <span class="mono">' + n0(x.value) + '</span> <span class="muted">(' + sg(x.pct_vs_price) + "% vs price)</span></div>"; }).join("") + '<p class="small muted">checkonchain public charts · as of ' + esc(R.asof) + "</p>";
+    $("v12unlocks").innerHTML = "<b>Unlocks, next 30 days (largest vs market cap)</b>" + R.unlocks_30d.map(function (u) { return '<div class="small">' + esc(u.symbol) + ' <span class="mono">$' + (u.unlock30d_usd / 1e6).toFixed(1) + "m</span>" + (u.pct_mcap != null ? ' <span class="muted">(' + u.pct_mcap.toFixed(2) + "% of mcap)</span>" : "") + "</div>"; }).join("") + '<p class="small muted">DefiLlama emissions (free dataset), mapped tokens only</p>';
+    $("v12claims").innerHTML = "<b>Macro claims checked</b>" + R.claims.map(function (x) { return '<div class="small">' + (x.status.indexOf("VERIFIED") === 0 ? '<span class="up">✓</span> ' : '<span class="muted">±</span> ') + esc(x.claim) + ' <span class="muted">· ' + esc(x.status) + " · " + esc(x.source) + "</span></div>"; }).join("");
+    var dv = R.derivatives, vo = R.vol;
+    var cards = [
+      ["Perp OI (BTC terms)", n0(dv.oi_btc_total) + " BTC · " + dv.oi_pct_of_supply + "% of supply", dv.venues.map(function (v) { return v.venue + " " + n0(v.oi_btc); }).join(" · ")],
+      ["OI-weighted funding (8h)", dv.funding_oiw_8h_pct + "%", dv.venues.map(function (v) { return v.venue + " " + v.funding_8h_pct + "%"; }).join(" · ") + " (HL hourly ×8)"],
+      ["CME basis (approx.)", dv.cme_basis.basis_pct + "% · " + dv.cme_basis.ann_pct + "% ann.", dv.cme_basis.note],
+      ["CFTC leveraged funds net", n0(dv.cftc_lev_funds.net) + " contracts · " + dv.cftc_lev_funds.pct_156w + "th pct (3y)", dv.cftc_lev_funds.source + " · " + dv.cftc_lev_funds.asof],
+      ["Deribit DVOL", vo.dvol + " · " + vo.dvol_pct_365d + "th pct (1y)", "as of " + vo.dvol_asof],
+      ["25d skew (~30d)", vo.skew_25d + " vol pts (puts over calls)", vo.skew_note + " · expiry " + vo.skew_expiry]
+    ].concat(R.macro.map(function (m) { return [m.label, m.display, (m.asof ? m.asof + " · " : "") + (m.source || "") + (m.note ? " · " + m.note : "")]; }));
+    $("v12macro").innerHTML = cards.map(function (x) { return '<div class="mac"><div class="t">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + '</div><div class="n">' + esc(x[2]) + "</div></div>"; }).join("");
+    // Details
+    var pp = R.paper_v1_2_1;
+    $("v12det").innerHTML =
+      '<div class="small"><b>Absorption seen</b> ' + chip("failed test", "warn") + " " + (ab.on ? chip("ON", "ok") : chip("OFF")) + '<br><span class="muted">' + esc(ab.rule) + ". SOPR 7d mean " + ab.sopr7 + ", days at or above 1 in a row: " + ab.streak_ge1 + "/7. " + esc(DP["(b) Absorption seen"].verdict.toLowerCase()) + ". It re-arms on bear-market rallies and fires no earlier than the plain 20W check.</span></div>" +
+      '<div class="small mt"><b>Trend repair (STH cost basis + support band + 365D)</b> ' + chip("failed test", "warn") + " " + (tr.on ? chip("ON", "ok") : chip("OFF")) + '<br><span class="muted">' + tr.checks.map(function (x) { return (x.lit ? "● " : "○ ") + esc(x.label) + ": " + esc(x.value) + (x.lit ? "" : " (needs +" + x.gap_pct + "%)"); }).join(" · ") + ". " + esc(DP["(c) Trend repair"].verdict.toLowerCase()) + ". Replaced by the 20W reclaim check above.</span></div>" +
+      '<div class="small mt"><b>Paper test · v1.2.1 stricter capitulation</b> ' + chip("paper only", "y") + " " + (pp.on ? chip("would be ON", "ok") : chip("would be OFF")) + '<br><span class="muted">' + esc(pp.rule) + ". Logged daily from " + esc(pp.started) + "; judged on new data only (" + pp.log_rows + " day(s) logged). The earlier history was seen before the rule was chosen, so it is not evidence.</span></div>" +
+      '<div class="small mt"><b>v1.0 count</b> <span class="muted">' + R.v1_0_count.lit + " of " + R.v1_0_count.available + " lit (" + esc(R.v1_0_count.stage) + "). Kept for comparison; it counted 200W, Mayer and breadth as three separate votes.</span></div>";
+    var rows = Object.keys(DP).map(function (k) { var v = DP[k]; return "<tr><td>" + esc(k) + '</td><td class="mono">' + v.hits + "/3</td><td class=\"mono\">" + v.false_alarms + "</td><td>" + (v.verdict === "KEEP" ? '<span class="up">kept</span>' : '<span class="down">' + esc(v.verdict.toLowerCase()) + "</span>") + "</td></tr>"; }).join("");
+    $("v12bt").innerHTML = '<div class="st-table-wrap"><table class="st-table"><thead><tr><th>Status / indicator</th><th>Lit at bear lows</th><th>False alarms 2013–26</th><th>Verdict (frozen rule)</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<p class="small muted">Lows: ' + Object.keys(R.backtest_lows).map(function (k) { return k + " " + R.backtest_lows[k]; }).join(" · ") + ' (2020* = stress case). 3 bear lows is a tiny sample: LOW confidence. "20W reclaim" is the same check as the "BASELINE" row but scored after the low using hindsight on where the low was (+159d, +100d, +68d, +53d for 2015, 2018, 2022, 2020*); live it only knows the lowest close so far.</p>';
+  }).catch(function (e) { $("v12asof").textContent = "Could not load v1.2 data: " + e.message; });
 })();
