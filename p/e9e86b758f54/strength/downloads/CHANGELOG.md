@@ -20,3 +20,4 @@ Renny approved at 08:57 UK. Page is at https://wsa-desk.github.io/top-trader-liv
 - v1.2.1 PAPER: stricter capitulation (MVRV leg only), logged daily in data_v1_2/paper_v1_2_1_log.csv from 2026-12-05, judged on new data only, shown only as a "paper test" line in Details.
 - Wiring (no routine prompt change): daily_snapshot.sh now calls scripts/v1_2/daily_v1_2.sh; weekly_rescore.sh calls scripts/v1_2/weekly_v1_2.sh; publish_site.py also ships METHOD_v1_2.md. All steps non-fatal. Pre-change backup: backups/site_pre_v1_2_20261205_1054.tar.gz.
 - Page fix: scroll-margin-top 84px on all anchored sections and extra bottom padding on mobile so the fixed nav no longer covers the section.
+- 11:01 UK addendum (Renny 10:54): 20W reclaim tile shows distance to reclaim with a NOT CONFIRMED tag; CONFIRMED needs 2 consecutive weekly closes above the 20W SMA and the SMA rising week over week. Added after the backtest, judged on new data only (METHOD_v1_2.md Amendment A2).

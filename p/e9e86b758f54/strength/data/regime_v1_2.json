@@ -1,7 +1,7 @@
 {
  "asof_note": "Coin Metrics to 2026-12-04 close; latest point 2026-12-05 is checkonchain's (intraday, may revise)",
  "version": "v1.2-PREVIEW",
- "generated": "2026-12-05 10:58 UK",
+ "generated": "2026-12-05 11:00 UK",
  "asof": "2026-12-05",
  "btc_close": 44271.0,
  "method": "METHOD_v1_2.md (frozen 2026-12-05 10:31 UK, sha256 27b03ddf\u2026)",
@@ -43,6 +43,11 @@
    "last_weekly_close_date": "2026-11-29",
    "sma20w_at_last_close": 73513.0,
    "sma20w_now": 72494.0,
+   "confirmed": false,
+   "two_closes_above": false,
+   "sma_sloping_up": false,
+   "sma_wow_pct": -0.28,
+   "confirm_rule": "CONFIRMED only after 2 consecutive weekly closes above the 20W SMA (both after the drawdown low) AND the 20W SMA itself higher than the week before. Added after the backtest, so judged on new data only.",
    "dist_last_close_pct": -18.8,
    "dist_price_to_sma_pct": 63.8,
    "rule": "Weekly close above the 20-week SMA after a drawdown low (drawdown from the cycle ATH of at least 50%). The low is the lowest daily close since the ATH, so a new low resets it."
