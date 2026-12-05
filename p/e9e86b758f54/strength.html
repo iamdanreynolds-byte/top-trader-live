@@ -6,8 +6,8 @@
 <title>Strength tracker · WSA Trading Desk</title>
 <meta name="description" content="Which tokens held up best from the cycle top: defensive strength, bull readiness, narratives, bottom signals. Research, not financial advice.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="app.css?v=m2"><link rel="stylesheet" href="v4chrome.css?v=d4"><link rel="stylesheet" href="strength.css?v=3">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="app.css?v=m2"><link rel="stylesheet" href="v4chrome.css?v=d4"><link rel="stylesheet" href="strength.css?v=6">
 <script defer src="v4chrome.js?v=d4"></script>
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 </head>
@@ -18,8 +18,13 @@
     <h1>Which tokens held up best in this bear</h1>
     <p class="st-lede" id="lede">Loading…</p>
     <p class="st-caveat" role="note"><b>Research, not financial advice.</b> Backtests so far are <b>LOW confidence</b> (small samples, one partial cycle): scores describe how tokens behaved, not what they will do. See <a href="#record">Track record</a>.</p>
-    <nav class="st-jump" aria-label="Sections"><a href="#v12">Bottom statuses</a><a href="#regime">v1.0 detail</a><a href="#defensive">Defensive</a><a href="#bull">Bull readiness</a><a href="#scatter">Capture</a><a href="#heat">Categories</a><a href="#narr">Narratives</a><a href="#record">Track record</a><a href="#method">Method</a></nav>
+    <nav class="st-jump" aria-label="Sections"><a href="#summary">In short</a><a href="#v12">Bottom statuses</a><a href="#regime">v1.0 detail</a><a href="#defensive">Defensive</a><a href="#bull">Bull readiness</a><a href="#scatter">Capture</a><a href="#heat">Categories</a><a href="#narr">Narratives</a><a href="#record">Track record</a><a href="#method">Method</a></nav>
   </header>
+
+  <section id="summary" class="st-sec st-summary">
+    <div class="st-sec-h"><h2>In short</h2><span class="st-chip y" id="sumChip">updates with the daily data</span></div>
+    <div class="card st-summary-card" id="pageSummary">Loading…</div>
+  </section>
 
   <section id="v12" class="st-sec">
     <div class="st-sec-h"><h2>Bottom statuses · v1.2</h2><span class="st-chip ok">live 5 Dec 2026</span></div>
@@ -95,5 +100,5 @@
 
 <div class="st-modal" id="modal" hidden><div class="st-modal-in" role="dialog" aria-modal="true" aria-labelledby="mTitle"><button class="st-x" id="mClose" aria-label="Close">×</button><div id="mBody"></div></div></div>
 <script src="lwc.js"></script>
-<script src="strength.js?v=4"></script>
+<script src="strength.js?v=6"></script>
 </body></html>

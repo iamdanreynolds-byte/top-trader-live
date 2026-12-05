@@ -47,3 +47,141 @@ h3{font-size:16px;color:var(--hi)}.mt{margin-top:12px}.mt2{margin-top:22px}.smal
 @media(max-width:899px){.st-main{padding-bottom:110px}}
 @media(min-width:760px){#v12Grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 #v12 .sig .v{font-size:12.5px}#v12 .st-chip{white-space:normal;line-height:1.3}
+
+/* ===== typography + overflow + summary (5 Dec 2026, colours unchanged) ===== */
+.st-body{font-family:"Inter",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.55;color:var(--text)}
+.st-body h1,.st-body h2,.st-body h3,.st-body h4{font-family:"Inter",system-ui,-apple-system,sans-serif;letter-spacing:-0.01em;line-height:1.3}
+.st-head h1{font-size:clamp(22px,4vw,30px);line-height:1.25;font-weight:650}
+.st-body .kicker{font:600 11px/1.3 "Inter",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.st-lede{font-size:15px;line-height:1.55;max-width:720px}
+.st-caveat{font-size:13.5px;line-height:1.5}
+.st-sec{margin-top:36px}
+.st-sec h2{font-size:20px;font-weight:650}
+.card{padding:16px 18px;min-width:0;overflow-wrap:anywhere}
+.sig,.mac{min-width:0;overflow-wrap:anywhere;overflow:hidden}
+.st-body .mono,.st-body .num,
+.st-body .sig .v,.st-body .mac .v,
+.st-body .st-table td,.st-body .st-table th,
+.st-body .grade,.st-body .kv b,
+.st-body .st-chip{font-family:"Inter",system-ui,-apple-system,sans-serif !important}
+.st-body .mono,.st-body .num,.st-body .mac .v,.st-body .st-table td,.st-body .grade,.st-body .kv b{font-variant-numeric:tabular-nums lining-nums}
+.sig .v{font:500 13px/1.45 "Inter",system-ui,sans-serif;margin-top:4px}
+.mac .v{font:600 17px/1.35 "Inter",system-ui,sans-serif;color:var(--hi);margin-top:2px;overflow-wrap:anywhere}
+.st-chip{display:inline-block;font:600 11px/1.35 "Inter",system-ui,sans-serif;padding:4px 8px;border-radius:8px;white-space:normal;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+.st-grid2,.st-grid3,.st-grid4,#v12Grid{min-width:0}
+.st-grid2>*,.st-grid3>*,.st-grid4>*,#v12Grid>*{min-width:0}
+@media(min-width:700px){#v12Grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){#v12Grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:760px){.st-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.st-grid4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* summary */
+.st-summary{margin-top:22px}
+.st-summary-card{padding:18px 20px;border-color:var(--line2);background:linear-gradient(180deg,rgba(255,214,10,.05),var(--panel))}
+.st-summary-card p{margin:0 0 12px;font-size:15px;line-height:1.6}
+.st-summary-card p:last-child{margin-bottom:0}
+.st-sum-lead{font-size:16.5px;line-height:1.5;color:var(--hi);font-weight:550}
+
+/* tables: fit the card, wrap instead of scrolling off */
+.st-table-wrap{overflow-x:visible;max-width:100%;min-width:0}
+.st-table{width:100%;min-width:0;table-layout:fixed;font-size:12.5px}
+.st-table th,.st-table td{white-space:normal;overflow-wrap:anywhere;word-break:break-word;padding:7px 6px;font-family:"Inter",system-ui,sans-serif !important;font-variant-numeric:tabular-nums}
+.st-table th{font-weight:600;font-size:11.5px;line-height:1.3}
+.tok small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.bar{max-width:100%}
+
+/* Defensive table column priority */
+#defTable th:nth-child(1),#defTable td:nth-child(1){width:36px}
+#defTable th:nth-child(2),#defTable td:nth-child(2){width:18%;text-align:left}
+@media(max-width:1099px){
+  #defTable th:nth-child(6),#defTable td:nth-child(6),
+  #defTable th:nth-child(9),#defTable td:nth-child(9),
+  #defTable th:nth-child(10),#defTable td:nth-child(10),
+  #defTable th:nth-child(13),#defTable td:nth-child(13){display:none}
+}
+@media(max-width:699px){
+  #defTable th:nth-child(4),#defTable td:nth-child(4),
+  #defTable th:nth-child(5),#defTable td:nth-child(5),
+  #defTable th:nth-child(11),#defTable td:nth-child(11),
+  #defTable th:nth-child(12),#defTable td:nth-child(12){display:none}
+}
+/* Bull readiness */
+#brTable th:nth-child(1),#brTable td:nth-child(1){width:36px}
+#brTable th:nth-child(2),#brTable td:nth-child(2){width:16%;text-align:left}
+@media(max-width:1099px){
+  #brTable th:nth-child(4),#brTable td:nth-child(4),
+  #brTable th:nth-child(6),#brTable td:nth-child(6),
+  #brTable th:nth-child(7),#brTable td:nth-child(7),
+  #brTable th:nth-child(8),#brTable td:nth-child(8),
+  #brTable th:nth-child(11),#brTable td:nth-child(11){display:none}
+}
+@media(max-width:699px){
+  #brTable th:nth-child(5),#brTable td:nth-child(5),
+  #brTable th:nth-child(9),#brTable td:nth-child(9),
+  #brTable th:nth-child(10),#brTable td:nth-child(10){display:none}
+}
+/* Heat: shrink leg cells; drop older legs on narrower screens (21 cols = 4 info + 17 legs) */
+#heatTable .c-leg{width:2.4%;padding:4px 2px;font-size:11px;text-align:center}
+#heatTable th:nth-child(1),#heatTable td:nth-child(1){width:18%;text-align:left}
+@media(max-width:1099px){
+  #heatTable .c-leg:nth-child(-n+13){display:none} /* keep last 8 legs (cols 14–21) */
+  #heatTable th:nth-child(3),#heatTable td:nth-child(3),
+  #heatTable th:nth-child(4),#heatTable td:nth-child(4){display:none}
+}
+@media(max-width:699px){
+  #heatTable .c-leg:nth-child(-n+18){display:none} /* keep last 3 legs */
+}
+/* Backtest / record tables */
+#v12bt .st-table th:nth-child(1),#v12bt .st-table td:nth-child(1){width:36%;text-align:left}
+#liveTable th:nth-child(2),#liveTable td:nth-child(2),
+#btTable th:nth-child(2),#btTable td:nth-child(2){width:40%;text-align:left}
+@media(max-width:699px){
+  #liveTable th:nth-child(3),#liveTable td:nth-child(3),
+  #liveTable th:nth-child(5),#liveTable td:nth-child(5){display:none}
+  #btTable th:nth-child(4),#btTable td:nth-child(4){display:none}
+  #v12bt .st-table th:nth-child(3),#v12bt .st-table td:nth-child(3){display:none}
+}
+#legT th:nth-child(2),#legT td:nth-child(2){width:28%}
+
+/* modal / scorecard on small screens */
+@media(max-width:699px){
+  .sc-row{grid-template-columns:1fr;gap:4px}
+  .kv{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+}
+.st-modal-in{max-width:min(1000px,100%);overflow-wrap:anywhere}
+.chartbox,.st-spark,svg{max-width:100%;overflow:hidden}
+#scatterSvg, #scatterSvg svg, .st-spark svg{overflow:hidden}
+
+/* shared top nav / bottom tabs — page-scoped overrides only */
+.v4-top-in{overflow:hidden;flex-wrap:nowrap}
+.v4-nav{flex:1 1 auto;flex-wrap:wrap;min-width:0;justify-content:flex-end}
+.v4-nav a{padding:6px 7px;font-size:13px}
+.v4-ctas{flex:0 1 auto;min-width:0;flex-shrink:1}
+.v4-follow{padding:6px 10px;font-size:13px}
+@media(max-width:1280px){
+  .v4-nav a{padding:6px 5px;font-size:12.5px}
+  .v4-top-in{gap:8px}
+}
+.v4-bnav{grid-template-columns:repeat(8,minmax(0,1fr)) !important}
+.v4-bnav a{font-size:10px;padding:10px 1px;min-width:0;overflow:hidden;line-height:1.2;white-space:normal}
+.v4-bnav a.wf-link{gap:2px}
+
+.st-jump{gap:6px}
+.st-jump a{white-space:normal;line-height:1.3}
+.st-steps span{min-width:0}
+.flags, .st-body .chip{white-space:normal;overflow-wrap:anywhere}
+
+/* heat table used class st-heat (min-width 900) — force it to fit */
+.st-heat{min-width:0 !important;width:100% !important;max-width:100%;table-layout:fixed;font-size:12px}
+.st-heat th,.st-heat td{white-space:normal;overflow-wrap:anywhere;word-break:break-word;font-family:"Inter",system-ui,sans-serif !important;font-variant-numeric:tabular-nums}
+.st-heat td.c{font-family:"Inter",system-ui,sans-serif !important;font-variant-numeric:tabular-nums;color:var(--hi);font-weight:600}
+.st-heat td:first-child,.st-heat th:first-child{position:static}
+.narr li span{font-family:"Inter",system-ui,sans-serif !important;font-variant-numeric:tabular-nums;color:var(--muted)}
+.val .big{font:600 22px "Inter",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--hi)}
+.v4-bnav a.wf-link{font-size:9.5px;padding:10px 0;max-width:100%}
+.v4-bnav .wf-dot{width:6px;height:6px;flex:0 0 6px}
+@media(max-width:430px){
+  #heatTable .c-leg{display:none !important} /* category + median only; legs are unreadable at this width */
+  .v4-bnav a{font-size:9px;letter-spacing:-0.03em;word-break:break-all;line-height:1.15;padding:8px 0}
+}
+#scatterCap{margin:6px 0 0;max-width:720px}

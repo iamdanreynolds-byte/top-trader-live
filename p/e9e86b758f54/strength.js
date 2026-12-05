@@ -32,8 +32,8 @@
   function renderDef() {
     var R = rows().sort(function (a, b) { var x = a[sortKey], y = b[sortKey]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * sortDir; });
     var lim = showAll ? R.length : 40;
-    var H = [["def_rank", "#"], ["symbol", "Token"], ["def_score", "Score"], ["chg_1w", "1w"], ["chg_4w", "4w"], ["rob_median_rank", "Robust rank (range)"], ["ret", "Return since top"], ["excess", "vs BTC (log)"], ["down_capture", "Down cap."], ["up_capture", "Up cap."], ["drawdown", "Max DD"], ["primary_tag", "Category"], ["flags", "Flags"]];
-    var h = "<thead><tr>" + H.map(function (c) { return '<th data-k="' + c[0] + '">' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
+    var H = [["def_rank", "#", "c-keep"], ["symbol", "Token", "c-keep"], ["def_score", "Score", "c-keep"], ["chg_1w", "1w", "c-md"], ["chg_4w", "4w", "c-md"], ["rob_median_rank", "Robust rank (range)", "c-lg"], ["ret", "Return since top", "c-keep"], ["excess", "vs BTC (log)", "c-keep"], ["down_capture", "Down cap.", "c-lg"], ["up_capture", "Up cap.", "c-lg"], ["drawdown", "Max DD", "c-md"], ["primary_tag", "Category", "c-md"], ["flags", "Flags", "c-xl"]];
+    var h = "<thead><tr>" + H.map(function (c) { return '<th data-k="' + c[0] + '" class="' + (c[2] || "") + '">' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
     R.slice(0, lim).forEach(function (r) {
       h += '<tr data-id="' + r.id + '"><td>' + num(r.def_rank) + '</td><td><span class="tok">' + esc(r.symbol) + "<small>" + esc(r.name) + "</small></span></td>" +
         '<td><span class="bar"><i style="width:' + (r.def_score || 0) + '%"></i></span>' + num(r.def_score, 1) + "</td><td>" + chg(r.chg_1w) + "</td><td>" + chg(r.chg_4w) + "</td>" +
@@ -89,7 +89,7 @@
     var X = function (v) { return pad + (clip(v, x0, x1) - x0) / (x1 - x0) * (W - 2 * pad); }, Y = function (v) { return H - pad - (clip(v, y0, y1) - y0) / (y1 - y0) * (H - 2 * pad); };
     var s = '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="none"/>';
     s += '<line x1="' + X(1) + '" y1="' + pad + '" x2="' + X(1) + '" y2="' + (H - pad) + '" stroke="#2A3340" stroke-dasharray="4"/><line x1="' + pad + '" y1="' + Y(1) + '" x2="' + (W - pad) + '" y2="' + Y(1) + '" stroke="#2A3340" stroke-dasharray="4"/>';
-    s += '<text x="' + (W / 2) + '" y="' + (H - 12) + '" fill="#8B9AAB" font-size="12" text-anchor="middle">Down capture (token move ÷ BTC move in BTC down-legs; lower = falls less)</text><text x="14" y="' + (H / 2) + '" fill="#8B9AAB" font-size="12" transform="rotate(-90 14 ' + (H / 2) + ')" text-anchor="middle">Up capture (higher = rises more)</text>';
+    s += '<text x="' + (W / 2) + '" y="' + (H - 12) + '" fill="#8B9AAB" font-size="11" text-anchor="middle">Down capture</text>';
     s += '<text x="' + (X(1) + 4) + '" y="' + (pad + 12) + '" fill="#5d6b7a" font-size="11">BTC = 1</text>';
     var top = R.slice().sort(function (a, b) { return b.def_score - a.def_score; }).slice(0, 18).map(function (r) { return r.id; });
     R.forEach(function (r) {
@@ -105,10 +105,10 @@
     var C = D.cat.filter(function (c) { return c.indexed; }).sort(function (a, b) { return b.median_excess_since_top - a.median_excess_since_top; });
     if (!C.length) return;
     var legs = C[0].legs;
-    var h = "<thead><tr><th>Category (n)</th><th>Median vs BTC since top</th><th>Breadth beat BTC</th><th>Down legs beat BTC</th>" + legs.map(function (l) { return '<th title="' + l.start + " → " + l.end + '">' + (l.kind === "down" ? "▼" : "▲") + "<br>" + l.start.slice(2, 7) + (l.confirmed ? "" : "*") + "</th>"; }).join("") + "</tr></thead><tbody>";
+    var h = "<thead><tr><th>Category (n)</th><th>Median vs BTC since top</th><th>Breadth beat BTC</th><th>Down legs beat BTC</th>" + legs.map(function (l) { return '<th class="c-leg" title="' + l.start + " → " + l.end + '">' + (l.kind === "down" ? "▼" : "▲") + "<br>" + l.start.slice(2, 7) + (l.confirmed ? "" : "*") + "</th>"; }).join("") + "</tr></thead><tbody>";
     C.forEach(function (c) {
       h += "<tr><td>" + esc(c.category) + ' <span class="muted">(' + c.n_members + ')</span></td><td class="c" style="background:' + heatColor(c.median_excess_since_top / 2) + '">' + (c.median_excess_since_top >= 0 ? "+" : "") + c.median_excess_since_top.toFixed(2) + "</td><td>" + pct(c.breadth_beat_btc_since_top, 0) + "</td><td>" + esc(c.down_legs_beat_btc) + "</td>" +
-        c.legs.map(function (l) { return '<td class="c" style="background:' + heatColor(l.vs_btc) + '" title="EW ' + spct(l.ew) + " vs BTC " + spct(l.btc) + " · breadth " + pct(l.breadth, 0) + " · n=" + l.n + '">' + (l.vs_btc == null ? "" : (l.vs_btc * 100).toFixed(0)) + "</td>"; }).join("") + "</tr>";
+        c.legs.map(function (l) { return '<td class="c c-leg" style="background:' + heatColor(l.vs_btc) + '" title="EW ' + spct(l.ew) + " vs BTC " + spct(l.btc) + " · breadth " + pct(l.breadth, 0) + " · n=" + l.n + '">' + (l.vs_btc == null ? "" : (l.vs_btc * 100).toFixed(0)) + "</td>"; }).join("") + "</tr>";
     });
     $("heatTable").innerHTML = h + '</tbody><caption class="small muted" style="caption-side:bottom;text-align:left;padding:6px">Cells: category equal-weight return minus BTC return over each leg, in % points. * = open leg. "vs BTC since top" is a log ratio. Only categories with ≥5 liquid main-board members.</caption>';
   }
@@ -205,6 +205,14 @@
   Promise.all([j("strength/data/regime_v1_2.json"), j("strength/data/dispositions.json")]).then(function (a) {
     var R = a[0], DP = a[1], S = R.statuses, Dt = R.details;
     $("v12asof").textContent = (R.asof_note || ("Data to " + R.asof)) + " · BTC " + n0(R.btc_close) + " · updated " + R.generated;
+    (function renderSummary() {
+      var sm = R.page_summary, box = $("pageSummary"); if (!box || !sm) return;
+      box.innerHTML =
+        '<p class="st-sum-lead">' + esc(sm.headline) + "</p>" +
+        "<p>" + esc(sm.statuses) + "</p>" +
+        "<p><b>What would change this read.</b> " + esc(sm.would_change) + "</p>" +
+        '<p class="muted small">' + esc(sm.confidence) + (sm.asof ? " · as of " + esc(sm.asof) : "") + "</p>";
+    })();
     function vchip(name) { var v = DP[name]; if (!v) return ""; return v.verdict === "KEEP" ? chip("backtest: kept · lit at " + v.hits + "/3 bear lows · " + v.false_alarms + " false alarms", "ok") : chip("failed test · " + v.verdict.toLowerCase(), "warn"); }
     function tile(title, state, lit, sub, body, foot) { return '<div class="sig ' + (lit ? "lit" : "") + '"><div class="t">' + (lit ? "● " : "○ ") + esc(title) + ' <b class="mono">' + esc(state) + '</b></div><div class="s">' + sub + "</div>" + body + '<div class="s">' + foot + "</div></div>"; }
     var c = S.capitulation, rc = S.reclaim_20w, al = S.alt_rotation, pf = R.price_family, ab = Dt.absorption, tr = Dt.trend_repair_old;

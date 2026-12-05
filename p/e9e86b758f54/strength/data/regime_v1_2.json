@@ -1,7 +1,7 @@
 {
  "asof_note": "Coin Metrics to 2026-12-04 close; latest point 2026-12-05 is checkonchain's (intraday, may revise)",
  "version": "v1.2-PREVIEW",
- "generated": "2026-12-05 11:00 UK",
+ "generated": "2026-12-05 11:06 UK",
  "asof": "2026-12-05",
  "btc_close": 44271.0,
  "method": "METHOD_v1_2.md (frozen 2026-12-05 10:31 UK, sha256 27b03ddf\u2026)",
@@ -189,33 +189,33 @@
   "venues": [
    {
     "venue": "Binance",
-    "oi_btc": 115345.0,
-    "funding_8h": 2.287e-05,
-    "funding_8h_pct": 0.0023
+    "oi_btc": 115204.0,
+    "funding_8h": 2.485e-05,
+    "funding_8h_pct": 0.0025
    },
    {
     "venue": "Bybit",
-    "oi_btc": 71781.0,
-    "funding_8h": 2.138e-05,
-    "funding_8h_pct": 0.0021
+    "oi_btc": 71563.0,
+    "funding_8h": 2.896e-05,
+    "funding_8h_pct": 0.0029
    },
    {
     "venue": "OKX",
-    "oi_btc": 32188.0,
-    "funding_8h": -1.00247491368e-05,
-    "funding_8h_pct": -0.001
+    "oi_btc": 32570.0,
+    "funding_8h": -1.05091750507e-05,
+    "funding_8h_pct": -0.0011
    },
    {
     "venue": "Hyperliquid",
-    "oi_btc": 49399.0,
+    "oi_btc": 49755.0,
     "funding_8h": 0.0001,
     "note": "HL funds hourly; x8 to 8h",
     "funding_8h_pct": 0.01
    }
   ],
-  "oi_btc_total": 268714.0,
+  "oi_btc_total": 269091.0,
   "oi_pct_of_supply": 1.34,
-  "funding_oiw_8h_pct": 0.0033,
+  "funding_oiw_8h_pct": 0.0036,
   "note": "BTC-margined/USDC books and CME not included; OI/mcap = OI in BTC / circulating supply (same ratio, price-free)",
   "cme_basis": {
    "asof": "2026-12-05 04:00:00",
@@ -234,10 +234,10 @@
   }
  },
  "vol": {
-  "dvol": 102.6,
+  "dvol": 103.2,
   "dvol_asof": "2026-12-05",
   "dvol_pct_365d": 100.0,
-  "skew_25d": 28.2,
+  "skew_25d": 27.9,
   "skew_expiry": "2026-12-25",
   "skew_note": "25d put IV minus 25d call IV, ~30d expiry, BS delta from Deribit mark IV (snapshot, no free history)"
  },
@@ -467,5 +467,13 @@
   "2020*": "2020-03-12",
   "2022": "2022-11-09"
  },
- "caveat": "Research, not financial advice. LOW confidence: 3 bear lows + 1 stress case is a tiny sample."
+ "caveat": "Research, not financial advice. LOW confidence: 3 bear lows + 1 stress case is a tiny sample.",
+ "page_summary": {
+  "headline": "BTC is in capitulation, down 64% from the 6 Oct 2025 top (about 124,824). The lowest close so far this cycle is 44,271 on 5 Dec 2026. The v1.0 stage read is Stage 1: Capitulation, with a 45,500 low marked on 4 Dec 2026. That is a read of where things stand, not a confirmed bottom.",
+  "statuses": "Capitulation is ON (since 20 Nov 2025). MVRV is 0.851, in the cheapest 6.4% of its history \u2014 the strongest cheap-zone flag on this page, not a timing signal. The 20-week average reclaim is not confirmed: the last weekly close (59,675 on 29 Nov 2026) sits 19% below the 20-week average, and the price would need to rise about 64% to reach it (72,494). Confirmation needs two weekly closes above that average, with the average itself rising week over week. Alt rotation is none (45% of the 40 alts are beating BTC over 90 days). The price-family vote is ON: weekly close is under the 200-week average, Mayer is 0.62, and 6% above 50d MA.",
+  "would_change": "The 20-week reclaim turns confirmed after two weekly closes above the average and a rising average. A new closing low resets that clock. Capitulation stays on for 180 days after the last capitulation day. Alt rotation turns broad if at least 50% of the 40 alts beat BTC over 90 days, the equal-weight ALT/BTC index is above its 50-day average, and at least 40% still beat BTC after dropping the top 3. The price-family vote turns off if fewer than two of its three checks stay lit. MVRV leaves the cheap zone if it rises above the 10th percentile of its history.",
+  "confidence": "LOW confidence: only three prior bear lows were tested. Research, not financial advice.",
+  "generated": "2026-12-05 11:06 UK",
+  "asof": "2026-12-05"
+ }
 }
