@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#07090C">
 <title>Strength tracker · WSA Trading Desk</title>
 <meta name="description" content="Which tokens held up best from the cycle top: defensive strength, bull readiness, narratives, bottom signals. Research, not financial advice.">
-<link rel="stylesheet" href="app.css?v=m2"><link rel="stylesheet" href="v4chrome.css?v=d4"><link rel="stylesheet" href="strength.css?v=6">
+<link rel="stylesheet" href="app.css?v=m2"><link rel="stylesheet" href="v4chrome.css?v=d4"><link rel="stylesheet" href="strength.css?v=7">
 <script defer src="v4chrome.js?v=d4"></script>
 <link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 
@@ -21,7 +21,7 @@
     <h1>Which tokens held up best in this bear</h1>
     <p class="st-lede" id="lede">Loading…</p>
     <p class="st-caveat" role="note"><b>Research, not financial advice.</b> Backtests so far are <b>LOW confidence</b> (small samples, one partial cycle): scores describe how tokens behaved, not what they will do. See <a href="#record">Track record</a>.</p>
-    <nav class="st-jump" aria-label="Sections"><a href="#summary">In short</a><a href="#v12">Bottom statuses</a><a href="#regime">v1.0 detail</a><a href="#defensive">Defensive</a><a href="#bull">Bull readiness</a><a href="#scatter">Capture</a><a href="#heat">Categories</a><a href="#narr">Narratives</a><a href="#record">Track record</a><a href="#method">Method</a></nav>
+    <nav class="st-jump" aria-label="Sections"><a href="#summary">In short</a><a href="#v12">Bottom statuses</a><a href="#flows">Holder flows</a><a href="#regime">v1.0 detail</a><a href="#defensive">Defensive</a><a href="#bull">Bull readiness</a><a href="#scatter">Capture</a><a href="#heat">Categories</a><a href="#narr">Narratives</a><a href="#record">Track record</a><a href="#method">Method</a></nav>
   </header>
 
   <section id="summary" class="st-sec st-summary">
@@ -39,6 +39,12 @@
     <div class="st-grid4" id="v12macro"></div>
     <div class="st-grid2 mt"><div class="card" id="v12unlocks"></div><div class="card" id="v12claims"></div></div>
     <details class="card mt" id="v12details"><summary><b>Details</b> <span class="muted small">(failed-test signals, paper test, v1.0 count, backtest table)</span></summary><div id="v12det"></div><h4 class="mt2">Backtest verdicts</h4><div id="v12bt"></div></details>
+  </section>
+
+  <section id="flows" class="st-sec">
+    <div class="st-sec-h"><h2>Big holder flows</h2><span class="st-chip y">context, not a signal</span><span class="st-chip" id="flowsAsOf">Loading…</span></div>
+    <p class="fl-ctx">Two places where large holders leave footprints: US spot ETF net flows, and very old bitcoin waking up. These are facts about movement, not a buy or sell call. Neither has passed a backtest as a trade signal; each tile says what was tested and what is missing.</p>
+    <div class="fl-grid" id="flowsGrid"><div class="card">Loading…</div></div>
   </section>
 
   <section id="regime" class="st-sec">
@@ -98,10 +104,10 @@
     <div class="st-sec-h"><h2>Method, changelog, downloads</h2></div>
     <div class="card" id="methodBox"></div>
   </section>
-  <p class="st-disc">Research, not financial advice. Market data only (CoinMarketCap, Binance, Hyperliquid, DefiLlama, Farside, FRED, alternative.me, bitcoin-data.com, blockchain.info, Coin Metrics, checkonchain, Deribit, CFTC, US Treasury, Bybit, OKX). No positions, P&amp;L or wallets are shown.</p>
+  <p class="st-disc">Research, not financial advice. Market data only (CoinMarketCap, Binance, Hyperliquid, DefiLlama, Farside, FRED, alternative.me, bitcoin-data.com, blockchain.info, Coin Metrics, checkonchain, Kairos Research (old-coin labels only), Deribit, CFTC, US Treasury, Bybit, OKX). No positions, P&amp;L or wallets are shown.</p>
 </main>
 
 <div class="st-modal" id="modal" hidden><div class="st-modal-in" role="dialog" aria-modal="true" aria-labelledby="mTitle"><button class="st-x" id="mClose" aria-label="Close">×</button><div id="mBody"></div></div></div>
 <script src="lwc.js"></script>
-<script src="strength.js?v=6"></script>
+<script src="strength.js?v=7"></script>
 </body></html>

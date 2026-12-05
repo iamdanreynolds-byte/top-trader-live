@@ -25,3 +25,6 @@ Approved at 08:57 UK. Page is at https://wsa-desk.github.io/top-trader-live/p/e9
 - 11:13 UK: page summary at the top (plain English, generated each daily/weekly run from the same data). Typography set to Inter with tabular numbers; overflow fixes at 1440/1280/768/390. No verdict, method or data changes.
 
 - 11:30 UK wording-only cleanup: removed internal names and a local gateway mention from the method docs. Rules, weights and signals are unchanged.
+
+## 2026-12-05 21:50 UK: Big holder flows (ETF + old-coin) live
+Approved from the Kairos preview: the US spot-ETF flow tile and the old-coin revival tile go on the live strength page as context, not as signals. Each tile states its own backtest (ETF extreme days: no edge at n=30; 7-day-sum extreme paper-logged at n=19; old-coin 1,000+ BTC days: no edge at n=68). Old-coin 'custody move' / 'exchange route' labels are shown with a note that they are Kairos Research's reading, not ours. The treasury-company deposit tile stays in preview (`flows_preview/`, `site_flows_preview/`) until a free automated feed exists. Refresh: `flows_preview/refresh_flows.sh`, hooked non-fatally into the daily v1.2 step. Pre-change backup: `backups/site_pre_flows_live_20261205_2147.tar.gz`.

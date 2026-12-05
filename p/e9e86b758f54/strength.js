@@ -253,3 +253,64 @@
       '<p class="small muted">Lows: ' + Object.keys(R.backtest_lows).map(function (k) { return k + " " + R.backtest_lows[k]; }).join(" · ") + ' (2020* = stress case). 3 bear lows is a tiny sample: LOW confidence. "20W reclaim" is the same check as the "BASELINE" row but scored after the low using hindsight on where the low was (+159d, +100d, +68d, +53d for 2015, 2018, 2022, 2020*); live it only knows the lowest close so far.</p>';
   }).catch(function (e) { $("v12asof").textContent = "Could not load v1.2 data: " + e.message; });
 })();
+
+/* Big holder flows strip (live). ETF + old-coin only; treasury stays in preview. */
+(function () {
+  var root = document.getElementById("flowsGrid"); if (!root) return;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function cssVar(n, fb) { var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v && v.indexOf("var(") !== 0 ? v : fb; }
+  function m(v, d) { if (v == null) return "–"; var a = Math.abs(v), s = a >= 1000 ? (a / 1000).toFixed(a >= 10000 ? 0 : 1) + "bn" : a.toFixed(d == null ? 0 : d) + "m"; return (v < 0 ? "−" : "+") + "$" + s; }
+  function n0(v) { return v == null ? "–" : Math.round(v).toLocaleString("en-GB"); }
+  function ddmm(s) { var d = new Date(s + "T00:00:00Z"); return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }); }
+  function bars(vals, ext) {
+    var up = cssVar("--wsa-up", "#34D399"), dn = cssVar("--wsa-down", "#F0605D"), ac = cssVar("--wsa-accent", "#E3B341");
+    var W = 300, H = 64, mx = Math.max.apply(null, vals.map(Math.abs)) || 1, bw = W / vals.length, g = "";
+    vals.forEach(function (v, i) { var h = Math.abs(v) / mx * (H / 2 - 2), y = v >= 0 ? H / 2 - h : H / 2; g += '<rect x="' + (i * bw + 0.5).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw - 1).toFixed(1) + '" height="' + Math.max(h, 0.8).toFixed(1) + '" rx="1" fill="' + (ext[i] ? ac : v >= 0 ? up : dn) + '" opacity="' + (ext[i] ? 1 : 0.75) + '"/>'; });
+    return '<svg class="fl-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Daily ETF net flow, last 60 trading days; gold = extreme outflow days"><line x1="0" x2="' + W + '" y1="' + H / 2 + '" y2="' + H / 2 + '" stroke="currentColor" stroke-opacity="0.25" stroke-width="1"/>' + g + "</svg>";
+  }
+  function etfBlock(t) {
+    var cls = t.last_flow < 0 ? "fl-dn" : "fl-upc", set = {};
+    (t.extreme_days_90d || []).forEach(function (e) { set[e.date] = 1; });
+    return '<div class="fl-sec"><h4>' + esc(t.label) + '</h4><div class="fl-big ' + cls + '">' + m(t.last_flow, 1) + "<small>" + ddmm(t.last_date) + (t.extreme_last ? ' · <b class="fl-warn">extreme outflow day</b>' : "") + "</small></div>" +
+      bars(t.series60, t.series60_dates.map(function (d) { return !!set[d]; })) +
+      '<div class="fl-row"><span>7-day sum (⚑ = bottom 5%)</span><b class="' + (t.sum7 < 0 ? "fl-dn" : "fl-upc") + '">' + m(t.sum7, 0) + (t.sum7_extreme ? " ⚑" : "") + "</b></div>" +
+      '<div class="fl-row"><span>30-day sum</span><b>' + m(t.sum30, 0) + "</b></div>" +
+      '<div class="fl-row"><span>Extreme-day cut (bottom 5%, trailing year)</span><b>' + m(t.q05, 0) + "</b></div>" +
+      '<div class="fl-row"><span>Extreme days, last 90</span><b>' + t.extreme_days_90d.length + "</b></div>" +
+      '<div class="fl-row"><span>Outflow streak</span><b>' + t.streak_down_days + (t.streak_down_days === 1 ? " day" : " days") + "</b></div></div>";
+  }
+  function tag(c) {
+    var map = { likely_sale: ["likely sale", "sale"], exchange_deposit: ["exchange deposit", "dep"], custody_move: ["custody move", "cust"], exchange_route: ["exchange route", "dep"], unclear_custody_or_venue: ["unclear", "unk"] };
+    var x = map[c] || [c, "unk"]; return '<span class="fl-tag ' + x[1] + '">' + x[0] + "</span>";
+  }
+  function evRow(e) {
+    var amt = e.usd_m ? esc(e.amount_text) + " (~$" + (e.usd_m >= 1000 ? (e.usd_m / 1000).toFixed(1) + "bn" : Math.round(e.usd_m) + "m") + ")" : esc(e.amount_text);
+    var src = e.source ? ' · <a href="' + esc(e.source) + '" target="_blank" rel="noopener">source</a>' : " · " + esc(e.source_label || "Kairos Research");
+    return '<div class="fl-ev"><div class="t"><span class="d">' + ddmm(e.date) + "</span><b>" + esc(e.entity) + "</b>" + tag(e["class"]) + "</div><div>" + amt + " → " + esc(e.destination) + '</div><div class="n">' + esc(e.note) + src + "</div></div>";
+  }
+  function src(s, extra) { return '<div class="fl-src">Source: ' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + "</a>" : esc(s.name)) + " · fetched " + esc((s.fetched || "").replace("T", " ").slice(0, 16)) + " UTC" + (extra || "") + ". " + esc(s.note) + "</div>"; }
+  function render(d) {
+    var b = d.etf.btc, e = d.etf.eth, t = d.etf.test;
+    var h = '<div class="fl-tile"><h3>Spot ETF flows</h3><p class="fl-sub">Daily net flow, US spot funds. Gold bars are extreme outflow days (bottom 5% of the trailing year).</p>' + etfBlock(b) + etfBlock(e) +
+      '<div class="fl-test"><b>Tested (BTC fund, 7-day horizon):</b> a single extreme day, n=' + t.day_n_indep + " independent events, excess return " + (t.day_excess7 > 0 ? "+" : "") + t.day_excess7 + "% (p=" + t.day_p7 + "): <b>" + esc(t.day_verdict) + "</b>. A 7-day-sum extreme looks like continuation lower (" + t.sum_excess7 + "%, p=" + t.sum_p7 + ") but only n=" + t.sum_n_indep + ": <b>no verdict, paper-logged</b>. Confidence: low (US spot BTC ETFs exist since Jan 2024).</div>" +
+      '<div class="fl-gap">Gap: ETH funds only since Jul 2024; Solana and XRP funds are not included.</div>' + src(d.etf.source, " · latest row " + ddmm(b.last_date)) + "</div>";
+    var oc = d.oldcoin, days = oc.days.slice(-7), l = oc.days[oc.days.length - 1], part = oc.today_partial;
+    var strip = days.map(function (x) { return '<div class="fl-row"><span>' + ddmm(x.date) + "</span><b>" + n0(x.old8) + " BTC" + (x.old15 > 100 ? ' <span class="fl-warn">(' + n0(x.old15) + " from 15y+)</span>" : "") + "</b></div>"; }).join("");
+    var todayLine = (part && part.date !== l.date) ? '<div class="fl-row"><span>' + ddmm(part.date) + " (so far today, day not closed)</span><b class=\"fl-warn\">" + n0(part.old8) + " BTC</b></div>" : "";
+    var cross = (oc.cross || []).slice(-3).map(function (x) { return "<tr><td>" + ddmm(x.date) + "</td><td>" + n0(x.ours_7y) + "</td><td>" + n0(x.glassnode_5y) + "</td></tr>"; }).join("");
+    h += '<div class="fl-tile"><h3>Old-coin moves</h3><p class="fl-sub">Bitcoin last moved 8+ years ago (before 2019) that woke up.</p>' +
+      '<div class="fl-big ' + (oc.pct_rank_last >= 99 ? "fl-warn" : "") + '">' + n0(l.old8) + " BTC<small>" + ddmm(l.date) + " · top " + Math.max(1, 100 - oc.pct_rank_last) + "% of days since 2019</small></div>" +
+      '<div class="fl-sec"><h4>Last 7 full days, BTC revived (8y+)</h4>' + strip + todayLine + "</div>" +
+      '<div class="fl-note"><b>Labels are Kairos Research\'s reading, not ours.</b> ' + esc(oc.labels_note || "Where a move is labelled custody move or exchange route, that reading is Kairos Research's.") + "</div>" +
+      '<div class="fl-sec"><h4>Labelled moves (Kairos Research)</h4>' + (oc.events || []).map(evRow).join("") + "</div>" +
+      '<details class="fl-d"><summary>Cross-check vs Glassnode free tier</summary><table class="fl-mini"><tr><th>Day</th><th>Ours 7y+</th><th>Glassnode 5y+</th></tr>' + cross + '</table><div class="fl-src">Different age cut-offs, so Glassnode runs higher; same shape. Glassnode free = last 30 days only.</div></details>' +
+      '<div class="fl-test"><b>Tested:</b> any day with 1,000+ BTC of 8y+ coins moving (n=' + oc.test.n_indep + " independent days since 2019): 3-day BTC excess " + (oc.test.excess3 > 0 ? "+" : "") + oc.test.excess3 + "% (p=" + oc.test.p3 + "): <b>" + esc(oc.test.verdict) + "</b>. Deposit vs custody split: <b>no verdict</b> (" + esc((oc.test.split_note || "").replace(/^[^;]*; /, "")) + ").</div>" +
+      '<div class="fl-gap">Gap: no free destination labels. The amounts are automated; “custody move” vs “exchange route” appear only where Kairos Research posted a reading.</div>' + src(oc.source, "") + "</div>";
+    root.innerHTML = h;
+    var a = document.getElementById("flowsAsOf"); if (a) a.textContent = "Built " + d.generated;
+  }
+  fetch("strength/data/flows.json?v=" + Date.now()).then(function (r) {
+    if (r.ok) return r.json();
+    return fetch("data/flows.json?v=" + Date.now()).then(function (r2) { if (!r2.ok) throw new Error("flows.json"); return r2.json(); });
+  }).then(render).catch(function () { root.innerHTML = '<div class="card">Flows data not available.</div>'; });
+})();
