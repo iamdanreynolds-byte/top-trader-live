@@ -100,7 +100,7 @@
     s += '<text x="' + (W - pad) + '" y="' + (pad - 10) + '" fill="#8B9AAB" font-size="11" text-anchor="end">axes clipped at ' + x0 + "…" + x1 + " / " + y0 + "…" + y1 + "</text>";
     $("scatterSvg").innerHTML = s;
   }
-  function heatColor(v) { if (v == null) return "transparent"; var a = Math.min(1, Math.abs(v) / 0.3); return v >= 0 ? "rgba(52,211,153," + (0.10 + 0.38 * a) + ")" : "rgba(240,96,93," + (0.10 + 0.38 * a) + ")"; }
+  function heatColor(v) { if (v == null) return "transparent"; var a = Math.min(1, Math.abs(v) / 0.3); return v >= 0 ? "rgba(var(--wsa-up-rgb)," + (0.10 + 0.38 * a) + ")" : "rgba(var(--wsa-down-rgb)," + (0.10 + 0.38 * a) + ")"; }
   function renderHeat() {
     var C = D.cat.filter(function (c) { return c.indexed; }).sort(function (a, b) { return b.median_excess_since_top - a.median_excess_since_top; });
     if (!C.length) return;
