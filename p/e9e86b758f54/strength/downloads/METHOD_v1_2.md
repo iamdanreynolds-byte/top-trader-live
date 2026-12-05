@@ -23,7 +23,7 @@ Frozen: 2026-12-05, before any v1.2 backtest was run. The SHA-256 of this file i
 | Macro | FRED: WRESBAL, SOFR, IORB/IOER, RPONTSYD, DGS2, NFCI, T5YIE, DTWEXBGS, WALCL, WTREGEN, RRPONTSYD, M2SL, VIXCLS, BAMLH0A0HYM2, DFEDTARU/L; Treasury fiscaldata daily TGA | varies |
 | Vol | Deribit DVOL (2021+); 25d skew snapshot from the Deribit option book | 2021+ / now |
 | Positioning | CFTC TFF CME Bitcoin (133741) leveraged funds; CME front-month vs spot basis (Yahoo BTC=F vs BTC-USD) | 2018+ |
-| Perps | Funding and OI from Binance, Bybit, OKX and Hyperliquid (HL via the local 127.0.0.1:8899 gateway, public info only) | now + short history |
+| Perps | Funding and OI from Binance, Bybit, OKX and Hyperliquid (public info only) | now + short history |
 | Stablecoins | DefiLlama total stablecoin supply (net issuance over 30d/90d) | 2017+ |
 | Unlocks | DefiLlama emissions files already in raw/ | forward 30d |
 | MSTR | Yahoo MSTR close; holdings and mNAV are quoted from cited third-party sources only | — |
@@ -144,7 +144,7 @@ Each indicator is tested as a daily boolean "lit" state, using the §5 scoring.
 
 "Fires at a low" = lit at least once in [low − 365d, low + 365d]. Episodes need 30 or more OFF days to count as a new episode. Indicators whose history doesn't cover a low are scored n/a for that low; they are not treated as misses.
 
-## Amendment A1: go-live swap (5 Dec 2026, approved by Renny 10:53 UK; applied 11:00 UK, AFTER the backtest in reports/v1_2_backtest_20261205.md)
+## Amendment A1: go-live swap (5 Dec 2026, approved 10:53 UK; applied 11:00 UK, AFTER the backtest in reports/v1_2_backtest_20261205.md)
 The frozen §1–§5 and Appendix A text above is unchanged. The backtest was run on those rules. A1 records what the live page does differently:
 1. **Statuses shown:** (a) Capitulation seen, (b) 20W reclaim after the low, (c) Alt rotation (a description, not a signal), (d) Price family (one vote).
 2. **Trend repair (STH cost basis + support band + 365D) is replaced in the status slot by the 20W reclaim check.** It is kept in Details as context, tagged "failed test" (7 false alarms vs 3 hits under the frozen rule).
@@ -156,7 +156,7 @@ The frozen §1–§5 and Appendix A text above is unchanged. The backtest was ru
 7. **v1.2.1 PAPER rule (not a public status):** Capitulation seen where the valuation leg is MVRV ≤ p10 only (STH-MVRV dropped). Logged daily to data_v1_2/paper_v1_2_1_log.csv from 2026-12-05 and judged only on data from that date. It was chosen after seeing the backtest, so in-sample history is not evidence. It shows on the page only as a "paper test" line in Details.
 8. **Wiring:** scripts/daily_snapshot.sh calls scripts/v1_2/daily_v1_2.sh (after regime.py); scripts/weekly_rescore.sh calls scripts/v1_2/weekly_v1_2.sh (frozen-rule backtest refresh). publish_site.py also ships METHOD_v1_2.md. All v1.2 steps are non-fatal. The live page keeps the last good v1.2 data on failure.
 
-## Amendment A2: 20W reclaim confirmation rule (5 Dec 2026, Renny 10:54 UK; applied 11:01 UK, after the backtest)
+## Amendment A2: 20W reclaim confirmation rule (5 Dec 2026, 10:54 UK; applied 11:01 UK, after the backtest)
 - The 20W reclaim tile is published as **distance to reclaim** with a **NOT CONFIRMED** tag.
 - It turns **CONFIRMED** only when both hold: (1) the last 2 consecutive completed weekly closes are above the 20W SMA (both after the drawdown low), and (2) the 20W SMA itself is higher than the week before (sloping up week over week).
 - **This confirmation rule was added AFTER the backtest.** The backtest scored only "first weekly close above the 20W SMA after the low" (with hindsight on the low). The confirmation rule has no backtest and is judged on new data only, from 5 Dec 2026. The paper log records the daily confirmed flag (column reclaim20w_confirmed).
