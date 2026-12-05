@@ -132,6 +132,9 @@
     if (page && page !== "calls" && page !== "home" && page !== "desk" && page !== "") return;
     if (!q(".home-grid")) return;
     var f = factsFromDom();
+    if (hero._facts) {
+      ["wallets", "posted", "channel"].forEach(function (k) { if (hero._facts[k] && !f[k]) f[k] = hero._facts[k]; });
+    }
     applyHero(f);
     if (hero._got) return;
     hero._got = true;
@@ -157,6 +160,7 @@
         if (!f.closedR && s.closedR != null) f.closedR = fmtR(s.closedR);
         if (!f.openR && s.openR != null) f.openR = fmtR(s.openR);
       }
+      hero._facts = { wallets: f.wallets, posted: f.posted, channel: f.channel };
       applyHero(f);
     }).catch(function () {});
   }
