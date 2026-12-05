@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" data-page="war-room">
-<head><!--wsa-theme--><script>(function(){var d=document.documentElement,t='dark';try{var s=localStorage.getItem('wsa-theme');if(s==='light'||s==='dark')t=s}catch(e){}d.setAttribute('data-theme',t);d.style.colorScheme=t})();</script><script src="wsa-theme.js?v=1"></script><!--/wsa-theme-->
+<head><!--wsa-theme--><script>(function(){var d=document.documentElement,t='dark';try{var s=localStorage.getItem('wsa-theme');if(s==='light'||s==='dark')t=s}catch(e){}d.setAttribute('data-theme',t);d.style.colorScheme=t})();</script><script src="wsa-theme.js?v=2"></script><!--/wsa-theme-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -332,7 +332,7 @@ $("#rail").onclick=e=>{const el=e.target.closest(".w");if(!el||!S.tape)return;co
 const ICON={OPEN:"▲",ADD:"＋",TRIM:"−",CLOSE:"✕",FLIP:"⇄"};
 function evLabel(e){return e.act==="FLIP"?`FLIP ${e.from} → ${e.side}`:`${e.act} ${e.side}`}
 function evRow(e,cls,delay){const s=sc(e.side),mk=S.tape&&S.tape.marks[e.coin],dr=mk&&e.vwap?(mk-e.vwap)/e.vwap*1e4:null;
-  return`<div class="ev ${cls||""}" data-id="${esc(e.id)}" style="${delay!=null?`animation-delay:${delay}ms`:""}"><div class="tm">${tUK(e.t1).slice(0,5)}<small data-ago="${e.t1}">${ago(e.t1)}</small></div>
+  return`<div class="ev ${cls||""}" id="ev-${esc(e.id)}" data-id="${esc(e.id)}" style="${delay!=null?`animation-delay:${delay}ms`:""}"><div class="tm">${tUK(e.t1).slice(0,5)}<small data-ago="${e.t1}">${ago(e.t1)}</small></div>
   <div class="act ${e.act}">${ICON[e.act]} ${e.act}</div>
   <div class="what"><div class="l1">${esc(e.w)} · <span class="sd ${s}">${esc(cn(e.coin))} ${e.act==="FLIP"?esc(e.from)+" → "+e.side:e.side}</span>${e.demo?'<span class="demo">DEMO</span>':""}${e.mixed?' <span style="color:var(--mut);font-size:10px">net</span>':""}</div>
   <div class="l2">${e.n} fill${e.n>1?"s":""} · VWAP ${px(e.vwap)}${dr!=null?` · <span style="color:${Math.abs(dr)>50?"var(--ac)":"var(--mut)"}">${dr>0?"+":""}${dr.toFixed(0)} bps since</span>`:""}</div></div>
@@ -433,6 +433,7 @@ $("#arm").onclick=()=>{S.armed=!S.armed;localStorage.setItem("wf_armed",S.armed?
 $("#test").onclick=()=>{chirp("FLIP");toast("TEST PING","This is what a Core wallet open, close or flip sounds like.")};
 function handleNew(evs){const fresh=evs.filter(e=>!S.seen.has(e.id));evs.forEach(e=>S.seen.add(e.id));
   localStorage.setItem("wf_seen",JSON.stringify([...S.seen].slice(-600)));if(!S.baseline){S.baseline=true;return}
+  if(window.WSAPings)return; /* shared toast/bell/sound owns the ping UI */
   const big=fresh.filter(e=>["OPEN","CLOSE","FLIP"].includes(e.act)&&Date.now()-e.t1<30*60e3);if(!big.length)return;
   const last=+localStorage.getItem("wf_lastChirp")||0;if(Date.now()-last<30e3)return;
   const e=big[0],more=big.length>1?` (+${big.length-1} more)`:"";

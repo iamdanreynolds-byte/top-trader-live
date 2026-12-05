@@ -25,7 +25,7 @@
     const same = open.filter((o) => o !== c && o.bucket === c.bucket && o.side === c.side).length;
     const w = whaleWord[c.whale] || ["Whale status unknown", "b-grey"];
     const saved = +(localStorage.getItem("wsa.riskAmt") || 100);
-    return `<article class="take" data-call="${esc(c.id)}">${isDemo ? `<p class="demo">Layout demo only: this call's entry window has closed. Not a live call.</p>` : ""}
+    return `<article class="take" id="call-${esc(c.msg)}" data-call="${esc(c.id)}">${isDemo ? `<p class="demo">Layout demo only: this call's entry window has closed. Not a live call.</p>` : ""}
       <div class="take-h"><span class="chip s-enter">Take now</span><span class="muted small">${isDemo ? "window closed" : `${Math.floor(left / 3.6e6)}h ${Math.floor(left / 6e4) % 60}m left in the entry window`}</span></div>
       <div class="call-head">${logo(c.coin)}<div><div class="coin">${fmt.coin(c.coin)} ${dirPill(c.side)}</div><div class="muted small">Posted ${fmt.uk(c.postedAt)} UK · ${esc(c.who)} ${c.trigger === "OPENED" ? "opened" : "added to"} a ${fmt.usd(c.whaleNtl)} ${c.side.toLowerCase()}</div></div></div>
       <div class="levels"><div class="lv"><div class="k">Entry zone</div><div class="v">${fmt.px(zone[0])}–${fmt.px(zone[1])}</div></div><div class="lv"><div class="k">Stop</div><div class="v">${fmt.px(c.stop0)}</div>${c.stopMoved ? `<div class="muted small">moved to ${fmt.px(c.stopNow)}</div>` : ""}</div><div class="lv"><div class="k">Stop to breakeven at</div><div class="v">${fmt.px(be)} <span class="muted small">+2R</span></div></div><div class="lv"><div class="k">Risk to stop</div><div class="v">${c.riskPct}%</div></div></div>
