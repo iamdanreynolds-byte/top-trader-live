@@ -1,12 +1,11 @@
 /* Shared chrome: nav, clock, tooltips, count-up, table sort, segmented controls. */
 (() => {
-  /* 3 Dec 2026 (site audit): nav is Desk, Calls, Core, Leaderboard, Map. About and Record live in the footer. */
+  /* 3 Dec 2026 (site audit): nav is rebuilt by wsa-clean.js (Calls, Record, Core, Whales + More). Liquidation map was unhooked 5 Dec 2026; map.html/map.js kept on disk. */
   const PAGES = [
     { id: "home", href: "index.html", label: "Desk", icon: "home" },
     { id: "calls", href: "calls.html", label: "Calls", icon: "calls" },
     { id: "core", href: "core.html", label: "Core", icon: "core", also: ["traders", "positions"] },
     { id: "leaderboard", href: "leaderboard.html", label: "Leaderboard", short: "Ranks", icon: "leaderboard" },
-    { id: "map", href: "map.html", label: "Map", icon: "map" },
     { id: "bot", href: "bot.html", label: "Grok bot", short: "Bot", icon: "bot" },
   ];
   /* Set to the public Telegram channel invite or username link when Renny has one (the channel is private today).

@@ -802,7 +802,7 @@
       : coins.length
       ? `<div class="ttl-lean-grid">${shown.map(row).join("")}</div>
          ${coins.length > 20 ? `<button type="button" class="more" id="leanMore">${leanAllOpen ? "Show top 20" : "Show all " + coins.length + " coins"}</button>` : ""}
-         <p class="note pad">Enter now is shown only for an official Trade Desk channel call that is still close to the fill. Dollars are Hyperliquid quality size; trend is the 4-hour EMA stack. <a href="traders.html#map">Open the positioning map</a>.</p>${fallbackNote}`
+         <p class="note pad">Enter now is shown only for an official Trade Desk channel call that is still close to the fill. Dollars are Hyperliquid quality size; trend is the 4-hour EMA stack.</p>${fallbackNote}`
       : `<div class="ttl-empty"><h3>No lean yet</h3><p>Waiting for the latest graded-wallet read.</p></div>`;
     const mb = $("leanMore"); if (mb) mb.onclick = () => { leanAllOpen = !leanAllOpen; renderLeanBoard(); };
   }

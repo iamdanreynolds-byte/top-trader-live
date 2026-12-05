@@ -9,7 +9,7 @@
 
   /* ---------- 1 nav ---------- */
   var MAIN = [["index.html", "Calls", ["calls", "home", "desk"]], ["record.html", "Record", ["record", "systems"]], ["t/core.html", "Core", ["core", "traders", "positions"]], ["whales.html", "Whales", ["whales"]]];
-  var MORE = [["t/leaderboard.html", "Leaders"], ["insights.html", "Insights"], ["strength.html", "Strength"], ["map.html", "Liquidation map"], ["bot.html", "Grok bot"], ["wallet-changes.html", "Wallet changes"], ["method.html", "How it works"], ["war-room.html", "Watchfloor", "wf"]];
+  var MORE = [["t/leaderboard.html", "Leaders"], ["insights.html", "Insights"], ["strength.html", "Strength"], ["bot.html", "Grok bot"], ["wallet-changes.html", "Wallet changes"], ["method.html", "How it works"], ["war-room.html", "Watchfloor", "wf"]];
   function rootOf(nav) {
     var a = q('a[href$="index.html"]', nav);
     if (a) return a.getAttribute("href").replace(/index\.html$/, "");
@@ -35,32 +35,130 @@
   }
   D.addEventListener("click", function (e) { qa(".wc-more.open").forEach(function (b) { if (!b.contains(e.target)) { b.classList.remove("open"); var x = q("button", b); if (x) x.setAttribute("aria-expanded", "false"); } }); });
   D.addEventListener("keydown", function (e) { if (e.key === "Escape") qa(".wc-more.open").forEach(function (b) { b.classList.remove("open"); }); });
-  function navs() { qa("nav.nav,nav.v4-nav,nav.bnav,nav.v4-bnav").forEach(function (n) { rebuildNav(n, /bnav/.test(n.className)); }); }
+  function ensureNav() {
+    if (q("nav.nav, nav.v4-nav, nav.bnav, nav.v4-bnav")) return;
+    var inT = /\/t\/[^/]*$/.test(location.pathname) || /\/t\/?$/.test(location.pathname);
+    var root = inT ? "../" : "";
+    var brand = root + "index.html";
+    if (!q(".v4-top, header.top")) {
+      var h = D.createElement("header");
+      h.className = "v4-top";
+      h.innerHTML = '<div class="v4-top-in"><a class="v4-brand" href="' + brand + '">Wall Street Alpha <span class="v4-hide-s">· Trading Desk</span></a><nav class="v4-nav" aria-label="Main"></nav></div>';
+      D.body.insertBefore(h, D.body.firstChild);
+    } else if (!q("nav.nav, nav.v4-nav")) {
+      var bar = q(".v4-top-in, header.top, .v4-top");
+      var n = D.createElement("nav"); n.className = "v4-nav"; n.setAttribute("aria-label", "Main");
+      bar.appendChild(n);
+    }
+    if (!q("nav.bnav, nav.v4-bnav")) {
+      var b = D.createElement("nav"); b.className = "v4-bnav"; b.setAttribute("aria-label", "Main");
+      D.body.appendChild(b);
+    }
+  }
+  function navs() {
+    ensureNav();
+    qa("nav.nav,nav.v4-nav,nav.bnav,nav.v4-bnav").forEach(function (n) { rebuildNav(n, /bnav/.test(n.className)); });
+  }
 
-  /* ---------- 2 hero ---------- */
-  function hero() {
-    var prim = q("#primary article.state"), pill = q("#pill"); if (!prim || !pill || !D.body) return;
-    var chip = q(".state-h .chip", prim), h2 = q("h2", prim); if (!chip || !h2) return;
-    var quiet = /s-none/.test(chip.className);
-    D.body.classList.add("wc-on"); D.body.classList.toggle("wc-quiet", quiet);
-    var grid = q(".home-grid"); if (!grid) return;
+  /* ---------- 2 hero (first-visit pitch; numbers from live desk/leaderboard or the page's own pills) ---------- */
+  var TG = "https://t.me/+hM_rIPAmBCQzYjQ8";
+  function fmtR(v) {
+    if (v == null || v === "") return "";
+    if (typeof v === "number") {
+      var sign = v > 0 ? "+" : "";
+      var t = Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
+      return sign + String(t).replace(/\.?0+$/, "") + "R";
+    }
+    var s = String(v).trim();
+    if (s && !/r$/i.test(s)) s += "R";
+    return s;
+  }
+  function rCls(s) { s = String(s || ""); return /^[-−]/.test(s) ? "down" : "up"; }
+  function heroHtml(f) {
+    var nW = f.wallets, nPost = f.posted, nOpen = f.openN;
+    var lede = (nW ? "We track " + nW + " of the largest public traders. " : "We track the largest public traders on Hyperliquid. ") +
+      "When one opens or adds $2M+, we post the entry and stop on Telegram, and score every call in public, losses included." +
+      ' <a href="method.html#sources">What we track</a>';
+    var live = f.quiet
+      ? ("No new call right now" + (nOpen ? " · " + nOpen + " open" : ""))
+      : (f.liveLine || "A call is live now" + (nOpen ? " · " + nOpen + " open" : ""));
+    var proof = [];
+    if (nPost) proof.push("<span>" + nPost + " calls posted since 28 Nov</span>");
+    if (nW) proof.push("<span>" + nW + " wallets tracked</span>");
+    if (f.closedR && f.openR) proof.push("<span>record <b class=\"" + rCls(f.closedR) + "\">" + esc(f.closedR) + "</b> closed, <b class=\"" + rCls(f.openR) + "\">" + esc(f.openR) + "</b> still open</span>");
+    else if (f.closedR) proof.push("<span>record <b class=\"" + rCls(f.closedR) + "\">" + esc(f.closedR) + "</b> closed</span>");
+    else if (f.openR) proof.push("<span>open <b class=\"" + rCls(f.openR) + "\">" + esc(f.openR) + "</b></span>");
+    return "<h1>Trade alongside the biggest wallets on Hyperliquid.</h1>" +
+      '<p class="wc-lede">' + lede + "</p>" +
+      '<div class="wc-ctas"><a class="wc-cta" href="' + esc(f.channel || TG) + '" rel="noopener">Join Telegram</a>' +
+      '<a class="wc-cta2" href="record.html">See the record</a></div>' +
+      '<p class="wc-live">' + esc(live) + "</p>" +
+      (proof.length ? '<p class="wc-proof">' + proof.join(" · ") + "</p>" : "");
+  }
+  function factsFromDom() {
+    var f = { wallets: null, posted: null, openN: null, closedR: "", openR: "", quiet: true, liveLine: "", channel: TG };
+    var prim = q("#primary article.state"), pill = q("#pill");
+    var chip = prim && q(".state-h .chip", prim), h2 = prim && q("h2", prim);
+    if (chip) f.quiet = /s-none/.test(chip.className);
+    if (!f.quiet && chip) f.liveLine = chip.textContent.trim() + (h2 ? " · " + h2.textContent.trim() : "");
+    if (pill) {
+      var cEl = q('[data-k="closedR"]', pill), oEl = q('[data-k="openR"]', pill);
+      if (cEl) f.closedR = cEl.textContent.trim();
+      if (oEl) f.openR = oEl.textContent.trim();
+      var mutes = qa(".muted", pill).map(function (x) { return x.textContent; });
+      var nums = mutes.filter(function (t) { return /^\(\d+\)$/.test(t.trim()); }).map(function (t) { return t.replace(/[()]/g, "").trim(); });
+      if (nums[1]) f.openN = nums[1];
+    }
+    if (!f.openN && h2) {
+      var m = h2.textContent.match(/(\d+)\s+calls still open/i);
+      if (m) f.openN = m[1];
+    }
+    var bodyTxt = (q("main") || D.body).textContent || "";
+    var pm = bodyTxt.match(/(\d+)\s+calls posted since\s+28 Nov/i);
+    if (pm) f.posted = pm[1];
+    var join = q("a.v4-follow[href*='t.me'], a[href*='t.me/+'], header a[href*='t.me']");
+    if (join) f.channel = join.getAttribute("href");
+    return f;
+  }
+  function applyHero(f) {
+    var grid = q(".home-grid"); if (!grid || !D.body) return;
+    D.body.classList.add("wc-on"); D.body.classList.toggle("wc-quiet", !!f.quiet);
     var h = q(".wc-hero");
-    if (!quiet) { if (h) h.remove(); return; }
-    var cEl = q('[data-k="closedR"]', pill), oEl = q('[data-k="openR"]', pill);
-    var mutes = qa(".muted", pill).map(function (x) { return x.textContent; });
-    var nClosed = (mutes.filter(function (t) { return /^\(\d+\)$/.test(t.trim()); })[0] || "").replace(/[()]/g, "").trim();
-    var nOpen = (mutes.filter(function (t) { return /^\(\d+\)$/.test(t.trim()); })[1] || "").replace(/[()]/g, "").trim();
-    var cls = function (el) { return el && /\bdown\b/.test(el.className) ? "down" : el && /\bup\b/.test(el.className) ? "up" : (el && /^[-−]/.test(el.textContent.trim()) ? "down" : "up"); };
-    var bks = qa(".bks .bk", prim).map(function (b) { return qa("span", b).map(function (s) { return s.textContent.trim(); }).join(" · "); });
-    var warn = q(".warnline", prim);
-    var last = q(".state-h .muted", prim);
-    var html = '<p class="wc-eyebrow">' + esc(chip.textContent.trim()) + (last ? " · " + esc(last.textContent.trim()) : "") + "</p>" +
-      "<h1>" + esc(h2.textContent.trim()) + "</h1>" +
-      '<div class="wc-tiles"><a class="wc-tile" href="record.html"><span class="k">Closed record · banked</span><span class="v ' + cls(cEl) + '">' + esc(cEl ? cEl.textContent.trim() : "–") + '</span><span class="s">' + (nClosed ? nClosed + " posted calls, losses included" : "posted calls") + '</span></a>' +
-      '<a class="wc-tile" href="record.html"><span class="k">Open R · not banked</span><span class="v ' + cls(oEl) + '">' + esc(oEl ? oEl.textContent.trim() : "–") + '</span><span class="s">' + (nOpen ? nOpen + " calls still open" : "calls still open") + "</span></a></div>" +
-      (bks.length ? '<p class="wc-sub">' + esc(bks.join("  ·  ")) + (warn ? "<br>" + esc(warn.textContent.replace(/^⚠\s*/, "").trim()) : "") + "</p>" : "");
+    var html = heroHtml(f);
     if (!h) { h = D.createElement("section"); h.className = "wc-hero"; grid.parentNode.insertBefore(h, grid); }
     if (h.getAttribute("data-sig") !== html) { h.innerHTML = html; h.setAttribute("data-sig", html); }
+  }
+  function hero() {
+    if (page && page !== "calls" && page !== "home" && page !== "desk" && page !== "") return;
+    if (!q(".home-grid")) return;
+    var f = factsFromDom();
+    applyHero(f);
+    if (hero._got) return;
+    hero._got = true;
+    var tryFetch = function (url) {
+      return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    };
+    var live = function (name) {
+      return (window.WSA && WSA.get) ? WSA.get(name, true).catch(function () { return null; }) : tryFetch("data/" + name);
+    };
+    Promise.all([
+      tryFetch("data/leaderboard.json").then(function (d) { return d || live("leaderboard.json"); }),
+      tryFetch("data/wallet_changes.json"),
+      live("desk.json")
+    ]).then(function (arr) {
+      var lb = arr[0], wc = arr[1], desk = arr[2];
+      if (lb && typeof lb.n === "number") f.wallets = String(lb.n);
+      else if (wc && typeof wc.tracked === "number") f.wallets = String(wc.tracked);
+      if (desk && desk.channel) f.channel = desk.channel;
+      if (desk && desk.stats) {
+        var s = desk.stats;
+        if (s.n != null && !f.posted) f.posted = String(s.n);
+        if (s.open != null && !f.openN) f.openN = String(s.open);
+        if (!f.closedR && s.closedR != null) f.closedR = fmtR(s.closedR);
+        if (!f.openR && s.openR != null) f.openR = fmtR(s.openR);
+      }
+      applyHero(f);
+    }).catch(function () {});
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 

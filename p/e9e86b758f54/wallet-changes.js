@@ -8,7 +8,7 @@
   const KIND = { added: "Added", removed: "Retired", tier: "Tier change", call: "Call role" };
   const F = [["all", "All"], ["added", "Added"], ["removed", "Retired"], ["tier", "Tier change"], ["call", "Call role"]];
   const cnt = (k) => D.rows.filter((r) => k === "all" || r.k === k).length;
-  const day = (w) => { const [y, m, d] = w.slice(0, 10).split("-"); return `${+d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m - 1]}`; };
+  const day = (r) => { const w = r.when; const [y, m, d] = w.slice(0, 10).split("-"); const ds = `${+d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m - 1]}`; if (r.approx === "batch") return ds + '<span class="muted"> · earliest record</span>'; if (r.approx) return ds; return `${ds}<span class="muted"> · ${esc(w.slice(11))}</span>`; };
   let f = "all";
   const draw = () => {
     const rows = D.rows.filter((r) => f === "all" || r.k === f);
@@ -16,9 +16,9 @@
       <div class="wc-chg">${rows.map((r) => {
         const w = r.a ? `<a class="w mono" href="https://app.hyperliquid.xyz/explorer/address/${esc(r.a)}" target="_blank" rel="noopener noreferrer">${esc(r.n)}…${esc(r.a.slice(-4))}</a>` : `<span class="w mono">${esc(r.n)}</span>`;
         const arrow = r.from ? `${esc(r.from)}<span class="arrow">→</span><b>${esc(r.to)}</b>` : `<b>${esc(r.to)}</b>`;
-        return `<div class="wc-chg-row"><span class="d">${day(r.when)}<span class="muted"> · ${esc(r.when.slice(11))}</span></span>${w}<span class="a"><span class="chip">${KIND[r.k] || esc(r.k)}</span>${arrow}</span><span class="why">${esc(r.why)}</span></div>`;
+        return `<div class="wc-chg-row"><span class="d">${day(r)}</span>${w}<span class="a"><span class="chip">${KIND[r.k] || esc(r.k)}</span>${arrow}</span><span class="why">${esc(r.why)}</span></div>`;
       }).join("")}</div>
-      <p class="note">${D.n} changes since 29 Nov 2026. Watch-only wallets show in the tables and the compass but never trigger a desk call. Tiers: Core counts 2 votes in the whale lean, Review 1, Demoted 0.5. Times UK.</p>`;
+      <p class="note">${esc(D.note || (D.n + " dated changes"))}${D.tracked ? " Currently tracking " + D.tracked + " wallets." : ""} Watch-only wallets show in the tables and the compass but never trigger a desk call. Tiers: Core counts 2 votes in the whale lean, Review 1, Demoted 0.5.</p>`;
     host.querySelectorAll(".wc-filters button").forEach((b) => (b.onclick = () => { f = b.dataset.f; draw(); }));
   };
   draw();

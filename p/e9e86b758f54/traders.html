@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="wsa-type.css?v=1">
 <link rel="stylesheet" href="wsa-palette.css?v=1">
 <!--wsa-theme--><link rel="stylesheet" href="wsa-light-traders.css?v=1"><link rel="stylesheet" href="wsa-theme.css?v=1"><!--/wsa-theme-->
-<link rel="stylesheet" href="wsa-clean.css?v=k1">
+<link rel="stylesheet" href="wsa-clean.css?v=k2">
 </head>
 
 <body class="ds-app ds-site">
@@ -52,20 +52,13 @@
 
   <div class="ttl-sec enter enter-2" data-seg-scope>
     <div class="ttl-seg" role="tablist" aria-label="Traders sections">
-      <button type="button" aria-selected="true" data-panel="panelMap">Map</button>
-      <button type="button" data-panel="panelPositions">Positions</button>
+      <button type="button" aria-selected="true" data-panel="panelPositions">Positions</button>
       <button type="button" data-panel="panelRoster">Roster</button>
       <button type="button" data-panel="panelLean">Lean</button>
       <button type="button" data-panel="panelStyles">Styles &amp; heat</button>
     </div>
 
-    <div class="ttl-panel is-on" id="panelMap" style="margin-top:18px">
-      <p class="ds-moved">Positioning compass and liquidation ladder live on the <a href="index.html#liq">Desk</a>.</p>
-      <div id="mapMount" hidden style="display:none"><p class="loading">Loading positioning and liquidation levels…</p></div>
-      <div id="flowMount" style="margin-top:16px"></div>
-    </div>
-
-    <div class="ttl-panel" id="panelPositions" style="margin-top:18px">
+    <div class="ttl-panel is-on" id="panelPositions" style="margin-top:18px">
       <div id="posStats" class="kpis"></div>
       <div class="card">
         <div class="card-h">
@@ -111,8 +104,7 @@
   <script src="core.js?v=d3"></script>
   <script src="app.js?v=h25"></script>
   <script src="glance.js?v=r3"></script>
-  <script src="map.js?v=d1"></script>
-  <script src="paused.js?v=p1"></script>
-<script src="wsa-clean.js?v=k1" defer></script>
+    <script src="paused.js?v=p1"></script>
+<script src="wsa-clean.js?v=k2" defer></script>
 </body>
 </html>

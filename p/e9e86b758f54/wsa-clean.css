@@ -52,25 +52,41 @@ body h1{font-size:clamp(28px,4.6vw,44px);font-weight:800;line-height:1.08;letter
 body .sec-h h2,body main>section>h2{font-size:18px;font-weight:700}
 body main{max-width:1100px}
 
-/* ---------- home hero (wsa-clean.js builds .wc-hero from the existing state card) ---------- */
-.wc-hero{margin:6px 0 22px}
-.wc-hero .wc-eyebrow{margin:0 0 10px;color:var(--wc-dim);font-size:13px}
-.wc-hero h1{margin:0 0 20px;max-width:18ch;font-size:clamp(32px,6vw,60px);font-weight:800;letter-spacing:-.03em;line-height:1.04;color:var(--wc-ink)}
-.wc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.wc-tile{display:flex;flex-direction:column;gap:6px;padding:20px 22px;border-radius:var(--wc-r1);background:var(--wc-s1);text-decoration:none;color:inherit;min-width:0}
-.wc-tile .k{font-size:12px;font-weight:500;color:var(--wc-dim)}
-.wc-tile .v{font-size:clamp(30px,5.4vw,52px);font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.wc-tile .s{font-size:13px;color:var(--wc-dim)}
-.wc-tile .v.up{color:var(--up)}.wc-tile .v.down{color:var(--down)}
-a.wc-tile:hover{background:var(--wc-s2)}
-.wc-hero .wc-sub{margin:14px 2px 0;font-size:13px;color:var(--wc-dim)}
-.wc-on #intro .intro{background:transparent;padding:0;margin:0 0 6px}
+/* ---------- home hero: first-visit pitch; live numbers come from wsa-clean.js ---------- */
+.wc-hero{margin:4px 0 28px}
+.wc-hero h1{margin:0 0 12px;max-width:16ch;font-size:clamp(32px,6.6vw,58px);font-weight:800;letter-spacing:-.035em;line-height:1.02;color:var(--wc-ink)}
+.wc-hero .wc-lede{margin:0 0 22px;max-width:40em;font-size:17px;line-height:1.5;color:var(--wc-dim)}
+.wc-hero .wc-ctas{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.wc-hero .wc-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;background:var(--wc-cta,#E3B341);color:#07090C;font:650 15px/1 var(--sans,Inter,system-ui,sans-serif);text-decoration:none}
+.wc-hero .wc-cta:hover{filter:brightness(1.06)}
+.wc-hero .wc-cta2{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:999px;background:var(--wc-s1);color:var(--wc-ink);font:600 15px/1 var(--sans,Inter,system-ui,sans-serif);text-decoration:none}
+.wc-hero .wc-cta2:hover{background:var(--wc-s2)}
+.wc-hero .wc-live{margin:0 2px 14px;font-size:13px;color:var(--wc-dim)}
+.wc-hero .wc-live b{font-weight:600;color:var(--wc-ink)}
+.wc-hero .wc-proof{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:14px 0 0;border-top:0;background:transparent;font-size:14px;color:var(--wc-dim)}
+.wc-hero .wc-proof span{white-space:nowrap}
+.wc-hero .wc-proof .up{color:var(--up)}.wc-hero .wc-proof .down{color:var(--down)}
+.wc-on #intro .intro{display:none}
 .wc-on #intro .intro p{font-size:13px;color:var(--wc-dim);margin:0}
 .wc-on #intro .intro b{font-weight:500;color:var(--wc-dim)}
 .wc-on #intro .intro .x{display:none}
 .wc-on #pill{display:none}
 .wc-on.wc-quiet #primary{display:none}
-@media(max-width:560px){.wc-tile{padding:16px 16px}.wc-hero h1{max-width:none}}
+.wc-on:not(.wc-quiet) #primary{margin-top:8px}
+@media(max-width:560px){
+  .wc-hero{margin:2px 0 22px}
+  .wc-hero h1{max-width:none;font-size:clamp(30px,10.5vw,42px)}
+  .wc-hero .wc-lede{font-size:15px;margin-bottom:18px}
+  .wc-hero .wc-ctas a{flex:1 1 calc(50% - 10px);text-align:center}
+  .wc-hero .wc-proof{gap:6px 14px;font-size:13px}
+  .wc-hero .wc-proof span{white-space:normal}
+}
+/* More dropdown was clipped on pages (strength.css) that set overflow:hidden on the top bar */
+body .v4-top, body .v4-top-in, body header.top, body .top-in{overflow:visible!important}
+body :is(.v4-nav,nav.nav){flex-wrap:nowrap;overflow:visible}
+.wc-more,.wc-pop{z-index:90}
+/* if a legacy ttl-nav is still injected alongside the v4 bar, hide it so only 4+More shows */
+body:has(.v4-nav) .ttl-nav, body:has(nav.nav) .ttl-nav{display:none!important}
 
 /* ---------- 4 collapsed lists ---------- */
 .wc-more-row{display:flex;justify-content:center;margin:10px 0 4px}

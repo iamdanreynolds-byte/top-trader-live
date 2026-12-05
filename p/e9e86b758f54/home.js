@@ -162,7 +162,7 @@
 
   /* Mobile batch 1: the four "How this works" cards live on Method (learn.html); Desk keeps one row. */
   function howItWorks() {
-    return `<a class="ttl-card dk-howrow" href="map.html"><span>Liquidation map</span><span class="chev" aria-hidden="true">›</span></a><a class="ttl-card dk-howrow" href="learn.html"><span>How we pick calls</span><span class="chev" aria-hidden="true">›</span></a>`;
+    return `<a class="ttl-card dk-howrow" href="learn.html"><span>How we pick calls</span><span class="chev" aria-hidden="true">›</span></a>`;
   }
 
   let DATA = null;

@@ -74,7 +74,7 @@ window.TTL_MOVED = "";
   } catch { /* old browser */ }
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
   window.addEventListener("load", () => idle(() => {
-    ["index.html", "calls.html", "core.html", "leaderboard.html", "map.html"].forEach((h) => {
+    ["index.html", "calls.html", "core.html", "leaderboard.html"].forEach((h) => {
       if (location.pathname.endsWith(h)) return;
       const l = document.createElement("link"); l.rel = "prefetch"; l.href = h; document.head.appendChild(l);
     });
