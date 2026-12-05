@@ -7,7 +7,7 @@
 
 /* side marker: neutral word, small coloured glyph */
 .ct-side{display:inline-flex;align-items:center;gap:4px;font:500 13px/1 var(--sans);color:var(--muted)}
-.ct-side i{font-style:normal;font-size:9px;line-height:1}
+.ct-side i{font-style:normal;font-size:12px;line-height:1}
 .ct-side i.up{color:var(--long)} .ct-side i.down{color:var(--short)}
 .ct-flag2{font:500 12px/1 var(--sans);color:var(--muted);border:0;cursor:help}
 .ct-flag2::before{content:"· "}

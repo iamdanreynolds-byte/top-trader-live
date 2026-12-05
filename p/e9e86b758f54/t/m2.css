@@ -25,7 +25,7 @@
 .ct-row>summary:active{background:var(--gold-dim)}
 .ct-id{grid-column:1/3;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;align-self:center}
 .ct-id .sym{font:600 18px/1.1 var(--sans);color:var(--hi);letter-spacing:-.01em}
-.ct-xyz{font:500 12px var(--mono);color:var(--muted);margin-left:-4px}
+.ct-xyz{font:500 12px/1.4 var(--mono);color:var(--muted);margin-left:-4px}
 .ct-row .st{letter-spacing:.02em;text-transform:none;font-size:13px;padding:3px 8px}
 .ct-state{grid-column:3/5;grid-row:1;justify-self:end;align-self:center;display:flex;align-items:center;white-space:nowrap}
 #callsToday .ttl-fresh{font:400 13px/1.45 var(--sans);color:var(--muted);margin:0 0 16px}

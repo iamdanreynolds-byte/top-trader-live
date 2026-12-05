@@ -19,7 +19,7 @@
   const link = (r) => r.core ? `core.html#/w/${r.addr}` : `https://app.hyperliquid.xyz/explorer/address/${r.addr}`;
   const tgt = (r) => (r.core ? "" : ' target="_blank" rel="noopener noreferrer"');
   /* deterministic identicon: 5x5 mirrored grid in Terminal colours */
-  const ICOL = ["#FFD60A", "#00FF9C", "#FF6A00", "#E6EDF3", "#8B9AAB"];
+  const ICOL = ["#E3B341", "#34D399", "#F0605D", "#E6EDF3", "#8B9AAB"];
   function ident(addr, size) {
     const h = addr.replace(/^0x/, "").toLowerCase(); let cells = "";
     const col = ICOL[parseInt(h.slice(0, 2), 16) % ICOL.length];
@@ -32,7 +32,7 @@
     if (!pts || pts.length < 2) return `<svg class="lb-sp" width="${w}" height="${h}" aria-hidden="true"></svg>`;
     const mn = Math.min(0, ...pts), mx = Math.max(0, ...pts), rg = mx - mn || 1;
     const X = (i) => (i * (w - 2) / (pts.length - 1) + 1).toFixed(1), Y = (v) => (h - 2 - (v - mn) * (h - 4) / rg).toFixed(1);
-    const line = pts.map((v, i) => `${X(i)},${Y(v)}`).join(" "), up = pts[pts.length - 1] >= 0, c = up ? "#00FF9C" : "#FF6A00";
+    const line = pts.map((v, i) => `${X(i)},${Y(v)}`).join(" "), up = pts[pts.length - 1] >= 0, c = up ? "#34D399" : "#F0605D";
     const gid = "g" + Math.random().toString(36).slice(2, 8);
     return `<svg class="lb-sp" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${big ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".28"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#${gid})" points="1,${Y(0)} ${line} ${X(pts.length - 1)},${Y(0)}"/>` : ""}
       <line x1="1" x2="${w - 1}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2A3340" stroke-dasharray="2 3"/><polyline fill="none" stroke="${c}" stroke-width="${big ? 2 : 1.5}" stroke-linejoin="round" points="${line}"/></svg>`;

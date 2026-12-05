@@ -40,7 +40,7 @@
       <polygon points="${area}" fill="rgba(139,154,171,.16)"/>${ticks.map(tick).join("")}
       <line x1="${P}" x2="${W - P}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2A3340" stroke-dasharray="4 4"/>
       <polyline fill="none" stroke="#F8FBFF" stroke-width="2.5" points="${pts.slice(1).join(" ")}"/>
-      ${lc.map((x) => `<circle cx="${X(x[0])}" cy="${Y(x[1])}" r="4" fill="${x[2] === "R2" ? "#FFD60A" : "#F8FBFF"}"/>`).join("")}
+      ${lc.map((x) => `<circle cx="${X(x[0])}" cy="${Y(x[1])}" r="4" fill="${x[2] === "R2" ? "#E3B341" : "#F8FBFF"}"/>`).join("")}
       <line x1="${X(lastC[0] || 1)}" y1="${Y(lastC[1])}" x2="${X(N)}" y2="${Y(L.netR)}" stroke="#8B9AAB" stroke-width="1.5" stroke-dasharray="3 5"/>
       <circle cx="${X(N)}" cy="${Y(L.netR)}" r="5" fill="none" stroke="#8B9AAB" stroke-width="2"/>
       <text x="${X(N) - 8}" y="${Y(L.netR) - 10}" fill="#8B9AAB" font-size="${FS}" text-anchor="end">${fmt.R(L.netR, 1)} ${M ? "incl. open" : "if open calls closed at build price"}</text>
@@ -79,16 +79,16 @@
     const go = () => {
       const k = (charts && charts.charts[c.id] || {}).k || []; if (!k.length || !window.LightweightCharts) { el.outerHTML = '<p class="muted small">No candles cached for this coin.</p>'; return; }
       const ch = LightweightCharts.createChart(el, { height: 240, layout: { background: { color: "#0A0E1A" }, textColor: "#9AA4B2", fontSize: 12 }, grid: { vertLines: { color: "#141A2A" }, horzLines: { color: "#141A2A" } }, timeScale: { timeVisible: true, borderColor: "#1E2536" }, rightPriceScale: { borderColor: "#1E2536" }, handleScroll: false, handleScale: false });
-      const s = ch.addCandlestickSeries({ upColor: "#D4AF37", downColor: "#8B1E3F", borderUpColor: "#D4AF37", borderDownColor: "#8B1E3F", wickUpColor: "#D4AF37", wickDownColor: "#8B1E3F" });
+      const s = ch.addCandlestickSeries({ upColor: "#E3B341", downColor: "#8E2F34", borderUpColor: "#E3B341", borderDownColor: "#8E2F34", wickUpColor: "#E3B341", wickDownColor: "#8E2F34" });
       s.setData(k.map((b) => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] })));
       const cl = k.map((b) => b[4]);
       [[9, "#00E5FF"], [20, "#FFFFFF"]].forEach(([n, col]) => { const e = ema(cl, n); ch.addLineSeries({ color: col, lineWidth: 1, priceLineVisible: false, lastValueVisible: false }).setData(k.map((b, i) => ({ time: b[0], value: e[i] }))); });
-      s.createPriceLine({ price: c.entry, color: "#D4AF37", lineStyle: 2, lineWidth: 1, title: "entry", axisLabelVisible: true });
-      s.createPriceLine({ price: c.stop0, color: "#8B1E3F", lineStyle: 0, lineWidth: 1, title: "", axisLabelVisible: true });
-      if (c.status === "open" && Math.abs(c.stopNow - c.stop0) > 1e-9) s.createPriceLine({ price: c.stopNow, color: "#FF6A00", lineStyle: 2, lineWidth: 1, title: "stop now", axisLabelVisible: true });
+      s.createPriceLine({ price: c.entry, color: "#E3B341", lineStyle: 2, lineWidth: 1, title: "entry", axisLabelVisible: true });
+      s.createPriceLine({ price: c.stop0, color: "#8E2F34", lineStyle: 0, lineWidth: 1, title: "", axisLabelVisible: true });
+      if (c.status === "open" && Math.abs(c.stopNow - c.stop0) > 1e-9) s.createPriceLine({ price: c.stopNow, color: "#F0605D", lineStyle: 2, lineWidth: 1, title: "stop now", axisLabelVisible: true });
       const ex = c.status === "closed" ? c.exitPx : c.mark; if (ex) s.createPriceLine({ price: ex, color: "#FFFFFF", lineStyle: 1, lineWidth: 1, title: "", axisLabelVisible: true });
       const near = (t) => { let best = k[0][0]; for (const b of k) if (b[0] <= t / 1000) best = b[0]; return best; };
-      const m = [{ time: near(c.postedAt), position: c.side === "LONG" ? "belowBar" : "aboveBar", color: "#D4AF37", shape: c.side === "LONG" ? "arrowUp" : "arrowDown", text: "posted" }];
+      const m = [{ time: near(c.postedAt), position: c.side === "LONG" ? "belowBar" : "aboveBar", color: "#E3B341", shape: c.side === "LONG" ? "arrowUp" : "arrowDown", text: "posted" }];
       if (c.status === "closed") m.push({ time: near(c.closedAt), position: "aboveBar", color: "#FFFFFF", shape: "circle", text: fmt.R(c.R, 1) });
       s.setMarkers(m.sort((a, b) => a.time - b.time)); ch.timeScale().fitContent();
     };

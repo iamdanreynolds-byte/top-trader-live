@@ -101,26 +101,26 @@
     for (const t of ticks) {
       const yy = y(t);
       s += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" stroke="#1E252E" stroke-width="1"/>`;
-      s += `<text x="${padL - 8}" y="${yy + 3}" fill="#8B9AAB" font-size="10" font-family="IBM Plex Mono,monospace" text-anchor="end">${fmtPx(t)}</text>`;
+      s += `<text x="${padL - 8}" y="${yy + 3}" fill="#8B9AAB" font-size="10" font-family="Inter",system-ui,sans-serif" text-anchor="end">${fmtPx(t)}</text>`;
     }
     const my = y(c.mark);
     s += `<line x1="${padL}" y1="${my}" x2="${W - padR}" y2="${my}" stroke="#F8FBFF" stroke-width="1"/>`;
-    s += `<text x="${padL - 8}" y="${my + 3}" fill="#F8FBFF" font-size="10" font-family="IBM Plex Mono,monospace" font-weight="600" text-anchor="end">${fmtPx(c.mark)}</text>`;
+    s += `<text x="${padL - 8}" y="${my + 3}" fill="#F8FBFF" font-size="10" font-family="Inter",system-ui,sans-serif" font-weight="600" text-anchor="end">${fmtPx(c.mark)}</text>`;
     const cw = W - padL - padR - 8;
     bands.forEach((b, i) => {
       const y1 = y(b.hi), y2 = y(b.lo);
       const top = Math.min(y1, y2), h = Math.max(10, Math.abs(y2 - y1));
       const cap = b.one ? 0.35 : 1;
       const bw = 36 + (Math.min(b.usd, maxUsd) / maxUsd) * cap * (cw * 0.42);
-      const fill = b.side === "L" ? "#083322" : "#3A1A08";
-      const stroke = b.side === "L" ? "#00C47A" : "#CC5500";
+      const fill = b.side === "L" ? "#083322" : "#331517";
+      const stroke = b.side === "L" ? "#22A579" : "#C2494A";
       const label = b.one
         ? `${fmtPx(b.lo)}–${fmtPx(b.hi)}    ${usd(b.usd)}    1 wallet    treat as noise`
         : `${fmtPx(b.lo)}–${fmtPx(b.hi)}    ${usd(b.usd)}    ${b.n} accounts`;
-      const lfill = b.one ? "#8B9AAB" : (b.side === "L" ? "#00FF9C" : "#FF6A00");
+      const lfill = b.one ? "#8B9AAB" : (b.side === "L" ? "#34D399" : "#F0605D");
       s += `<g class="band" data-i="${i}" style="cursor:pointer">
         <rect x="${padL + 8}" y="${top}" width="${bw}" height="${h}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="0.75"/>
-        <text class="band-lab" x="${padL + 8 + bw + 10}" y="${top + h / 2 + 3}" fill="${lfill}" font-size="11" font-family="IBM Plex Mono,monospace">${esc(label)}</text>
+        <text class="band-lab" x="${padL + 8 + bw + 10}" y="${top + h / 2 + 3}" fill="${lfill}" font-size="11" font-family="Inter",system-ui,sans-serif">${esc(label)}</text>
       </g>`;
     });
     s += `</svg>`;

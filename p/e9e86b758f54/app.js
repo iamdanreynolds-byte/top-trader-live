@@ -456,13 +456,13 @@
     return `<svg class="bot-eqchart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Bot equity over time">
       <line class="ax" x1="${L}" y1="${yStart}" x2="${W - R}" y2="${yStart}" stroke-dasharray="2 3"/>
       ${ticks.map((v) => `<text class="cl" x="${L - 4}" y="${Y(v) + 3}" text-anchor="end">$${v.toFixed(0)}</text>`).join("")}
-      <path d="${eqPath}" fill="none" stroke="${last.eq >= start ? "#00FF9C" : "#FF6A00"}" stroke-width="1.8"/>
+      <path d="${eqPath}" fill="none" stroke="${last.eq >= start ? "#34D399" : "#F0605D"}" stroke-width="1.8"/>
       ${rPath}
-      <circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.eq).toFixed(1)}" r="2.5" fill="${last.eq >= start ? "#00FF9C" : "#FF6A00"}"/>
+      <circle cx="${X(last.t).toFixed(1)}" cy="${Y(last.eq).toFixed(1)}" r="2.5" fill="${last.eq >= start ? "#34D399" : "#F0605D"}"/>
       <text class="cl" x="${L}" y="${H - 6}">${ukDay.format(new Date(t0))}</text>
       <text class="cl" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${ukDay.format(new Date(midT))}</text>
       <text class="cl" x="${W - R}" y="${H - 6}" text-anchor="end">${ukDay.format(new Date(t1))}</text>
-    </svg><div class="legend"><span><i style="background:${last.eq >= start ? "#00FF9C" : "#FF6A00"}"></i>equity</span>
+    </svg><div class="legend"><span><i style="background:${last.eq >= start ? "#34D399" : "#F0605D"}"></i>equity</span>
       ${hasR ? `<span><i style="background:#E6EDF3"></i>cumulative R</span>` : ""}
       <span class="muted">start $${Number(start).toFixed(2)} · marks include open PnL</span></div>`;
   }
@@ -880,14 +880,14 @@
     const y = (v) => ((hi - v) / (hi - lo)) * Hh, x = (i) => (i + 0.5) * (plotW / N), bw = Math.max(2, plotW / N * 0.6);
     const line = (arr, col, wd) => `<polyline fill="none" stroke="${col}" stroke-width="${wd}" points="${arr.slice(off).map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}"/>`;
     const hl = (v, col, dash, lab, strong) => (v < lo || v > hi) ? "" : `<line x1="0" x2="${plotW}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${col}" stroke-width="${strong ? 1.5 : 1}" ${dash ? `stroke-dasharray="${dash}"` : ""}/><text x="${plotW + 4}" y="${(y(v) + 3).toFixed(1)}" fill="${col}" class="cl">${lab} ${px(v)}</text>`;
-    const candles = k.map((b, i) => { const o = +b.o, cc = +b.c, up = cc >= o, col = up ? "#00FF9C" : "#FF6A00"; return `<line x1="${x(i)}" x2="${x(i)}" y1="${y(+b.h)}" y2="${y(+b.l)}" stroke="${col}" stroke-width="1" opacity=".7"/><rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y(Math.max(o, cc)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y(o) - y(cc))).toFixed(1)}" fill="${col}" opacity="${up ? .85 : .85}"/>`; }).join("");
+    const candles = k.map((b, i) => { const o = +b.o, cc = +b.c, up = cc >= o, col = up ? "#34D399" : "#F0605D"; return `<line x1="${x(i)}" x2="${x(i)}" y1="${y(+b.h)}" y2="${y(+b.l)}" stroke="${col}" stroke-width="1" opacity=".7"/><rect x="${(x(i) - bw / 2).toFixed(1)}" y="${y(Math.max(o, cc)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y(o) - y(cc))).toFixed(1)}" fill="${col}" opacity="${up ? .85 : .85}"/>`; }).join("");
     // label collision: keep key-level labels only if they don't overlap the trade labels
     const tradeY = [c.stop, c.target, mark].map(y); const kl = lv.filter((l) => l.v > lo && l.v < hi && tradeY.every((ty) => Math.abs(ty - y(l.v)) > 11));
     const seen = []; const klines = kl.filter((l) => { const yy = y(l.v); if (seen.some((s) => Math.abs(s - yy) < 11)) return false; seen.push(yy); return true; }).map((l) => hl(l.v, "#8B9AAB", "2 3", l.k)).join("");
     return `<svg class="mchart" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" role="img" aria-label="${esc(c.coin)} 4-hour chart with EMA 9/20/200, entry, stop and target">
       ${(() => { const en = c.entry != null ? c.entry : (c.zoneLo + c.zoneHi) / 2; return hl(en, "#E6EDF3", "4 3", "ENTRY", true); })()}
       ${klines}${candles}<clipPath id="pclip"><rect x="0" y="0" width="${plotW}" height="${Hh}"/></clipPath><g clip-path="url(#pclip)">${line(e200, "#8B949E", 1.2)}${line(e20, "#58A6FF", 1.2)}${line(e9, "#E6EDF3", 1.2)}</g>
-      ${hl(c.stop, "#FF6A00", "5 3", "STOP", true)}${hl(c.target, "#00FF9C", "5 3", "TGT", true)}${hl(mark, "#F0F3F6", "", "MARK", false)}
+      ${hl(c.stop, "#F0605D", "5 3", "STOP", true)}${hl(c.target, "#34D399", "5 3", "TGT", true)}${hl(mark, "#F0F3F6", "", "MARK", false)}
     </svg><div class="legend"><span><i style="background:#E6EDF3"></i>EMA 9</span><span><i style="background:#58A6FF"></i>EMA 20</span><span><i style="background:#8B949E"></i>EMA 200</span><span><i class="zone"></i>entry</span><span class="muted">grey = key levels · 4-hour bars, last 10 days</span></div>`;
   }
 
@@ -981,7 +981,7 @@
 
   // ----- order flow -----
   function spark(arr) { if (!arr || !arr.length) return ""; const mx = Math.max(1, ...arr.map(Math.abs)), w = 96, h = 20, bw = w / arr.length;
-    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${arr.map((v, i) => `<rect x="${(i * bw).toFixed(2)}" width="${Math.max(0.6, bw - 0.4).toFixed(2)}" y="${v >= 0 ? (h / 2 - (v / mx) * h / 2).toFixed(2) : h / 2}" height="${Math.max(0.5, Math.abs(v / mx) * h / 2).toFixed(2)}" fill="${v >= 0 ? "#00FF9C" : "#FF6A00"}"/>`).join("")}</svg>`; }
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${arr.map((v, i) => `<rect x="${(i * bw).toFixed(2)}" width="${Math.max(0.6, bw - 0.4).toFixed(2)}" y="${v >= 0 ? (h / 2 - (v / mx) * h / 2).toFixed(2) : h / 2}" height="${Math.max(0.5, Math.abs(v / mx) * h / 2).toFixed(2)}" fill="${v >= 0 ? "#34D399" : "#F0605D"}"/>`).join("")}</svg>`; }
   const FR = { Momentum: "pos", Absorption: "acc", Exhaustion: "acc", Balanced: "muted" };
   function renderFlow() {
     const el = $("flow"); if (!el) return; const F = S.flow || {}; const coins = MAJORS.filter((c) => F[c]); const callCoin = S.call && !S.call.none ? S.call.coin : "";

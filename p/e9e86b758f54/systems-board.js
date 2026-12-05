@@ -50,7 +50,7 @@
               <td><span class="st st-${chipClass(l.status)}" data-term="${esc(l.status)}">${esc(l.status)}</span></td>
               <td class="num">${esc(l.sample)}</td>
               <td>${bar}</td>
-              <td class="num ${l.r < 0 ? "neg" : l.r > 0 ? "pos" : ""}" style="color:${l.r < 0 ? "var(--short)" : l.r > 0 ? "var(--long)" : "var(--muted)"};font:500 16px var(--mono)">${l.r == null ? "—" : esc(R(l.r, 1))}</td>
+              <td class="num ${l.r < 0 ? "neg" : l.r > 0 ? "pos" : ""}" style="color:${l.r < 0 ? "var(--short)" : l.r > 0 ? "var(--long)" : "var(--muted)"};font:500 16px/1.4 var(--mono)">${l.r == null ? "—" : esc(R(l.r, 1))}</td>
               ${tablet ? "" : `<td class="meaning">${esc(l.meaning)}</td>`}
             </tr>`;
           }).join("")}</tbody>

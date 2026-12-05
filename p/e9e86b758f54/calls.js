@@ -310,7 +310,7 @@
       for (const [t, v] of pts) d += ` H${X(t).toFixed(1)} V${Y(v).toFixed(1)}`;
       const last = pts[pts.length - 1];
       d += ` H${X(t1).toFixed(1)}`;
-      const end = last[1] > 0 ? "#00FF9C" : last[1] < 0 ? "#FF6A00" : col;
+      const end = last[1] > 0 ? "#34D399" : last[1] < 0 ? "#F0605D" : col;
       return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}"/><circle cx="${X(t1).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3" fill="${end}"/><text x="${(X(t1) + 6).toFixed(1)}" y="${(Y(last[1]) + 4).toFixed(1)}" class="lab" fill="${col}">${lab} ${last[1] > 0 ? "+" : last[1] < 0 ? "−" : ""}${Math.abs(last[1]).toFixed(1)}R</text>`;
     };
     return `<svg class="rc-svg ${cls}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Cumulative net R: posted Trade Desk calls ${P.length ? (P[P.length - 1][1]).toFixed(1) : 0}R after ${P.length}, all logged ideas ${I.length ? (I[I.length - 1][1]).toFixed(1) : 0}R after ${I.length}">${g}${line(I, "#8B9AAB", 1.5, "Ideas")}${line(P, "#E6EDF3", 2, "Posted")}</svg>`;

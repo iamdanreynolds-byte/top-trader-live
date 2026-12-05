@@ -5,7 +5,7 @@
   "use strict";
   const BASE = new URL("./", location.href).pathname;
   const DATA = (window.TTL_DATA && window.TTL_DATA.length ? window.TTL_DATA : []).concat([BASE]);
-  const GOLD = "#E6EDF3", UP = "#00FF9C", BUR = "#FF6A00", BUR2 = "#FF8A3A", CY = "#8B9AAB", IVORY = "#E6EDF3", GREY = "#8B9AAB", LINE = "#1E252E";
+  const GOLD = "#E6EDF3", UP = "#34D399", BUR = "#F0605D", BUR2 = "#F58885", CY = "#8B9AAB", IVORY = "#E6EDF3", GREY = "#8B9AAB", LINE = "#1E252E";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const uk = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -43,7 +43,7 @@
   /* ---------- 1. compass ---------- */
   /* 2 Dec (s1): dial in the daily-compass style. 0 = crowded long (left, green) .. 100 = crowded short (right, orange).
      Five colour bands, yellow needle = share of open notional, grey tick = grade-weighted vote. */
-  const BANDS = ["#19E28A", "#8EE6A6", "#D8CF8C", "#FFB066", "#FF6A00"];
+  const BANDS = ["#34D399", "#8EE6A6", "#D8CF8C", "#FFB066", "#F0605D"];
   function shortPct(v) { return v == null ? null : Math.round((1 - v) / 2 * 100); }
   function dial(score, tick, big) {
     const W = 160, H = 92, cx = 80, cy = 82, r = big ? 62 : 60, sw = big ? 16 : 14;
@@ -52,7 +52,7 @@
     BANDS.forEach((col, i) => { const g = 1.2, [x0, y0] = pt(i * 20 + (i ? g : 0), r), [x1, y1] = pt((i + 1) * 20 - (i < 4 ? g : 0), r);
       s += `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="${sw}" fill="none" stroke-linecap="butt"/>`; });
     if (tick != null) { const [a, b] = pt(tick, r - sw / 2 - 3), [x, y] = pt(tick, r + sw / 2 + 3); s += `<line x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#C9D3DE" stroke-width="2.5"><title>grade-weighted vote ${tick} short</title></line>`; }
-    if (score != null) { const [x, y] = pt(score, r - 4); s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#FFD60A" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#FFD60A"/>`; }
+    if (score != null) { const [x, y] = pt(score, r - 4); s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#E3B341" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#E3B341"/>`; }
     return s;
   }
   function gauge(c) {
@@ -98,7 +98,7 @@
     const group = (label, list, hint) => !list.length ? "" : `<div class="ag-compass-group"><div class="ag-compass-lab">${esc(label)}${hint ? `<span>${esc(hint)}</span>` : ""}</div><div class="ag-compass-row">${list.map(card).join("")}</div></div>`;
     const tL = C.reduce((a, c) => a + (c.ntlL || 0), 0), tS = C.reduce((a, c) => a + (c.ntlS || 0), 0);
     const hs = tL + tS > 0 ? Math.round(tS / (tL + tS) * 100) : null;
-    const hero = hs == null ? "" : `<div class="ag-hero"><svg viewBox="0 0 160 92" role="img" aria-label="Whale compass dial">${dial(hs, null, true)}<text x="18" y="91" font-size="9" fill="#19E28A" font-family="IBM Plex Mono,monospace">LONG</text><text x="142" y="91" font-size="9" fill="#FF6A00" text-anchor="end" font-family="IBM Plex Mono,monospace">SHORT</text></svg>
+    const hero = hs == null ? "" : `<div class="ag-hero"><svg viewBox="0 0 160 92" role="img" aria-label="Whale compass dial">${dial(hs, null, true)}<text x="18" y="91" font-size="9" fill="#34D399" font-family="Inter",system-ui,sans-serif">LONG</text><text x="142" y="91" font-size="9" fill="#F0605D" text-anchor="end" font-family="Inter",system-ui,sans-serif">SHORT</text></svg>
       <div class="ag-hero-t"><div class="ag-hero-k">Whale compass</div><div class="ag-hero-v"><b>${hs}</b><span>${hs >= 50 ? "short" : "long"}</span></div>
       <div class="ag-hero-s">${hs}% short · ${100 - hs}% long by size · ${usd(tL + tS)} held across the ${C.length} coins below</div></div></div>`;
     const body = hero + `<div class="ag-compass">${group("Row 1 · Majors", row1.length ? row1 : C)}${group("Row 2 · Non-majors", row1.length ? row2 : [], "Top 4 by notional, 5+ wallets")}</div>`;
@@ -106,7 +106,7 @@
   }
 
   /* ---------- 2. scorecard chart ---------- */
-  const SCOL = { majority: "#E6EDF3", trend4h: "#8B9AAB", edge: "#5E6B79", copy: "#AEB6BF", aplus: "#C5CDD6", replay: "#5E6B79" };
+  const SCOL = { majority: "#E6EDF3", trend4h: "#8B9AAB", edge: "#8B9AAB", copy: "#AEB6BF", aplus: "#C5CDD6", replay: "#8B9AAB" };
   function lineChart(el, series, w) {
     const all = series.flatMap((s) => s.pts);
     if (!all.length) return `<div class="ag-ph">No resolved calls yet.</div>`;
@@ -250,7 +250,7 @@
   }
   function styleScatter(P) {
     return `<figure class="ag-scatter"><figcaption><span class="ag-eye">Hold time against win rate · ${P.length} wallets</span>
-      <span class="lg"><i class="dot" style="background:rgba(0,255,156,.4);border:1.5px solid ${UP}"></i>90-day profit</span><span class="lg"><i class="dot" style="border:1.5px solid ${BUR}"></i>90-day loss</span><span class="lg">bubble size = size of the 90-day result</span></figcaption>
+      <span class="lg"><i class="dot" style="background:rgba(52,211,153,.4);border:1.5px solid ${UP}"></i>90-day profit</span><span class="lg"><i class="dot" style="border:1.5px solid ${BUR}"></i>90-day loss</span><span class="lg">bubble size = size of the 90-day result</span></figcaption>
       ${scatterSvg(P, 880, 260, "sc-d")}${scatterSvg(P, 300, 280, "sc-m")}
       <p class="ag-subline">Win rate alone says little: some of the largest 90-day results here come from win rates under 30%. This describes a recent sample; it is not a ranking or a list to copy.</p></figure>`;
   }

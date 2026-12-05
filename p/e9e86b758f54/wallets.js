@@ -26,7 +26,7 @@
   const qty = (n) => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(2) + "M" : a >= 1e4 ? (n / 1e3).toFixed(1) + "k" : a >= 100 ? n.toLocaleString("en-GB", { maximumFractionDigits: 0 }) : n.toLocaleString("en-GB", { maximumFractionDigits: 3 }); };
   const ago = (ms) => { const s = Math.max(0, (Date.now() - ms) / 1000); return s < 90 ? "just now" : s < 5400 ? Math.round(s / 60) + "m ago" : s < 172800 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
   const dur = (ms) => ago(ms).replace(" ago", "");
-  const palette = ["#00FF9C", "#FFD60A", "#FF6A00", "#7DD3FC", "#C4B5FD", "#F9A8D4"];
+  const palette = ["#34D399", "#E3B341", "#F0605D", "#7DD3FC", "#C4B5FD", "#F9A8D4"];
   const hue = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   const avColor = (a) => palette[parseInt(a.slice(2, 6), 16) % palette.length];
   const initial = (n) => esc((n || "?").replace(/^0x_?/i, "").charAt(0).toUpperCase() || "0");
@@ -62,7 +62,7 @@
     const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
     const up = ys[ys.length - 1] >= ys[0], col = up ? "var(--long)" : "var(--short)", z = Y(0);
     return `<div class="cw-chartwrap" data-chart="${w.addr}"><svg class="cw-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="PnL curve">
-      <defs><linearGradient id="g${w.addr.slice(2, 8)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up ? "#00FF9C" : "#FF6A00"}" stop-opacity=".28"/><stop offset="1" stop-color="${up ? "#00FF9C" : "#FF6A00"}" stop-opacity="0"/></linearGradient></defs>
+      <defs><linearGradient id="g${w.addr.slice(2, 8)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up ? "#34D399" : "#F0605D"}" stop-opacity=".28"/><stop offset="1" stop-color="${up ? "#34D399" : "#F0605D"}" stop-opacity="0"/></linearGradient></defs>
       <line x1="0" x2="${W}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="var(--line2)" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>
       <path d="${line}L${pts[pts.length - 1][0]} ${H}L${pts[0][0]} ${H}Z" fill="url(#g${w.addr.slice(2, 8)})"/>
       <path d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>

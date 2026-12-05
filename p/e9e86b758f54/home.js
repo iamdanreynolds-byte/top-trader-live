@@ -131,7 +131,7 @@
     if (t.length < 2) return "";
     const W = 64, H = 20, X = (i) => 2 + i * (W - 4) / (t.length - 1), Y = (v) => 2 + (1 - (Number(v) + 1) / 2) * (H - 4);
     const d = t.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join(" ");
-    const last = t[t.length - 1], col = last < 0 ? "#FF6A00" : last > 0 ? "#00FF9C" : "#8B9AAB";
+    const last = t[t.length - 1], col = last < 0 ? "#F0605D" : last > 0 ? "#34D399" : "#8B9AAB";
     return `<svg class="dk-spark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(coinName(c.coin))} lean over the last ${t.length} days"><line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#2A3340"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.5"/><circle cx="${X(t.length - 1)}" cy="${Y(last)}" r="2" fill="${col}"/></svg>`;
   }
   function posRow(c) {

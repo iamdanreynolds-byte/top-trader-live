@@ -75,7 +75,7 @@
       Object.keys(im).map(function (k) { return '<div class="small">' + (im[k] ? '<span class="up">▲ improving</span>' : im[k] === false ? '<span class="down">▼ not improving</span>' : '<span class="muted">n/a</span>') + " · " + k.replace(/_/g, " ") + "</div>"; }).join("");
     var c = b.confirmed, L = [["weekly_close_above_200w", "Weekly close back above 200-week MA"], ["breadth_thrust_gt60_in_20d", "Breadth thrust: >60% of top-100 above 50d within 20 days"], ["etf_flows_4w_positive", "4-week ETF flows positive"], ["higher_low_and_close_above_21w_ema", "Higher low, then weekly close above 21-week EMA"], ["held_4_weekly_closes", "Held for 4 weekly closes"]];
     $("confBox").innerHTML = "<b>Stage 3 · Confirmed</b> " + (c.met ? '<span class="st-chip ok">met</span>' : '<span class="st-chip">not yet</span>') + '<p class="small muted">All five, after a base. Resets on a weekly close below the cycle low.</p>' + L.map(function (x) { return '<div class="small">' + (c[x[0]] ? '<span class="up">✓</span>' : '<span class="muted">✗</span>') + " " + x[1] + "</div>"; }).join("");
-    $("breadthSpark").innerHTML = spark(b.breadth_series, 600, 80, "#FFD60A") + '<div class="small muted">Last ' + b.breadth_series.length + " days · now " + pct(b.breadth_series[b.breadth_series.length - 1][1], 0) + "</div>";
+    $("breadthSpark").innerHTML = spark(b.breadth_series, 600, 80, "#E3B341") + '<div class="small muted">Last ' + b.breadth_series.length + " days · now " + pct(b.breadth_series[b.breadth_series.length - 1][1], 0) + "</div>";
     $("macroGrid").innerHTML = D.reg.macro.map(function (m) {
       var tr = m.trend_13w === "rising" ? '<span class="muted">13w ▲</span>' : m.trend_13w === "falling" ? '<span class="muted">13w ▼</span>' : "";
       return '<div class="mac"><div class="t">' + esc(m.label) + '</div><div class="v">' + esc(m.display || (m.value == null ? "pending" : m.value)) + "</div><div class=\"n\">" + tr + (m.asof ? " · " + esc(m.asof) : "") + "</div>" + (m.series ? spark(m.series, 200, 34, "#8B9AAB") : "") + '<div class="n">' + esc(m.note || "") + '</div><div class="n">' + esc(m.source || "") + "</div></div>";
@@ -90,17 +90,17 @@
     var s = '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="none"/>';
     s += '<line x1="' + X(1) + '" y1="' + pad + '" x2="' + X(1) + '" y2="' + (H - pad) + '" stroke="#2A3340" stroke-dasharray="4"/><line x1="' + pad + '" y1="' + Y(1) + '" x2="' + (W - pad) + '" y2="' + Y(1) + '" stroke="#2A3340" stroke-dasharray="4"/>';
     s += '<text x="' + (W / 2) + '" y="' + (H - 12) + '" fill="#8B9AAB" font-size="11" text-anchor="middle">Down capture</text>';
-    s += '<text x="' + (X(1) + 4) + '" y="' + (pad + 12) + '" fill="#5d6b7a" font-size="11">BTC = 1</text>';
+    s += '<text x="' + (X(1) + 4) + '" y="' + (pad + 12) + '" fill="#8B9AAB" font-size="11">BTC = 1</text>';
     var top = R.slice().sort(function (a, b) { return b.def_score - a.def_score; }).slice(0, 18).map(function (r) { return r.id; });
     R.forEach(function (r) {
-      var c = r.def_score >= 80 ? "#00FF9C" : r.def_score >= 60 ? "#FFD60A" : r.def_score >= 40 ? "#8B9AAB" : "#FF6A00";
+      var c = r.def_score >= 80 ? "#34D399" : r.def_score >= 60 ? "#E3B341" : r.def_score >= 40 ? "#8B9AAB" : "#F0605D";
       s += '<circle cx="' + X(r.down_capture).toFixed(1) + '" cy="' + Y(r.up_capture).toFixed(1) + '" r="' + (top.indexOf(r.id) >= 0 ? 5 : 3.2) + '" fill="' + c + '" fill-opacity=".8" data-id="' + r.id + '" style="cursor:pointer"><title>' + esc(r.symbol) + " · down " + num(r.down_capture, 2) + " · up " + num(r.up_capture, 2) + " · score " + num(r.def_score, 1) + "</title></circle>";
       if (top.indexOf(r.id) >= 0) s += '<text x="' + (X(r.down_capture) + 7).toFixed(1) + '" y="' + (Y(r.up_capture) + 4).toFixed(1) + '" fill="#E6EDF3" font-size="11">' + esc(r.symbol) + "</text>";
     });
-    s += '<text x="' + (W - pad) + '" y="' + (pad - 10) + '" fill="#5d6b7a" font-size="11" text-anchor="end">axes clipped at ' + x0 + "…" + x1 + " / " + y0 + "…" + y1 + "</text>";
+    s += '<text x="' + (W - pad) + '" y="' + (pad - 10) + '" fill="#8B9AAB" font-size="11" text-anchor="end">axes clipped at ' + x0 + "…" + x1 + " / " + y0 + "…" + y1 + "</text>";
     $("scatterSvg").innerHTML = s;
   }
-  function heatColor(v) { if (v == null) return "transparent"; var a = Math.min(1, Math.abs(v) / 0.3); return v >= 0 ? "rgba(0,255,156," + (0.15 + 0.75 * a) + ")" : "rgba(255,106,0," + (0.15 + 0.75 * a) + ")"; }
+  function heatColor(v) { if (v == null) return "transparent"; var a = Math.min(1, Math.abs(v) / 0.3); return v >= 0 ? "rgba(52,211,153," + (0.10 + 0.38 * a) + ")" : "rgba(240,96,93," + (0.10 + 0.38 * a) + ")"; }
   function renderHeat() {
     var C = D.cat.filter(function (c) { return c.indexed; }).sort(function (a, b) { return b.median_excess_since_top - a.median_excess_since_top; });
     if (!C.length) return;
@@ -165,8 +165,8 @@
       if (!window.LightweightCharts) return;
       charts.forEach(function (c) { try { c.remove(); } catch (e) {} }); charts = [];
       var opt = { layout: { background: { color: "transparent" }, textColor: "#8B9AAB" }, grid: { vertLines: { color: "#12171E" }, horzLines: { color: "#12171E" } }, rightPriceScale: { borderColor: "#1E252E" }, timeScale: { borderColor: "#1E252E" }, autoSize: true };
-      var c1 = LightweightCharts.createChart($("c1"), opt); c1.addLineSeries({ color: "#00FF9C", lineWidth: 2 }).setData(d.rel_btc.map(function (x) { return { time: x[0], value: x[1] }; })); c1.timeScale().fitContent();
-      var c2 = LightweightCharts.createChart($("c2"), opt); c2.addAreaSeries({ lineColor: "#FF6A00", topColor: "rgba(255,106,0,.05)", bottomColor: "rgba(255,106,0,.35)", invertFilledArea: true }).setData(d.drawdown.map(function (x) { return { time: x[0], value: x[1] * 100 }; })); c2.timeScale().fitContent();
+      var c1 = LightweightCharts.createChart($("c1"), opt); c1.addLineSeries({ color: "#34D399", lineWidth: 2 }).setData(d.rel_btc.map(function (x) { return { time: x[0], value: x[1] }; })); c1.timeScale().fitContent();
+      var c2 = LightweightCharts.createChart($("c2"), opt); c2.addAreaSeries({ lineColor: "#F0605D", topColor: "rgba(240,96,93,.05)", bottomColor: "rgba(240,96,93,.35)", invertFilledArea: true }).setData(d.drawdown.map(function (x) { return { time: x[0], value: x[1] * 100 }; })); c2.timeScale().fitContent();
       charts = [c1, c2];
     }).catch(function () {});
   }

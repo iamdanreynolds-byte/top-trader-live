@@ -6,7 +6,7 @@
 @media (max-width:900px){.dk-board{grid-template-columns:1fr}}
 .dk-h{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s1);flex-wrap:wrap;margin-bottom:var(--s1)}
 .dk-h h2{font:600 var(--f20)/1.2 var(--sans);color:var(--hi);margin:0}
-.dk .kicker-h{font:500 var(--f12)/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.dk .kicker-h{font:500 var(--f12)/1.3 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .dk .ttl-card{padding:var(--s2) var(--s3)}
 .dk .ttl-card p{font:400 var(--f14)/1.5 var(--sans);color:var(--text);margin:0}
 .dk-call-top{display:flex;justify-content:space-between;align-items:center;gap:var(--s1);flex-wrap:wrap}
@@ -60,5 +60,5 @@
 .dk-hl2{display:block}
 
 .dk-pos-group + .dk-pos-group{margin-top:var(--s1);padding-top:var(--s1);border-top:1px solid var(--line)}
-.dk-pos-lab{font:600 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 0 4px}
-.dk-pos-lab span{font:400 11px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--sub);margin-left:8px}
+.dk-pos-lab{font:600 12px/1.3 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:2px 0 4px}
+.dk-pos-lab span{font:400 12px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--sub);margin-left:8px}

@@ -12,7 +12,7 @@
     if (mode === "count") { head = `${c.ns} short · ${c.nl} long`; sub = `wallets (of ${nw})<br>${Math.round(100 * (short ? c.ns : c.nl) / Math.max(1, nw))}% ${short ? "short" : "long"} by count`; }
     else { const p = Math.round(100 * (short ? S$ : L$) / Math.max(1, L$ + S$)); head = `${p}% ${short ? "short" : "long"}`; sub = `${fmt.usd(S$)} short<br>${fmt.usd(L$)} long`; }
     const d24 = opts && opts.d24 && c.d24 ? `<div class="sub">24h ${c.d24.pts > 0 ? "+" : ""}${c.d24.pts} pts</div>` : "";
-    return `<div class="gauge g2c"><div class="gtop">${logo(c.coin, 1)}<b>${esc(name(c.coin))}</b><span class="gcat">${CAT[c.cat] || ""}</span></div><svg viewBox="0 0 200 112" aria-hidden="true"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#FF6A00"/><stop offset=".5" stop-color="#2A3340"/><stop offset="1" stop-color="#00FF9C"/></linearGradient></defs>
+    return `<div class="gauge g2c"><div class="gtop">${logo(c.coin, 1)}<b>${esc(name(c.coin))}</b><span class="gcat">${CAT[c.cat] || ""}</span></div><svg viewBox="0 0 200 112" aria-hidden="true"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#F0605D"/><stop offset=".5" stop-color="#2A3340"/><stop offset="1" stop-color="#34D399"/></linearGradient></defs>
       <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#gg)" stroke-width="14" stroke-linecap="round"/>
       <g class="needle" style="transform:rotate(0deg)" data-a="${ang}"><line x1="100" y1="100" x2="100" y2="34" stroke="#F8FBFF" stroke-width="4" stroke-linecap="round"/></g><circle cx="100" cy="100" r="7" fill="#F8FBFF"/></svg>
       <div class="lbl"><span class="${short ? "down" : "up"}">${head}</span></div><div class="sub">${sub}</div>${d24}</div>`;
