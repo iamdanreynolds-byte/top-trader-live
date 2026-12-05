@@ -41,3 +41,10 @@ body.v4-legacy{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}@medi
   .v4-nav a{padding:8px 8px}
 }
 @media(max-width:430px){.v4-top-in{gap:8px}}
+
+/* v4e (5 Dec 2026): 8 tabs incl. Strength — keep top nav clear of the CTAs and the bottom bar on one row */
+.v4-bnav,.bnav{grid-template-columns:repeat(8,minmax(0,1fr))!important}
+@media(max-width:899px){.v4-bnav a,.bnav a{font-size:10.5px!important;padding-left:0!important;padding-right:0!important}}
+@media(max-width:480px){.v4-bnav,.bnav{display:flex!important;justify-content:space-between}.v4-bnav a,.bnav a{display:flex!important;align-items:center;justify-content:center;flex:1 1 auto;font-size:10.5px!important;padding-left:1px!important;padding-right:1px!important;overflow:visible!important}.v4-bnav .wf-dot,.bnav .wf-dot{display:none!important}.v4-bnav .wf-link,.bnav .wf-link{gap:0!important}}
+@media(min-width:900px){.v4-nav{gap:2px}.v4-nav a{padding:8px 7px}}
+@media(min-width:900px) and (max-width:1199px){.v4-nav a{padding:8px 6px;font-size:14px}.v4-top-in{gap:8px}}

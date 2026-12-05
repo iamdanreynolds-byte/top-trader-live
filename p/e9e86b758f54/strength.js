@@ -1,0 +1,193 @@
+(function () {
+  "use strict";
+  var D = {}, board = "main", sortKey = "def_score", sortDir = -1, showAll = false;
+  var $ = function (id) { return document.getElementById(id); };
+  function j(u) { return fetch(u + "?v=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(u); return r.json(); }); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function pct(x, d) { return x == null ? "–" : (x * 100).toFixed(d == null ? 1 : d) + "%"; }
+  function spct(x, d) { return x == null ? "–" : (x >= 0 ? "+" : "") + (x * 100).toFixed(d == null ? 1 : d) + "%"; }
+  function num(x, d) { return x == null ? "–" : Number(x).toFixed(d == null ? 0 : d); }
+  function usd(x) { if (x == null) return "–"; var a = Math.abs(x); return (x < 0 ? "-" : "") + "$" + (a >= 1e9 ? (a / 1e9).toFixed(2) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? (a / 1e3).toFixed(0) + "k" : a.toFixed(0)); }
+  function cls(x) { return x == null ? "" : x >= 0 ? "up" : "down"; }
+  function chg(x) { return x == null ? '<span class="muted">–</span>' : x > 0 ? '<span class="up">▲' + x + "</span>" : x < 0 ? '<span class="down">▼' + -x + "</span>" : '<span class="muted">0</span>'; }
+  function flags(r) {
+    var f = [];
+    if (r.provisional) f.push('<span class="st-chip y" title="fewer than 3 BTC down-weeks of data">provisional</span>');
+    if (r.flag_event_driven) f.push('<span class="st-chip warn" title="rank drops >30 places without its single best week (' + esc(r.best_week) + ')">event-driven</span>');
+    if (r.unstable) f.push('<span class="st-chip warn" title="rank range >100 across anchors/thresholds">unstable</span>');
+    if (r.flag_supply_inflation) f.push('<span class="st-chip warn" title="circulating supply +' + pct(r.supply_growth, 0) + ' since the top">supply +</span>');
+    if (r.flag_low_float) f.push('<span class="st-chip warn" title="float ' + pct(r.float, 0) + '">low float</span>');
+    if (r.flag_supply_jump) f.push('<span class="st-chip" title="CMC circulating-supply series has a >10% one-day jump (reclassification risk)">supply data jump</span>');
+    if (r.flag_move80) f.push('<span class="st-chip" title="a single-day move >80% (data check)">>80% day</span>');
+    if (r.delisted_flag) f.push('<span class="st-chip warn">stale/delisted</span>');
+    if (r.hl_tradeable) f.push('<span class="st-chip ok">HL</span>');
+    return f.join("");
+  }
+  function rows() {
+    var q = ($("q").value || "").toLowerCase(), cat = $("catSel").value, hl = $("hlOnly").checked;
+    return D.s.rows.filter(function (r) {
+      return r.board === board && (!q || (r.symbol + " " + r.name).toLowerCase().indexOf(q) >= 0) && (!cat || r.primary_tag === cat || (r.secondary_tags || "").split("|").indexOf(cat) >= 0) && (!hl || r.hl_tradeable);
+    });
+  }
+  function renderDef() {
+    var R = rows().sort(function (a, b) { var x = a[sortKey], y = b[sortKey]; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * sortDir; });
+    var lim = showAll ? R.length : 40;
+    var H = [["def_rank", "#"], ["symbol", "Token"], ["def_score", "Score"], ["chg_1w", "1w"], ["chg_4w", "4w"], ["rob_median_rank", "Robust rank (range)"], ["ret", "Return since top"], ["excess", "vs BTC (log)"], ["down_capture", "Down cap."], ["up_capture", "Up cap."], ["drawdown", "Max DD"], ["primary_tag", "Category"], ["flags", "Flags"]];
+    var h = "<thead><tr>" + H.map(function (c) { return '<th data-k="' + c[0] + '">' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? " ↓" : " ↑") : "") + "</th>"; }).join("") + "</tr></thead><tbody>";
+    R.slice(0, lim).forEach(function (r) {
+      h += '<tr data-id="' + r.id + '"><td>' + num(r.def_rank) + '</td><td><span class="tok">' + esc(r.symbol) + "<small>" + esc(r.name) + "</small></span></td>" +
+        '<td><span class="bar"><i style="width:' + (r.def_score || 0) + '%"></i></span>' + num(r.def_score, 1) + "</td><td>" + chg(r.chg_1w) + "</td><td>" + chg(r.chg_4w) + "</td>" +
+        "<td>" + num(r.rob_median_rank, 1) + ' <span class="muted">(' + num(r.rob_min_rank) + "–" + num(r.rob_max_rank) + ")</span></td>" +
+        '<td class="' + cls(r.ret) + '">' + spct(r.ret) + '</td><td class="' + cls(r.excess) + '">' + (r.excess == null ? "–" : (r.excess >= 0 ? "+" : "") + r.excess.toFixed(2)) + "</td>" +
+        "<td>" + num(r.down_capture, 2) + "</td><td>" + num(r.up_capture, 2) + '</td><td class="down">' + pct(r.drawdown, 0) + '</td><td style="font-family:var(--sans)">' + esc(r.primary_tag) + "</td><td>" + flags(r) + "</td></tr>";
+    });
+    $("defTable").innerHTML = h + "</tbody>";
+    $("defMore").hidden = R.length <= 40; $("defMore").textContent = showAll ? "Show top 40" : "Show all " + R.length;
+    $("defMeta").textContent = R.length + " tokens on this board · as of " + D.s.meta.asof + " close (UTC)";
+    renderBR();
+  }
+  function renderBR() {
+    var R = rows().sort(function (a, b) { return (b.br_score || 0) - (a.br_score || 0); }).slice(0, 30);
+    var h = "<thead><tr><th>#</th><th>Token</th><th>Bull Readiness</th><th>Capture</th><th>8w mom.</th><th>Fees growth</th><th>Supply clean</th><th>Positioning</th><th>Defensive #</th><th>Cash-flow tag</th><th>Scorecard</th></tr></thead><tbody>";
+    R.forEach(function (r, i) {
+      h += '<tr data-id="' + r.id + '"><td>' + (i + 1) + '</td><td><span class="tok">' + esc(r.symbol) + "<small>" + esc(r.primary_tag) + "</small></span></td>" +
+        '<td><span class="bar"><i style="width:' + (r.br_score || 0) + '%"></i></span>' + num(r.br_score, 1) + "</td><td>" + num(r.p_capture) + "</td><td>" + num(r.p_mom56) + "</td><td>" + (r.fees_growth == null ? '<span class="muted">n/a</span>' : spct(r.fees_growth, 0)) +
+        "</td><td>" + num(r.p_supply_clean) + "</td><td>" + (r.hl_funding_7d == null ? '<span class="muted">n/a</span>' : (r.hl_funding_7d * 100).toFixed(4) + "%") + "</td><td>" + num(r.def_rank) + '</td><td style="font-family:var(--sans)">' +
+        (r.cashflow_tag === "cash-flow strength" ? '<span class="st-chip ok">cash-flow</span>' : r.cashflow_tag === "narrative strength" ? '<span class="st-chip y">narrative</span>' : '<span class="muted small">no data</span>') + "</td><td>" + (r.scorecard_total == null ? "–" : r.scorecard_total + " " + esc(r.scorecard_letter)) + "</td></tr>";
+    });
+    $("brTable").innerHTML = h + "</tbody>";
+  }
+  function spark(series, w, hgt, color) {
+    if (!series || series.length < 2) return "";
+    var v = series.map(function (x) { return x[1]; }), mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), r = mx - mn || 1;
+    var pts = v.map(function (y, i) { return (i / (v.length - 1) * w).toFixed(1) + "," + (hgt - 2 - (y - mn) / r * (hgt - 4)).toFixed(1); }).join(" ");
+    return '<svg viewBox="0 0 ' + w + " " + hgt + '" preserveAspectRatio="none"><polyline fill="none" stroke="' + (color || "#8B9AAB") + '" stroke-width="1.5" points="' + pts + '"/></svg>';
+  }
+  function renderRegime() {
+    var b = D.reg.bottom, cap = b.capitulation, st = b.stage;
+    var on = st.indexOf("Stage 3") === 0 ? 3 : st.indexOf("Stage 2") === 0 ? 2 : st.indexOf("Stage 1") === 0 ? 1 : 0;
+    $("stage").innerHTML = '<div class="muted small">Current read · ' + esc(b.asof) + " close</div><b>" + esc(st) + "</b><div class=\"small muted\">Capitulation signals lit in the last 4 weeks: <b class=\"mono\">" + cap.lit + " of " + cap.available + "</b> available (needs 6). Cycle low so far " + num(b.base.cycle_low_close) + " on " + esc(b.base.cycle_low_date) + ", " + b.base.weeks_since_low + " weeks ago.</div>" +
+      '<div class="st-steps"><span class="' + (on >= 1 ? "on" : "") + '">1 · Capitulation</span><span class="' + (on >= 2 ? "on" : "") + '">2 · Base</span><span class="' + (on >= 3 ? "on" : "") + '">3 · Confirmed</span></div>';
+    $("approvedChip").textContent = "Signals approved 5 Dec 2026";
+    $("capGrid").innerHTML = Object.keys(cap.signals).map(function (k) { var s = cap.signals[k]; return '<div class="sig ' + (s.lit ? "lit" : s.lit == null ? "na" : "") + '"><div class="t">' + (s.lit ? "● " : s.lit == null ? "○ " : "○ ") + esc(s.label) + '</div><div class="v">' + esc(s.value == null ? "unavailable" : s.value) + '</div><div class="s">' + esc(s.source) + (s.asof ? " · " + esc(s.asof) : "") + "</div></div>"; }).join("");
+    var im = b.base.improving;
+    $("baseBox").innerHTML = "<b>Stage 2 · Base</b> " + (b.base.met ? '<span class="st-chip ok">met</span>' : '<span class="st-chip">not yet</span>') + '<p class="small muted">8 weeks with no new BTC closing low, and at least 3 of 4 improving.</p><p class="small">Weeks since last closing low: <b class="mono">' + b.base.weeks_since_low + "</b> / 8</p>" +
+      Object.keys(im).map(function (k) { return '<div class="small">' + (im[k] ? '<span class="up">▲ improving</span>' : im[k] === false ? '<span class="down">▼ not improving</span>' : '<span class="muted">n/a</span>') + " · " + k.replace(/_/g, " ") + "</div>"; }).join("");
+    var c = b.confirmed, L = [["weekly_close_above_200w", "Weekly close back above 200-week MA"], ["breadth_thrust_gt60_in_20d", "Breadth thrust: >60% of top-100 above 50d within 20 days"], ["etf_flows_4w_positive", "4-week ETF flows positive"], ["higher_low_and_close_above_21w_ema", "Higher low, then weekly close above 21-week EMA"], ["held_4_weekly_closes", "Held for 4 weekly closes"]];
+    $("confBox").innerHTML = "<b>Stage 3 · Confirmed</b> " + (c.met ? '<span class="st-chip ok">met</span>' : '<span class="st-chip">not yet</span>') + '<p class="small muted">All five, after a base. Resets on a weekly close below the cycle low.</p>' + L.map(function (x) { return '<div class="small">' + (c[x[0]] ? '<span class="up">✓</span>' : '<span class="muted">✗</span>') + " " + x[1] + "</div>"; }).join("");
+    $("breadthSpark").innerHTML = spark(b.breadth_series, 600, 80, "#FFD60A") + '<div class="small muted">Last ' + b.breadth_series.length + " days · now " + pct(b.breadth_series[b.breadth_series.length - 1][1], 0) + "</div>";
+    $("macroGrid").innerHTML = D.reg.macro.map(function (m) {
+      var tr = m.trend_13w === "rising" ? '<span class="muted">13w ▲</span>' : m.trend_13w === "falling" ? '<span class="muted">13w ▼</span>' : "";
+      return '<div class="mac"><div class="t">' + esc(m.label) + '</div><div class="v">' + esc(m.display || (m.value == null ? "pending" : m.value)) + "</div><div class=\"n\">" + tr + (m.asof ? " · " + esc(m.asof) : "") + "</div>" + (m.series ? spark(m.series, 200, 34, "#8B9AAB") : "") + '<div class="n">' + esc(m.note || "") + '</div><div class="n">' + esc(m.source || "") + "</div></div>";
+    }).join("");
+  }
+  function renderScatter() {
+    var R = D.s.rows.filter(function (r) { return r.board === "main" && r.up_capture != null && r.down_capture != null; });
+    var W = 900, H = 520, pad = 50, xs = R.map(function (r) { return r.down_capture; }), ys = R.map(function (r) { return r.up_capture; });
+    var clip = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+    var x0 = -1, x1 = 2.5, y0 = -1, y1 = 5;
+    var X = function (v) { return pad + (clip(v, x0, x1) - x0) / (x1 - x0) * (W - 2 * pad); }, Y = function (v) { return H - pad - (clip(v, y0, y1) - y0) / (y1 - y0) * (H - 2 * pad); };
+    var s = '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="none"/>';
+    s += '<line x1="' + X(1) + '" y1="' + pad + '" x2="' + X(1) + '" y2="' + (H - pad) + '" stroke="#2A3340" stroke-dasharray="4"/><line x1="' + pad + '" y1="' + Y(1) + '" x2="' + (W - pad) + '" y2="' + Y(1) + '" stroke="#2A3340" stroke-dasharray="4"/>';
+    s += '<text x="' + (W / 2) + '" y="' + (H - 12) + '" fill="#8B9AAB" font-size="12" text-anchor="middle">Down capture (token move ÷ BTC move in BTC down-legs; lower = falls less)</text><text x="14" y="' + (H / 2) + '" fill="#8B9AAB" font-size="12" transform="rotate(-90 14 ' + (H / 2) + ')" text-anchor="middle">Up capture (higher = rises more)</text>';
+    s += '<text x="' + (X(1) + 4) + '" y="' + (pad + 12) + '" fill="#5d6b7a" font-size="11">BTC = 1</text>';
+    var top = R.slice().sort(function (a, b) { return b.def_score - a.def_score; }).slice(0, 18).map(function (r) { return r.id; });
+    R.forEach(function (r) {
+      var c = r.def_score >= 80 ? "#00FF9C" : r.def_score >= 60 ? "#FFD60A" : r.def_score >= 40 ? "#8B9AAB" : "#FF6A00";
+      s += '<circle cx="' + X(r.down_capture).toFixed(1) + '" cy="' + Y(r.up_capture).toFixed(1) + '" r="' + (top.indexOf(r.id) >= 0 ? 5 : 3.2) + '" fill="' + c + '" fill-opacity=".8" data-id="' + r.id + '" style="cursor:pointer"><title>' + esc(r.symbol) + " · down " + num(r.down_capture, 2) + " · up " + num(r.up_capture, 2) + " · score " + num(r.def_score, 1) + "</title></circle>";
+      if (top.indexOf(r.id) >= 0) s += '<text x="' + (X(r.down_capture) + 7).toFixed(1) + '" y="' + (Y(r.up_capture) + 4).toFixed(1) + '" fill="#E6EDF3" font-size="11">' + esc(r.symbol) + "</text>";
+    });
+    s += '<text x="' + (W - pad) + '" y="' + (pad - 10) + '" fill="#5d6b7a" font-size="11" text-anchor="end">axes clipped at ' + x0 + "…" + x1 + " / " + y0 + "…" + y1 + "</text>";
+    $("scatterSvg").innerHTML = s;
+  }
+  function heatColor(v) { if (v == null) return "transparent"; var a = Math.min(1, Math.abs(v) / 0.3); return v >= 0 ? "rgba(0,255,156," + (0.15 + 0.75 * a) + ")" : "rgba(255,106,0," + (0.15 + 0.75 * a) + ")"; }
+  function renderHeat() {
+    var C = D.cat.filter(function (c) { return c.indexed; }).sort(function (a, b) { return b.median_excess_since_top - a.median_excess_since_top; });
+    if (!C.length) return;
+    var legs = C[0].legs;
+    var h = "<thead><tr><th>Category (n)</th><th>Median vs BTC since top</th><th>Breadth beat BTC</th><th>Down legs beat BTC</th>" + legs.map(function (l) { return '<th title="' + l.start + " → " + l.end + '">' + (l.kind === "down" ? "▼" : "▲") + "<br>" + l.start.slice(2, 7) + (l.confirmed ? "" : "*") + "</th>"; }).join("") + "</tr></thead><tbody>";
+    C.forEach(function (c) {
+      h += "<tr><td>" + esc(c.category) + ' <span class="muted">(' + c.n_members + ')</span></td><td class="c" style="background:' + heatColor(c.median_excess_since_top / 2) + '">' + (c.median_excess_since_top >= 0 ? "+" : "") + c.median_excess_since_top.toFixed(2) + "</td><td>" + pct(c.breadth_beat_btc_since_top, 0) + "</td><td>" + esc(c.down_legs_beat_btc) + "</td>" +
+        c.legs.map(function (l) { return '<td class="c" style="background:' + heatColor(l.vs_btc) + '" title="EW ' + spct(l.ew) + " vs BTC " + spct(l.btc) + " · breadth " + pct(l.breadth, 0) + " · n=" + l.n + '">' + (l.vs_btc == null ? "" : (l.vs_btc * 100).toFixed(0)) + "</td>"; }).join("") + "</tr>";
+    });
+    $("heatTable").innerHTML = h + '</tbody><caption class="small muted" style="caption-side:bottom;text-align:left;padding:6px">Cells: category equal-weight return minus BTC return over each leg, in % points. * = open leg. "vs BTC since top" is a log ratio. Only categories with ≥5 liquid main-board members.</caption>';
+  }
+  function renderNarr() {
+    var want = ["Privacy", "AI agents", "AI infra & compute", "Quantum-resistant", "DePIN", "RWA", "Perps & derivatives", "Hyperliquid ecosystem", "Prediction markets", "Payments", "BTCfi & Bitcoin L2", "Stablecoin infra & yield", "Lending", "Memes", "Layer 1"];
+    var byName = {}; D.cat.forEach(function (c) { byName[c.category] = c; });
+    var main = D.s.rows.filter(function (r) { return r.board === "main"; });
+    $("narrGrid").innerHTML = want.map(function (n) {
+      var c = byName[n] || { n_members: 0 };
+      var mem = main.filter(function (r) { return r.primary_tag === n || (r.secondary_tags || "").split("|").indexOf(n) >= 0; }).sort(function (a, b) { return b.def_score - a.def_score; });
+      var nl = D.s.rows.filter(function (r) { return r.board === "new" && (r.primary_tag === n || (r.secondary_tags || "").split("|").indexOf(n) >= 0); }).sort(function (a, b) { return b.def_score - a.def_score; }).slice(0, 2);
+      return '<div class="card narr"><h4>' + esc(n) + ' <span class="muted small">' + mem.length + " liquid</span></h4>" + (c.indexed ? '<div class="small muted">Median vs BTC since top <b class="mono ' + cls(c.median_excess_since_top) + '">' + (c.median_excess_since_top >= 0 ? "+" : "") + c.median_excess_since_top.toFixed(2) + "</b> · breadth " + pct(c.breadth_beat_btc_since_top, 0) + " · down legs " + esc(c.down_legs_beat_btc) + "</div>" : '<div class="small muted">Fewer than 5 liquid members: no index</div>') +
+        "<ol>" + mem.slice(0, 5).map(function (r) { return '<li data-id="' + r.id + '" style="cursor:pointer"><b>' + esc(r.symbol) + "</b> <span>#" + num(r.def_rank) + " · " + num(r.def_score, 0) + " · " + spct(r.ret, 0) + "</span></li>"; }).join("") + "</ol>" +
+        (nl.length ? '<div class="small muted mt">New listings: ' + nl.map(function (r) { return '<span data-id="' + r.id + '" style="cursor:pointer;text-decoration:underline">' + esc(r.symbol) + "</span>"; }).join(", ") + "</div>" : "") + "</div>";
+    }).join("");
+  }
+  function vbox(title, v, note) {
+    if (!v || !v.ic) return "";
+    var ic = v.ic, td = v.topdecile_net_excess || {}, q = v.q1_minus_q5 || {};
+    return '<div class="card val"><b>' + esc(title) + '</b><div class="big">IC ' + (ic.mean == null ? "–" : (ic.mean >= 0 ? "+" : "") + ic.mean.toFixed(3)) + ' <span class="st-chip ' + (v.confidence === "HIGH" ? "ok" : v.confidence === "MEDIUM" ? "y" : "warn") + '">' + v.confidence + " confidence</span></div>" +
+      "<p>Top decile net excess (after 0.6% costs): <b class=\"mono " + cls(td.mean) + '">' + spct(td.mean) + "</b> mean, hit " + pct(td.hit, 0) + " · Top vs bottom quintile: <b class=\"mono " + cls(q.mean) + '">' + spct(q.mean) + "</b></p>" +
+      '<p class="muted small">' + v.n_dates + " weekly score dates · " + v.n_token_obs + " token-observations · overlap factor " + v.overlap_factor + " → ~" + v.n_effective_independent + " independent periods · overlap-adjusted t " + v.ic_t_overlap_adj + "</p>" + (note ? '<p class="small">' + note + "</p>" : "") + "</div>";
+  }
+  function renderRecord() {
+    var v = D.val.current_cycle, b = D.val.bear_2022;
+    $("valGrid").innerHTML = vbox("This cycle · score → next 30 days vs alt index", v.def_score_30d, "Control (12-week momentum only): IC " + num(v.mom84_30d.ic.mean, 3) + " · low-beta: IC " + num(v.neg_beta_30d.ic.mean, 3)) +
+      vbox("This cycle · score → next 90 days", v.def_score_90d, "Without ZEC and HYPE: IC " + num(v.def_score_90d_exZECHYPE.ic.mean, 3) + ", top decile " + spct(v.def_score_90d_exZECHYPE.topdecile_net_excess.mean)) +
+      vbox("2022 bear replay · scores in the 12 weeks before the Nov 2022 low → next 12 months", b["def_score_365d_bottom_period(12w before low)"], "Universe: CMC top-300 at the Nov 2021 top (" + b.n_members + " tokens after exclusions), median " + b.tokens_scored_median_per_week + " scored per week. Status: " + esc(b.status)) +
+      vbox("2022 bear replay · all bear weeks → next 12 months", b.def_score_365d_all_weeks, "Momentum control IC " + num(b.mom84_365d_all_weeks.ic.mean, 3) + " · low-beta control IC " + num(b.neg_beta_365d_all_weeks.ic.mean, 3));
+    var L = D.tr.live;
+    $("liveTable").innerHTML = "<thead><tr><th>Frozen at close</th><th>Top 10</th><th>Days</th><th>Top 10</th><th>Top decile</th><th>BTC</th></tr></thead><tbody>" + L.map(function (x) { return "<tr><td>" + x.frozen + '</td><td style="font-family:var(--sans);white-space:normal">' + esc(x.top10.join(", ")) + "</td><td>" + x.days + '</td><td class="' + cls(x.top10_ret) + '">' + spct(x.top10_ret) + '</td><td class="' + cls(x.decile_ret) + '">' + spct(x.decile_ret) + '</td><td class="' + cls(x.btc_ret) + '">' + spct(x.btc_ret) + "</td></tr>"; }).join("") + "</tbody>";
+    $("btTable").innerHTML = "<thead><tr><th>Week</th><th>Top 10 (PIT universe)</th><th>30d net excess</th><th>90d net excess</th></tr></thead><tbody>" + D.tr.backtest_pit.slice().reverse().map(function (x) { return "<tr><td>" + x.date + '</td><td style="font-family:var(--sans);white-space:normal">' + esc(x.top10.join(", ")) + '</td><td class="' + cls(x.top10_fwd30_net_excess) + '">' + spct(x.top10_fwd30_net_excess) + '</td><td class="' + cls(x.top10_fwd90_net_excess) + '">' + spct(x.top10_fwd90_net_excess) + "</td></tr>"; }).join("") + "</tbody>";
+  }
+  function renderMethod() {
+    var m = D.s.meta;
+    $("methodBox").innerHTML = '<p class="small">Method v1 (frozen 5 Dec 2026 before any ranking was looked at; every change is versioned). Cycle top = BTC highest daily close: <b>' + m.A0 + "</b> (" + num(m.A0_close_cmc) + " on CMC). Robustness anchors: ETH top " + m.A1 + " and " + m.A2 + "; BTC legs from an 8% zigzag (" + m.legs8 + " legs), 12% (" + m.legs12 + ") and 15% (" + m.legs15 + ") as checks. Daily UTC closes only. Boards: main = ≥180 days history and ≥$3M 30-day median volume; new listings measured from listing day; exchange tokens separate; stables, wrapped, LST receipts, gold and tokenised stocks excluded. Dead tokens are kept at their last price.</p>" +
+      '<p class="small">Defensive Strength = 20% excess vs BTC, 20% capture asymmetry, 15% down-week consistency vs alt index, 15% relative trend, 10% drawdown, 10% information ratio, 10% recovery speed (percentile ranks, shrinkage for few legs). Bull Readiness = 35% capture asymmetry, 25% 8-week momentum, 15% fee growth, 15% supply cleanliness, 10% positioning. Scorecard pillars and cash-flow tags are side data and do not change the scores.</p>' +
+      '<p class="small">Downloads: <a href="strength/downloads/strength_scores_latest.csv">scores CSV</a> · <a href="strength/downloads/categories_latest.csv">categories CSV</a> · <a href="strength/downloads/pit_replay_current_cycle.csv">point-in-time replay CSV</a> · <a href="strength/downloads/METHOD.md">METHOD.md</a> · <a href="strength/downloads/CHANGELOG.md">CHANGELOG</a></p>' +
+      '<p class="small muted">Rank change source: ' + esc(D.s.rank_change_source) + ". Coverage: " + m.n_scored + " tokens scored (" + Object.keys(m.boards).map(function (k) { return k + " " + m.boards[k]; }).join(", ") + ").</p>";
+  }
+  var charts = [];
+  function openToken(id) {
+    var r = D.s.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    $("modal").hidden = false; document.body.style.overflow = "hidden";
+    var sc = r.scorecard || {}, pills = Object.keys(sc).map(function (k) { var g = sc[k].grade; return '<div class="sc-row"><div>' + esc(k) + '</div><div><span class="pill5">' + [1, 2, 3, 4, 5].map(function (i) { return "<i" + (g && i <= g ? ' class="f"' : "") + "></i>"; }).join("") + "</span>" + (g ? g + "/5" : '<span class="muted">n/a</span>') + '</div><div class="why">' + esc(sc[k].why) + "</div></div>"; }).join("");
+    $("mBody").innerHTML = '<p class="kicker">' + esc(r.primary_tag) + (r.secondary_tags ? ' <span class="muted">· ' + esc(r.secondary_tags.split("|").join(" · ")) + "</span>" : "") + '</p><h2 id="mTitle" style="margin:4px 0">' + esc(r.symbol) + ' <span class="muted" style="font-weight:400">' + esc(r.name) + "</span></h2><div>" + flags(r) + "</div>" +
+      '<div class="st-grid2 mt"><div class="card"><div class="muted small">Price strength</div><div class="kv mt"><div>Defensive<b>' + num(r.def_score, 1) + " · #" + num(r.def_rank) + "</b>" + esc(r.board) + " board</div><div>Bull Readiness<b>" + num(r.br_score, 1) + " · #" + num(r.br_rank) + "</b></div><div>Robust rank<b>" + num(r.rob_median_rank, 1) + " (" + num(r.rob_min_rank) + "–" + num(r.rob_max_rank) + ")</b></div><div>Since " + esc((r.start || "").slice(0, 10)) + "<b class=\"" + cls(r.ret) + "\">" + spct(r.ret) + "</b>vs BTC " + num(r.excess, 2) + " (log)</div><div>Down / up capture<b>" + num(r.down_capture, 2) + " / " + num(r.up_capture, 2) + "</b></div><div>Max drawdown<b class=\"down\">" + pct(r.drawdown, 0) + "</b>now " + pct(r.dd_now, 0) + " from high</div><div>Down-week consistency<b>" + pct(r.consistency_raw, 0) + "</b>" + num(r.n_down_weeks) + " down weeks</div><div>Without best week<b>#" + num(r.rank_ex_best_week) + "</b>" + esc(r.best_week || "") + "</div></div></div>" +
+      '<div class="card"><div class="muted small">Fundamentals scorecard (side data)</div><div class="grade">' + (r.scorecard_total == null ? "–" : r.scorecard_total) + "<small>/100 " + esc(r.scorecard_letter || "") + "</small></div><div class=\"small muted\">" + (r.scorecard_graded || 0) + " of 6 pillars gradable from free data · " + esc(r.cashflow_tag || "") + "</div>" + pills + "</div></div>" +
+      '<div class="st-grid2 mt"><div class="card"><b class="small">Token / BTC (1.0 = cycle top)</b><div id="c1" class="chartbox"></div></div><div class="card"><b class="small">Drawdown from high since the top</b><div id="c2" class="chartbox"></div></div></div>' +
+      '<div class="card mt"><b class="small">Cash flow and supply</b><div class="kv mt"><div>Revenue 12m<b>' + usd(r.rev365) + "</b>" + esc(r.dl_slug || "no DefiLlama mapping") + "</div><div>Revenue YoY<b>" + spct(r.rev_yoy, 0) + "</b>" + esc(r.rev_yoy_basis || "") + "</div><div>Holder share<b>" + pct(r.holder_share, 0) + "</b>buybacks/burns/distributions</div><div>Ex reserve yield<b class=\"small\">" + esc(r.rev_ex_reserve_yield || "–") + "</b></div><div>Buyback capacity (ann.)<b>" + usd(r.buyback_capacity_ann) + "</b></div><div>Next-12m unlocks<b>" + usd(r.unlock12m_usd) + "</b>" + esc(r.unlock12m_basis || "unavailable") + "</div><div>Unlocks ÷ buybacks<b>" + (r.unlock_vs_buyback == null ? "–" : r.unlock_vs_buyback.toFixed(2) + "x") + "</b></div><div>Costs reported<b>" + esc(r.costs_reported || "–") + "</b></div><div>Supply since top<b>" + spct(r.supply_growth) + "</b>float " + pct(r.float, 0) + "</div><div>HL funding<b>" + (r.hl_funding_7d == null ? "n/a" : (r.hl_funding_7d * 100).toFixed(4) + "%") + "</b>" + esc(r.funding_basis || "") + "</div><div>HL open interest<b>" + usd(r.hl_oi_usd) + "</b></div></div></div>" +
+      '<div class="card mt"><b class="small">Every BTC leg since the top</b><div class="st-table-wrap mt"><table class="st-table" id="legT"></table></div></div>';
+    j("strength/data/tokens/" + id + ".json").then(function (d) {
+      $("legT").innerHTML = "<thead><tr><th>Leg</th><th>Dates</th><th>BTC</th><th>" + esc(r.symbol) + "</th><th>vs BTC</th></tr></thead><tbody>" + d.legs.map(function (l) { return "<tr><td>" + (l.kind === "down" ? '<span class="down">▼ down</span>' : '<span class="up">▲ up</span>') + (l.confirmed ? "" : " (open)") + "</td><td>" + l.start + " → " + l.end + '</td><td class="' + cls(l.btc) + '">' + spct(l.btc) + '</td><td class="' + cls(l.token) + '">' + spct(l.token) + '</td><td class="' + cls(l.vs_btc) + '">' + spct(l.vs_btc) + "</td></tr>"; }).join("") + "</tbody>";
+      if (!window.LightweightCharts) return;
+      charts.forEach(function (c) { try { c.remove(); } catch (e) {} }); charts = [];
+      var opt = { layout: { background: { color: "transparent" }, textColor: "#8B9AAB" }, grid: { vertLines: { color: "#12171E" }, horzLines: { color: "#12171E" } }, rightPriceScale: { borderColor: "#1E252E" }, timeScale: { borderColor: "#1E252E" }, autoSize: true };
+      var c1 = LightweightCharts.createChart($("c1"), opt); c1.addLineSeries({ color: "#00FF9C", lineWidth: 2 }).setData(d.rel_btc.map(function (x) { return { time: x[0], value: x[1] }; })); c1.timeScale().fitContent();
+      var c2 = LightweightCharts.createChart($("c2"), opt); c2.addAreaSeries({ lineColor: "#FF6A00", topColor: "rgba(255,106,0,.05)", bottomColor: "rgba(255,106,0,.35)", invertFilledArea: true }).setData(d.drawdown.map(function (x) { return { time: x[0], value: x[1] * 100 }; })); c2.timeScale().fitContent();
+      charts = [c1, c2];
+    }).catch(function () {});
+  }
+  function close() { $("modal").hidden = true; document.body.style.overflow = ""; }
+  function wire() {
+    document.addEventListener("click", function (e) {
+      var th = e.target.closest("#defTable th"); if (th) { var k = th.dataset.k; if (k && k !== "flags") { if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === "def_rank" || k === "rob_median_rank" || k === "down_capture" || k === "symbol" || k === "primary_tag") ? 1 : -1; } renderDef(); } return; }
+      var t = e.target.closest("[data-id]"); if (t && !e.target.closest("#modal .st-modal-in")) { openToken(t.dataset.id); return; }
+      if (e.target.id === "modal" || e.target.id === "mClose") close();
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    $("boardSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; board = b.dataset.b; [].forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", x === b); }); showAll = false; renderDef(); });
+    ["q", "catSel", "hlOnly"].forEach(function (id) { $(id).addEventListener("input", renderDef); });
+    $("defMore").addEventListener("click", function () { showAll = !showAll; renderDef(); });
+  }
+  Promise.all([j("strength/data/strength.json"), j("strength/data/regime.json"), j("strength/data/categories_index.json"), j("strength/data/validation_summary.json"), j("strength/data/track_record.json")]).then(function (a) {
+    D.s = a[0]; D.reg = a[1]; D.cat = a[2]; D.val = a[3]; D.tr = a[4];
+    var m = D.s.meta;
+    $("lede").innerHTML = "Every liquid token ranked on how it held up from BTC's closing top on <b>" + m.A0 + "</b>, across every leg down and every bounce since. Data to the <b>" + m.asof + "</b> UTC close · " + m.n_scored + " tokens scored · updated daily, full rescore weekly. Research, not financial advice.";
+    var cats = {}; D.s.rows.forEach(function (r) { cats[r.primary_tag] = 1; (r.secondary_tags || "").split("|").forEach(function (t) { if (t) cats[t] = 1; }); });
+    $("catSel").innerHTML += Object.keys(cats).sort().map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("");
+    renderRegime(); renderDef(); renderScatter(); renderHeat(); renderNarr(); renderRecord(); renderMethod(); wire();
+  }).catch(function (e) { $("lede").textContent = "Could not load data: " + e.message; });
+})();

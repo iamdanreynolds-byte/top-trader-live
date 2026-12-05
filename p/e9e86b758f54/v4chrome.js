@@ -7,7 +7,7 @@
   var page = document.documentElement.dataset.page || "";
   var alias = { home: "calls", desk: "calls", traders: "core", positions: "core", leaderboard: "leaderboard" };
   var cur = alias[page] || page;
-  var tabs = [["index.html", "Calls", "calls"], ["record.html", "Record", "record"], ["t/core.html", "Core", "core"], ["t/leaderboard.html", "Leaders", "leaderboard"], ["whales.html", "Whales", "whales"], ["insights.html", "Insights", "insights"], ["war-room.html", "Watchfloor", "war-room"]];
+  var tabs = [["index.html", "Calls", "calls"], ["record.html", "Record", "record"], ["t/core.html", "Core", "core"], ["t/leaderboard.html", "Leaders", "leaderboard"], ["whales.html", "Whales", "whales"], ["insights.html", "Insights", "insights"], ["strength.html", "Strength", "strength"], ["war-room.html", "Watchfloor", "war-room"]];
   var links = tabs.map(function (t) { return '<a href="' + ROOT + t[0] + '"' + (t[2] === cur ? ' aria-current="page"' : "") + (t[2] === "war-room" ? ' class="wf-link"' : "") + ">" + (t[2] === "war-room" ? '<span class="wf-dot" aria-hidden="true"></span>' : "") + t[1] + "</a>"; }).join("");
   var tg = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M21.5 4.3 2.9 11.5c-1.3.5-1.2 1.3-.2 1.6l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.8-1.4-1.4ZM8.9 14.1l9.3-5.9c.4-.3.8-.1.5.2l-7.7 7-.3 3.3-1.8-4.6Z"/></svg>';
   var xi = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8L17.8 3Zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5Z"/></svg>';
